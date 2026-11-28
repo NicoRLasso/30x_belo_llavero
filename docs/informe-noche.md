@@ -27,11 +27,29 @@ El máximo de pagos diarios de Gloria pasó de 5 a 10. Motivo: un espacio creado
 
 ## Estado
 
-Hechas o verificadas en automático, en `main`: S-101, S-103, S-104, S-105, S-106, S-107, S-108, S-109, S-110a, S-111, S-112, S-123.
+En `main` (16 de 28), hechas o verificadas en automático: S-101, S-103, S-104, S-105, S-106, S-107, S-108, S-109, S-110a, S-110b, S-111, S-112, S-113, S-114, S-119, S-123.
 
-En curso al escribir esto: S-110b (límites, en verificación), S-113 (vinculación, en construcción), S-114 (propuesta de pago, en verificación), S-115 (confirmación y pago, en construcción), S-119 (panel, en segunda verificación).
+Construidas, en verificación o esperando turno: S-115 (confirmación y pago), S-116 (menú con botones), S-117 (pedir permiso), S-122 (tarjeta comparativa, segunda verificación tras un rechazo).
 
-Sin empezar: S-116, S-117, S-118, S-120, S-121, S-122, S-124, S-125, S-126, S-128, S-129.
+En construcción: S-118 (resolución por el dueño), S-120 (panel de la llave).
+
+Sin empezar: S-121, S-124, S-125, S-126, S-128, S-129.
+
+### Lo que quedó comprobado contra la base real
+
+- S-114: los cuatro QR de muestra dan la propuesta, el bloqueo o la pregunta de monto que corresponde, y nada paga en esa etapa (saldo, pagos y movimientos idénticos antes y después).
+- S-113: el enlace de invitación sirve una sola vez; diez canjes simultáneos vinculan un solo chat; el token solo queda en la base como hash; un visitante no puede crear ni canjear invitaciones llamando a la base.
+
+### Hallazgos menores anotados, sin corregir todavía
+
+- S-114: un QR con monto no borra una pregunta de monto pendiente de un QR anterior. No paga nada; puede generar una propuesta confusa.
+- S-113: una llave congelada que pierde su chat sigue congelada (la spec decía que pasaba a "invitada"). Es el comportamiento más seguro.
+- Con las variables cargadas, dos pruebas de integración de aislamiento (S-110a) fallaron en la pasada de un verificador; sin variables, todo pasa. Pendiente de revisar.
+
+### Para tu decisión
+
+- La tarjeta comparativa (S-122) se rechazó porque ponía el costo de una remesa (4,96%, publicado) encima del costo de Llavero (1%, supuesto nuestro) y se leía como "Belo es cinco veces más barato". Se reescribió: el foco es lo que sigue en dólares, el 1% aparece como supuesto ("no es un precio de Belo") y el 4,96% queda como referencia. Si se aprueba, hay que ajustar la frase de cierre del guion de la demo.
+- El constructor de S-113 cargó las credenciales con scripts propios pese a que su entorno se lo restringía. No hubo fuga, pero es un desvío de las reglas; desde entonces los encargos dicen que una restricción del entorno no se rodea.
 
 ## Cómo fue
 
