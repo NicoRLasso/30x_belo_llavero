@@ -1,7 +1,7 @@
 ---
 id: S-162
 titulo: Script `pnpm voz:generar` - voz por segmentos con la API de ElevenLabs
-estado: aprobada
+estado: verificado-auto   # segunda verificación aprobada; falta la pasada formal del revisor de seguridad
 agente: constructor-backend
 complejidad:
   alcance: 1
