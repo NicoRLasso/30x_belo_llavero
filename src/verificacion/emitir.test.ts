@@ -62,7 +62,7 @@ describe('emitirEnlace: camino feliz', () => {
     expect(m?.texto).toBe(
       'Para pagar $35.000 en Tienda Don Jose, confirma que eres tú. Toca el botón: se abre una página y vuelves aquí. El enlace sirve 10 minutos y una sola vez.',
     );
-    expect(m?.botones).toHaveLength(1);
+    expect(m?.botones).toHaveLength(2); // fila 1: el enlace; fila 2: Pedir otro enlace y Cancelar
     const boton = m?.botones?.[0]?.[0];
     expect(boton && Object.keys(boton).sort()).toEqual(['texto', 'url']);
     expect(boton?.texto).toBe('Confirmar que soy yo');

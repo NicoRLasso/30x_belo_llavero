@@ -2,10 +2,13 @@
  * Emisión del enlace de verificación simulada (S-166).
  *
  * Con el interruptor encendido, tocar Pagar llega aquí en vez de a
- * `confirmarPago`: se manda un mensaje NUEVO con un botón que abre
- * `${APP_URL}/verificar#<token>` y otro Cancelar (`cancelar:<intentoId>`), y se
- * quita el teclado del mensaje tocado (la propuesta): así no quedan botones
- * Pagar viejos. Dos toques en menos de `VENTANA_DOBLE_TOQUE_S` emiten uno solo. Este módulo NO paga ni importa el pago ni el
+ * `confirmarPago`: se manda un mensaje NUEVO con, en la fila 1, un botón que
+ * abre `${APP_URL}/verificar#<token>` y, en la fila 2, "Pedir otro enlace" (el
+ * mismo callback `pagar:` que lo emitió, para cuando vence o se pierde) y
+ * Cancelar (`cancelar:<intentoId>`). Se quita el teclado del mensaje tocado (la
+ * propuesta o el enlace anterior) y el de los enlaces reemplazados: así no
+ * quedan botones viejos. Dos toques en menos de `VENTANA_DOBLE_TOQUE_S` emiten
+ * uno solo. Este módulo NO paga ni importa el pago ni el
  * gateway de Belo (lo comprueba `src/seguridad/estructura.test.ts`); el canje
  * es S-167.
  *
@@ -28,6 +31,7 @@ import {
 import {
   mensajeVerificacion,
   TEXTO_BOTON_CANCELAR_ENLACE,
+  TEXTO_BOTON_OTRO_ENLACE,
   TEXTO_BOTON_VERIFICAR,
 } from '@/telegram/plantillas/verificacion';
 import { crearEnlace, guardarMensajeDeEnlace, hayEnlaceRecien } from './tokens';
@@ -77,15 +81,37 @@ export async function emitirEnlace(
   }
 }
 
-/** Quita el teclado del mensaje tocado. Tolerante: un fallo se registra (solo el nombre) y se sigue. */
-async function quitarTecladoDeOrigen(ctx: ContextoBot, deps: DepsBot, mensajeEnlace: number): Promise<void> {
-  const origen = ctx.mensaje?.message_id;
-  if (origen === undefined || origen === mensajeEnlace) return;
+/** Quita el teclado de un mensaje del chat. Tolerante: un fallo se registra (solo el nombre) y se sigue. */
+async function quitarTeclado(ctx: ContextoBot, deps: DepsBot, messageId: number, que: string): Promise<void> {
   try {
-    const ok = deps.telegram.quitarTeclado ? await deps.telegram.quitarTeclado(ctx.chatId, origen) : false;
-    if (!ok) log('[verificacion] no se quitó el teclado de la propuesta; el flujo sigue');
+    const ok = deps.telegram.quitarTeclado ? await deps.telegram.quitarTeclado(ctx.chatId, messageId) : false;
+    if (!ok) log(`[verificacion] no se quitó el teclado ${que}; el flujo sigue`);
   } catch (e) {
-    log(`[verificacion] no se quitó el teclado de la propuesta (${e instanceof Error ? e.name : 'error'}); el flujo sigue`);
+    log(`[verificacion] no se quitó el teclado ${que} (${e instanceof Error ? e.name : 'error'}); el flujo sigue`);
+  }
+}
+
+/**
+ * Deja sin botones el mensaje tocado (la propuesta, o el enlace anterior si se
+ * tocó "Pedir otro enlace") y los mensajes de los enlaces reemplazados, salvo
+ * el del enlace nuevo. Cada mensaje, una vez.
+ */
+async function quitarTecladosViejos(
+  ctx: ContextoBot,
+  deps: DepsBot,
+  mensajeEnlace: number,
+  reemplazados: readonly number[],
+): Promise<void> {
+  const hechos = new Set<number>([mensajeEnlace]);
+  const origen = ctx.mensaje?.message_id;
+  if (origen !== undefined && !hechos.has(origen)) {
+    hechos.add(origen);
+    await quitarTeclado(ctx, deps, origen, 'de la propuesta');
+  }
+  for (const m of reemplazados) {
+    if (hechos.has(m)) continue;
+    hechos.add(m);
+    await quitarTeclado(ctx, deps, m, 'del enlace reemplazado');
   }
 }
 
@@ -125,7 +151,7 @@ async function emitir(ctx: ContextoBot, intentoId: string, deps: DepsBot, sufijo
   }
 
   // 3 y 4. Reemplaza los anteriores (salvo los que están en canje) e inserta.
-  const { id, token } = await crearEnlace(deps.db, {
+  const { id, token, mensajesReemplazados } = await crearEnlace(deps.db, {
     duenoId: intento.dueno_id,
     llaveId: intento.llave_id,
     intentoId: intento.id,
@@ -134,26 +160,33 @@ async function emitir(ctx: ContextoBot, intentoId: string, deps: DepsBot, sufijo
     ahora: deps.ahora(),
   });
 
-  // 5. Mensaje nuevo con el botón del enlace y Cancelar (el mismo callback de siempre).
+  // 5. Mensaje nuevo. Fila 1: el botón del enlace. Fila 2: "Pedir otro enlace"
+  // (el mismo `pagar:` que lo emitió, con su cotización si la traía) y Cancelar.
+  const pedirOtro = datosBoton(PREFIJOS_CALLBACK.pagar, sufijo === null ? intento.id : `${intento.id}:${sufijo}`);
   const enviado = await deps.telegram.enviar(
     ctx.chatId,
     mensajeVerificacion(intento.monto_cop, intento.comercio_nombre),
     [
+      [{ texto: TEXTO_BOTON_VERIFICAR, url: `${origen}/verificar#${token}` }],
       [
-        { texto: TEXTO_BOTON_VERIFICAR, url: `${origen}/verificar#${token}` },
+        { texto: TEXTO_BOTON_OTRO_ENLACE, datos: pedirOtro },
         { texto: TEXTO_BOTON_CANCELAR_ENLACE, datos: datosBoton(PREFIJOS_CALLBACK.cancelar, intento.id) },
       ],
     ],
   );
   if (!enviado) {
     // La persona no recibió el enlace: se le avisa y no se audita como emitido.
-    // El mensaje de la propuesta conserva sus botones para pedir otro.
+    // El mensaje tocado conserva sus botones para pedir otro (la fila sin
+    // mensaje no cuenta como doble toque: reintentar emite de nuevo).
     log('[verificacion] Telegram no aceptó el mensaje del enlace');
     return avisar(MENSAJE_PAGO_FALLIDO);
   }
-  // El control queda en el mensaje del enlace: la propuesta pierde Pagar y Cancelar.
-  await quitarTecladoDeOrigen(ctx, deps, enviado.messageId);
-  await guardarMensajeDeEnlace(deps.db, id, enviado.messageId);
+  // El control queda en el mensaje del enlace nuevo: los anteriores pierden sus botones.
+  await quitarTecladosViejos(ctx, deps, enviado.messageId, mensajesReemplazados);
+  // Si otro toque simultáneo ya reemplazó este enlace, su mensaje tampoco queda con botones.
+  if (await guardarMensajeDeEnlace(deps.db, id, enviado.messageId)) {
+    await quitarTeclado(ctx, deps, enviado.messageId, 'del enlace reemplazado');
+  }
 
   // 6. Auditoría sin token, hash ni URL.
   await registrar(

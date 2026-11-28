@@ -61,9 +61,14 @@ import {
   recordatorioMotivo,
   recordatorioPropuesta,
 } from '@/telegram/plantillas/esperas';
-import { recordatorioAprobadoConEnlace, recordatorioPropuestaConEnlace } from '@/telegram/plantillas/verificacion';
+import {
+  recordatorioAprobadoConEnlace,
+  recordatorioAprobadoConEnlaceVencido,
+  recordatorioPropuestaConEnlace,
+  recordatorioPropuestaConEnlaceVencido,
+} from '@/telegram/plantillas/verificacion';
 import { verificacionActiva } from '@/verificacion/interruptor';
-import { hayEnlaceVigente } from '@/verificacion/tokens';
+import { estadoEnlace, type EstadoEnlace } from '@/verificacion/tokens';
 
 /** Segundos desde el inicio de la espera hasta el recordatorio (decisión del usuario, 28-nov). */
 export const RECORDATORIO_S = 300;
@@ -547,17 +552,18 @@ async function reclamarRecordatorio(cx: Contexto, e: Espera): Promise<boolean> {
 }
 
 /**
- * S-166: con el interruptor encendido y un enlace de verificación vigente, la
- * propuesta ya no tiene Pagar (lo tiene el mensaje del enlace como "Confirmar
- * que soy yo"). Apagado no lee nada. Un fallo de lectura deja el texto de siempre.
+ * S-166: con el interruptor encendido y un enlace de verificación entregado, la
+ * propuesta ya no tiene Pagar: el mensaje del enlace tiene "Confirmar que soy
+ * yo" (si sigue vigente) y "Pedir otro enlace" (sirve también si venció).
+ * Apagado no lee nada. Un fallo de lectura deja el texto de siempre.
  */
-async function conEnlaceVigente(cx: Contexto, intentoId: string): Promise<boolean> {
-  if (!verificacionActiva()) return false;
+async function enlaceDe(cx: Contexto, intentoId: string): Promise<EstadoEnlace> {
+  if (!verificacionActiva()) return 'ninguno';
   try {
-    return await hayEnlaceVigente(cx.deps.db, intentoId, new Date(cx.ahoraIso));
+    return await estadoEnlace(cx.deps.db, intentoId, new Date(cx.ahoraIso));
   } catch (e) {
     cx.log(`[esperas] no se leyó el enlace de verificación: ${e instanceof Error ? e.name : 'error'}`);
-    return false;
+    return 'ninguno';
   }
 }
 
@@ -567,13 +573,17 @@ async function textoRecordatorio(cx: Contexto, e: Espera): Promise<string> {
       const i = e.intento;
       if (!i) throw new ErrorBarrido('espera sin intento');
       const p = { montoCop: i.monto_cop, comercio: i.comercio_nombre, montoEscrito: MontoEscritoZ.safeParse(i.decision).success };
-      return (await conEnlaceVigente(cx, i.id)) ? recordatorioPropuestaConEnlace(p) : recordatorioPropuesta(p);
+      const enlace = await enlaceDe(cx, i.id);
+      if (enlace === 'vigente') return recordatorioPropuestaConEnlace(p);
+      return enlace === 'vencido' ? recordatorioPropuestaConEnlaceVencido(p) : recordatorioPropuesta(p);
     }
     case 'aprobado': {
       const i = e.intento;
       if (!i) throw new ErrorBarrido('espera sin intento');
       const p = { dueno: await nombreDueno(cx, e.duenoId), montoCop: i.monto_cop, comercio: i.comercio_nombre };
-      return (await conEnlaceVigente(cx, i.id)) ? recordatorioAprobadoConEnlace(p) : recordatorioAprobado(p);
+      const enlace = await enlaceDe(cx, i.id);
+      if (enlace === 'vigente') return recordatorioAprobadoConEnlace(p);
+      return enlace === 'vencido' ? recordatorioAprobadoConEnlaceVencido(p) : recordatorioAprobado(p);
     }
     case 'valor':
       return RECORDATORIO_VALOR;

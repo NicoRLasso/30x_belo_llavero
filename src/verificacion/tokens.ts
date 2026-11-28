@@ -64,12 +64,28 @@ function falloBase(que: string, error: { code?: string | null }): never {
   throw new ErrorEnlace('No se pudo guardar el enlace de verificación.');
 }
 
+/** Entero de la base (`bigint` puede llegar como texto). */
+const Entero = z
+  .union([z.number(), z.string().regex(/^-?\d+$/)])
+  .transform(Number)
+  .pipe(z.number().int().refine(Number.isSafeInteger));
+
+const FilaReemplazada = z.object({ chat_id: Entero, telegram_message_id: Entero.nullable() });
+
+export interface EnlaceCreado {
+  id: string;
+  token: string;
+  /** Mensajes de ESE chat cuyos enlaces quedaron `reemplazado` (para quitarles el teclado). */
+  mensajesReemplazados: number[];
+}
+
 /**
  * Pasos 3 y 4 de la emisión: marca como `reemplazado` los enlaces sin usar de
  * ese intento (salvo los que están en canje: `en_uso_hasta > ahora`) e inserta
- * el nuevo. No envía nada. Devuelve el id de la fila y el token en claro.
+ * el nuevo. No envía nada. Devuelve el id de la fila, el token en claro y los
+ * mensajes del chat cuyos enlaces se reemplazaron.
  */
-export async function crearEnlace(db: Db, datos: DatosEnlace): Promise<{ id: string; token: string }> {
+export async function crearEnlace(db: Db, datos: DatosEnlace): Promise<EnlaceCreado> {
   const r = EntradaEnlace.safeParse(datos);
   if (!r.success) throw new ErrorEnlace('Datos del enlace inválidos.');
   const d = r.data;
@@ -78,20 +94,32 @@ export async function crearEnlace(db: Db, datos: DatosEnlace): Promise<{ id: str
   // Dos actualizaciones (sin reserva / reserva ya vencida) en vez de un filtro `or`
   // armado a mano. Las que tienen `en_uso_hasta > ahora` (canje en curso) no se tocan.
   const reemplazo = { usado_en: ahora, resultado: 'reemplazado' };
-  const { error: e1 } = await db
+  const columnas = 'chat_id, telegram_message_id';
+  const { data: r1, error: e1 } = await db
     .from('verificaciones_pago')
     .update(reemplazo)
     .eq('intento_id', d.intentoId)
     .is('usado_en', null)
-    .is('en_uso_hasta', null);
+    .is('en_uso_hasta', null)
+    .select(columnas);
   if (e1) falloBase('reemplazar enlaces anteriores', e1);
-  const { error: e2 } = await db
+  const { data: r2, error: e2 } = await db
     .from('verificaciones_pago')
     .update(reemplazo)
     .eq('intento_id', d.intentoId)
     .is('usado_en', null)
-    .lte('en_uso_hasta', ahora);
+    .lte('en_uso_hasta', ahora)
+    .select(columnas);
   if (e2) falloBase('reemplazar enlaces anteriores', e2);
+  const reemplazadas: unknown[] = [...(r1 ?? []), ...(r2 ?? [])];
+  const mensajesReemplazados = [
+    ...new Set(
+      reemplazadas.flatMap((f) => {
+        const p = FilaReemplazada.safeParse(f);
+        return p.success && p.data.chat_id === d.chatId && p.data.telegram_message_id !== null ? [p.data.telegram_message_id] : [];
+      }),
+    ),
+  ];
 
   const token = generarToken();
   const { data, error } = await db
@@ -110,22 +138,18 @@ export async function crearEnlace(db: Db, datos: DatosEnlace): Promise<{ id: str
   if (error) falloBase('crear el enlace', error);
   const fila = FilaCreada.safeParse(data);
   if (!fila.success) throw new ErrorEnlace('Respuesta inesperada al crear el enlace.');
-  return { id: fila.data.id, token };
+  return { id: fila.data.id, token, mensajesReemplazados };
 }
-
-/** Entero de la base (`bigint` puede llegar como texto). */
-const Entero = z
-  .union([z.number(), z.string().regex(/^-?\d+$/)])
-  .transform(Number)
-  .pipe(z.number().int().refine(Number.isSafeInteger));
 
 /** Ventana del doble toque: un enlace sin usar creado hace menos que esto no se vuelve a emitir. */
 export const VENTANA_DOBLE_TOQUE_S = 5;
 
 /**
- * `true` si el intento ya tiene un enlace sin usar, sin reserva de canje y
- * creado hace menos de `VENTANA_DOBLE_TOQUE_S` (dos toques a Pagar seguidos).
- * La edad se deduce de `expira_en` (mismo reloj que lo escribió).
+ * `true` si el intento ya tiene un enlace ENTREGADO (con `telegram_message_id`),
+ * sin usar, sin reserva de canje y creado hace menos de `VENTANA_DOBLE_TOQUE_S`
+ * (dos toques a Pagar seguidos). La edad se deduce de `expira_en` (mismo reloj
+ * que lo escribió). Una fila sin mensaje (Telegram no aceptó el envío, o sigue
+ * en vuelo) no cuenta: reintentar debe emitir y entregar el enlace.
  *
  * No cuenta el enlace cuyo propio mensaje es el que se tocó: tras una
  * recotización (S-167) ese mensaje pasa a tener Pagar, y tocarlo debe emitir.
@@ -149,7 +173,9 @@ export async function hayEnlaceRecien(
   const FilaReciente = z.object({ telegram_message_id: Entero.nullable() });
   return (data ?? []).some((f: unknown) => {
     const r = FilaReciente.safeParse(f);
-    return !r.success || mensajeTocado === null || r.data.telegram_message_id !== mensajeTocado;
+    if (!r.success) return true;
+    const m = r.data.telegram_message_id;
+    return m !== null && m !== mensajeTocado;
   });
 }
 
@@ -203,9 +229,45 @@ export async function cerrarEnlacesPorCancelacion(db: Db, intentoId: string, aho
   });
 }
 
-/** Guarda el mensaje del chat que lleva el enlace (S-167 lo edita con el comprobante). */
-export async function guardarMensajeDeEnlace(db: Db, id: string, messageId: number): Promise<void> {
-  if (!z.uuid().safeParse(id).success || !Number.isSafeInteger(messageId)) return;
-  const { error } = await db.from('verificaciones_pago').update({ telegram_message_id: messageId }).eq('id', id);
+/**
+ * Estado del enlace del intento para el recordatorio de las esperas:
+ * `vigente` (hay uno sin usar y sin vencer), `vencido` (no hay vigente y uno
+ * entregado venció sin usarse: su mensaje conserva "Pedir otro enlace") o
+ * `ninguno`.
+ */
+export type EstadoEnlace = 'vigente' | 'vencido' | 'ninguno';
+
+export async function estadoEnlace(db: Db, intentoId: string, ahora: Date): Promise<EstadoEnlace> {
+  if (!z.uuid().safeParse(intentoId).success) return 'ninguno';
+  if (await hayEnlaceVigente(db, intentoId, ahora)) return 'vigente';
+  const { data, error } = await db
+    .from('verificaciones_pago')
+    .select('telegram_message_id')
+    .eq('intento_id', intentoId)
+    .is('usado_en', null)
+    .lte('expira_en', ahora.toISOString());
+  if (error) falloBase('leer los enlaces vencidos', error);
+  const Entregado = z.object({ telegram_message_id: Entero });
+  return (data ?? []).some((f: unknown) => Entregado.safeParse(f).success) ? 'vencido' : 'ninguno';
+}
+
+/**
+ * Guarda el mensaje del chat que lleva el enlace (S-167 lo edita con el
+ * comprobante). Devuelve `true` si, para entonces, el enlace ya no estaba sin
+ * usar (otro toque lo reemplazó, o se canceló, mientras se enviaba): su mensaje
+ * no debe quedar con botones.
+ */
+export async function guardarMensajeDeEnlace(db: Db, id: string, messageId: number): Promise<boolean> {
+  if (!z.uuid().safeParse(id).success || !Number.isSafeInteger(messageId)) return false;
+  const { data, error } = await db
+    .from('verificaciones_pago')
+    .update({ telegram_message_id: messageId })
+    .eq('id', id)
+    .select('usado_en');
   if (error) falloBase('guardar el mensaje del enlace', error);
+  const Fila = z.object({ usado_en: z.string().nullable() });
+  return (data ?? []).some((f: unknown) => {
+    const r = Fila.safeParse(f);
+    return r.success && r.data.usado_en !== null;
+  });
 }

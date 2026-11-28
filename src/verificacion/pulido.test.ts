@@ -56,11 +56,11 @@ describe('A) al emitir: la propuesta pierde el teclado y el enlace lleva Confirm
     await manejarCallbackPago(esc.ctxDe(`pagar:${INTENTO}`), esc.deps);
     expect(esc.enviados).toHaveLength(1);
     const botones = esc.enviados[0]?.botones;
-    expect(botones).toHaveLength(1);
-    expect(botones?.[0]).toHaveLength(2);
+    expect(botones).toHaveLength(2);
+    expect(botones?.[0]).toHaveLength(1);
     expect(botones?.[0]?.[0]?.texto).toBe('Confirmar que soy yo');
     expect(urlDe(botones)).toMatch(/^https:\/\/belo-llavero\.example\/verificar#[A-Za-z0-9_-]{43}$/);
-    expect(botones?.[0]?.[1]).toEqual({ texto: 'Cancelar', datos: `cancelar:${INTENTO}` });
+    expect(botones?.[1]?.[1]).toEqual({ texto: 'Cancelar', datos: `cancelar:${INTENTO}` });
     expect(esc.telegram.quitarTeclado).toHaveBeenCalledOnce();
     expect(esc.telegram.quitarTeclado).toHaveBeenCalledWith(CHAT, PROPUESTA);
     expect(esc.telegram.editar).not.toHaveBeenCalled();
@@ -143,6 +143,7 @@ describe('B) doble toque a Pagar', () => {
     await crearEnlace(esc.db as never, { ...base, intentoId: INTENTO });
     const fila = verificaciones(esc.db)[0];
     if (!fila) throw new Error('sin fila');
+    fila.telegram_message_id = ENLACE; // entregado (sin mensaje no cuenta: ver D)
     expect(await hayEnlaceRecien(esc.db as never, INTENTO, AHORA, PROPUESTA)).toBe(true);
     fila.en_uso_hasta = en(30).toISOString();
     expect(await hayEnlaceRecien(esc.db as never, INTENTO, AHORA, PROPUESTA)).toBe(false);
@@ -264,5 +265,113 @@ describe('C) Cancelar con un enlace vigente', () => {
     expect(esc.db.filas('intentos_pago').find((f) => f.id === INTENTO)?.estado).toBe('cancelado');
     expect(esc.db.escrituras.filter((e) => e.tabla === 'verificaciones_pago')).toHaveLength(antes);
     expect(verificaciones(esc.db)[0]).toMatchObject({ usado_en: null, resultado: null });
+  });
+});
+
+describe('D) "Pedir otro enlace" y envío fallido', () => {
+  /** Mensajes enviados con botones a los que no se les quitó el teclado (ids desde 500, en orden). */
+  function conBotonesVivos(esc: ReturnType<typeof montarEscenario>): number[] {
+    const quitados = new Set(esc.telegram.quitarTeclado.mock.calls.map((c) => c[1]));
+    return esc.enviados.flatMap((m, i) => (m.botones !== undefined && !quitados.has(ENLACE + i) ? [ENLACE + i] : []));
+  }
+
+  it('fila 1 = [Confirmar que soy yo]; fila 2 = [Pedir otro enlace (pagar:<id>)] [Cancelar]; todo callback ≤ 64 bytes', async () => {
+    const esc = montarEscenario();
+    await manejarCallbackPago(esc.ctxDe(`pagar:${INTENTO}`), esc.deps);
+    const botones = esc.enviados[0]?.botones;
+    expect(botones?.map((f) => f.map((b) => b.texto))).toEqual([['Confirmar que soy yo'], ['Pedir otro enlace', 'Cancelar']]);
+    expect(botones?.[1]?.[0]).toEqual({ texto: 'Pedir otro enlace', datos: `pagar:${INTENTO}` });
+    // Con cotización (tras recotizar), el botón conserva el sufijo con que se emitió.
+    await emitirEnlace(ctxEn(esc, `pagar:${INTENTO}:abcdef01`, ENLACE), INTENTO, esc.deps, 'abcdef01');
+    expect(esc.enviados[1]?.botones?.[1]?.[0]).toEqual({ texto: 'Pedir otro enlace', datos: `pagar:${INTENTO}:abcdef01` });
+    for (const m of esc.enviados) {
+      for (const b of m.botones?.flat() ?? []) {
+        if (b.datos !== undefined) expect(Buffer.byteLength(b.datos, 'utf8')).toBeLessThanOrEqual(64);
+      }
+    }
+  });
+
+  it('tocarlo en el mensaje del enlace (dentro de 5 s): enlace nuevo en mensaje nuevo, el anterior `reemplazado` y sin teclado', async () => {
+    const esc = montarEscenario();
+    await manejarCallbackPago(esc.ctxDe(`pagar:${INTENTO}`), esc.deps);
+    const urlA = urlDe(esc.enviados[0]?.botones);
+    await manejarCallbackPago(ctxEn(esc, `pagar:${INTENTO}`, ENLACE), { ...esc.deps, ahora: () => en(1) });
+    expect(esc.enviados).toHaveLength(2);
+    const urlB = urlDe(esc.enviados[1]?.botones);
+    expect(urlB).not.toBe(urlA);
+    const [a, b] = verificaciones(esc.db);
+    expect(a).toMatchObject({ resultado: 'reemplazado', telegram_message_id: ENLACE });
+    expect(b).toMatchObject({ usado_en: null, telegram_message_id: ENLACE + 1 });
+    expect(esc.telegram.quitarTeclado).toHaveBeenLastCalledWith(CHAT, ENLACE);
+    expect(esc.telegram.editar).not.toHaveBeenCalled();
+    expect(conBotonesVivos(esc)).toEqual([ENLACE + 1]);
+    for (const secreto of [urlA, urlB, String(a?.token_hash), String(b?.token_hash)]) expect(registros()).not.toContain(secreto);
+  });
+
+  it('toques repetidos no acumulan mensajes con botones vivos', async () => {
+    const esc = montarEscenario();
+    await manejarCallbackPago(esc.ctxDe(`pagar:${INTENTO}`), esc.deps); // 500
+    // Doble toque a "Pedir otro enlace" en 500: un solo enlace nuevo (501).
+    await manejarCallbackPago(ctxEn(esc, `pagar:${INTENTO}`, ENLACE), { ...esc.deps, ahora: () => en(1) });
+    await manejarCallbackPago(ctxEn(esc, `pagar:${INTENTO}`, ENLACE), { ...esc.deps, ahora: () => en(1) });
+    expect(esc.enviados).toHaveLength(2);
+    // Más tarde, desde 501 (502) y otra vez desde la propuesta vieja (503).
+    await manejarCallbackPago(ctxEn(esc, `pagar:${INTENTO}`, ENLACE + 1), { ...esc.deps, ahora: () => en(20) });
+    await manejarCallbackPago(esc.ctxDe(`pagar:${INTENTO}`), { ...esc.deps, ahora: () => en(40) });
+    expect(esc.enviados).toHaveLength(4);
+    const vigentes = verificaciones(esc.db).filter((f) => f.usado_en === null);
+    expect(vigentes.map((f) => f.telegram_message_id)).toEqual([ENLACE + 3]);
+    expect(conBotonesVivos(esc)).toEqual([ENLACE + 3]);
+  });
+
+  it('dos emisiones simultáneas (la segunda mientras la primera se envía): solo el último mensaje queda con botones', async () => {
+    const esc = montarEscenario();
+    const original = esc.telegram.enviar.getMockImplementation();
+    if (!original) throw new Error('sin implementación');
+    esc.telegram.enviar.mockImplementationOnce(async (chatId, texto, botones) => {
+      await original(chatId, texto, botones); // 500 llega a Telegram...
+      await emitirEnlace(esc.ctxDe(), INTENTO, esc.deps, null); // ...y entra otro toque antes de guardar su mensaje (501)
+      return { messageId: ENLACE };
+    });
+    await emitirEnlace(esc.ctxDe(), INTENTO, esc.deps, null);
+    const [a, b] = verificaciones(esc.db);
+    expect(a).toMatchObject({ resultado: 'reemplazado', telegram_message_id: ENLACE });
+    expect(b).toMatchObject({ usado_en: null, telegram_message_id: ENLACE + 1 });
+    expect(esc.telegram.quitarTeclado).toHaveBeenCalledWith(CHAT, ENLACE);
+    expect(conBotonesVivos(esc)).toEqual([ENLACE + 1]);
+  });
+
+  it('aprobado_excepcion con el enlace vencido: "Pedir otro enlace" emite uno nuevo', async () => {
+    const esc = montarEscenario({ estado: 'aprobado_excepcion' });
+    await manejarCallbackPago(esc.ctxDe(`pagar:${INTENTO}`), esc.deps);
+    await manejarCallbackPago(ctxEn(esc, `pagar:${INTENTO}`, ENLACE), { ...esc.deps, ahora: () => en(601) });
+    expect(esc.enviados).toHaveLength(2);
+    expect(urlDe(esc.enviados[1]?.botones)).toMatch(/\/verificar#[A-Za-z0-9_-]{43}$/);
+    const [a, b] = verificaciones(esc.db);
+    expect(a).toMatchObject({ resultado: 'reemplazado' });
+    expect(b).toMatchObject({ usado_en: null, expira_en: en(601 + 600).toISOString() });
+    expect(conBotonesVivos(esc)).toEqual([ENLACE + 1]);
+  });
+
+  it('envío fallido → reintento inmediato: se emite de nuevo y la persona recibe el enlace', async () => {
+    const esc = montarEscenario();
+    const original = esc.telegram.enviar.getMockImplementation();
+    if (!original) throw new Error('sin implementación');
+    esc.telegram.enviar.mockImplementationOnce(async (chatId, texto, botones) => {
+      await original(chatId, texto, botones);
+      return null; // Telegram no aceptó el mensaje del enlace
+    });
+    await manejarCallbackPago(esc.ctxDe(`pagar:${INTENTO}`), esc.deps);
+    expect(esc.telegram.quitarTeclado).not.toHaveBeenCalled(); // la propuesta conserva Pagar
+    expect(verificaciones(esc.db)[0]?.telegram_message_id ?? null).toBeNull();
+    // Reintento en el mismo instante (dentro de la ventana de 5 s).
+    await manejarCallbackPago(esc.ctxDe(`pagar:${INTENTO}`), esc.deps);
+    expect(urlDe(esc.enviados.at(-1)?.botones)).toMatch(/\/verificar#[A-Za-z0-9_-]{43}$/);
+    const [a, b] = verificaciones(esc.db);
+    expect(a).toMatchObject({ resultado: 'reemplazado' });
+    expect(b).toMatchObject({ usado_en: null });
+    expect(b?.telegram_message_id).toEqual(expect.any(Number));
+    expect(esc.telegram.quitarTeclado).toHaveBeenCalledWith(CHAT, PROPUESTA);
+    expect(esc.db.filas('auditoria').filter((f) => f.evento === 'verificacion_emitida')).toHaveLength(1);
   });
 });

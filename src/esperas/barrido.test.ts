@@ -930,6 +930,20 @@ describe('S-166 fix: recordatorio con un enlace de verificación vigente', () =>
     ]);
   });
 
+  it('encendido y el enlace ENTREGADO venció sin usarse: nombra "Pedir otro enlace" (propuesta y aprobado)', async () => {
+    vi.stubEnv('VERIFICACION_SIMULADA', '1');
+    const i = intento();
+    enlace(i.id, { expira_en: en(300).toISOString(), telegram_message_id: 777 });
+    const a = intento({ estado: 'aprobado_excepcion', monto_cop: 186_000, comercio_nombre: 'DROGUERIA SAN RAFAEL', creado_en: en(-7200).toISOString() });
+    base.sembrar('solicitudes_excepcion', { id: crypto.randomUUID(), intento_id: a.id, estado: 'aprobada_una_vez', resuelta_en: T0.toISOString() });
+    enlace(a.id, { expira_en: en(-60).toISOString(), telegram_message_id: '778' });
+    await barrer(301);
+    expect(enviados.map((m) => m.texto).sort()).toEqual([
+      'Sigo aquí. Camilo ya aprobó tu pago de $186.000 en Drogueria San Rafael. Toca Pedir otro enlace cuando quieras.',
+      'Sigo aquí. Si quieres pagar $35.000 en Tienda Don Jose, toca Pedir otro enlace. Si no, toca Cancelar.',
+    ]);
+  });
+
   it('apagado: no lee verificaciones_pago y el texto es el de siempre aunque haya enlace', async () => {
     vi.stubEnv('VERIFICACION_SIMULADA', '');
     const i = intento();
