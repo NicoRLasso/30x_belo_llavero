@@ -1,7 +1,7 @@
 ---
 id: S-147
 titulo: Disparador programado del barrido de esperas (cada minuto) con Supabase pg_cron + pg_net, e interruptor de emergencia
-estado: aprobada
+estado: verificado-auto   # código aprobado; la migración NO está aplicada: falta TAREAS_SECRET en Vercel y en Vault (pasos del usuario) y la activación
 agente: constructor-backend
 complejidad:
   alcance: 1

@@ -19,7 +19,10 @@
     "espacio:crear": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/crear-espacio.ts",
     "ia:calentar": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/calentar-ia.ts",
     "eval:bateria": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/eval-bateria.ts",
-    "tareas:esperas": "tsx --env-file-if-exists=.env.local scripts/tareas-esperas.ts"
+    "tareas:esperas": "tsx --env-file-if-exists=.env.local scripts/tareas-esperas.ts",
+    "esperas:apagar": "sh -c 'set -a; [ -f ./.env.local ] && . ./.env.local; set +a; exec tsx scripts/esperas-interruptor.ts apagar'",
+    "esperas:encender": "sh -c 'set -a; [ -f ./.env.local ] && . ./.env.local; set +a; exec tsx scripts/esperas-interruptor.ts encender'",
+    "esperas:estado": "sh -c 'set -a; [ -f ./.env.local ] && . ./.env.local; set +a; exec tsx scripts/esperas-interruptor.ts estado'"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
