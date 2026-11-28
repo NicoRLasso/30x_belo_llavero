@@ -1,0 +1,906 @@
+/*
+ * S-152: la historia animada de la escena. Este archivo es la ÚNICA fuente de la animación.
+ *
+ * Reglas:
+ * - Cada clase animada tiene aquí su estado "cuadro final" (el paso 5): es lo que se ve sin animación,
+ *   con "reducir movimiento" y mientras no carga el CSS de movimiento.
+ * - Las animaciones (al final del archivo) solo tocan `transform` y `opacity`.
+ * - Las clases de SVG usan pasos enteros (`step-end`) para conservar el pixel nítido.
+ */
+
+/* ---------------- Raíz y diseño ---------------- */
+
+.esc-raiz {
+  container-type: inline-size;
+  position: relative;
+  font-family: var(--font-marca, ui-sans-serif, system-ui, sans-serif);
+  color: var(--color-marca-950, #170b4d);
+}
+
+/* Globos-celular: alto reservado (en em) para que nada salte de sitio. */
+.esc-globos {
+  --atenuado: 0.5;
+  --der5: 1;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 18.2em;
+  font-size: clamp(11px, 2.35cqw, 13.5px);
+  pointer-events: none;
+}
+
+.esc-lado {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  --cola: clamp(-5.5em, 10.6cqw, 5.5em);
+}
+.esc-lado + .esc-lado {
+  --cola: clamp(-5.5em, -11.9cqw, 5.5em);
+}
+
+/* En pantallas angostas solo cabe un celular a la vez: se alternan, uno por paso. */
+@container (max-width: 559px) {
+  .esc-globos {
+    --atenuado: 0;
+    --der5: 0;
+    grid-template-columns: 1fr;
+    font-size: clamp(11px, 4.1cqw, 13px);
+  }
+  .esc-lado {
+    grid-area: 1 / 1;
+    --cola: -14.4cqw;
+  }
+  .esc-lado + .esc-lado {
+    --cola: 13.1cqw;
+  }
+  /* los rótulos de lugar taparían los cuartos: el texto de los pasos ya lo cuenta */
+  .esc-etiqueta {
+    display: none;
+  }
+  /* cuadro fijo (sin movimiento): se ve el chat de quien recibe */
+  .esc-izq {
+    opacity: 0;
+  }
+}
+
+/* ---------------- Celular genérico ---------------- */
+
+.esc-celular {
+  position: relative;
+  width: 15em;
+  height: 17em;
+  padding: 0.3em;
+  border-radius: 1.25em;
+  background: #1a1a1a;
+  box-shadow: 0 0.6em 1.3em rgba(70, 22, 153, 0.28);
+}
+.esc-celular::after {
+  /* colita hacia el personaje */
+  content: "";
+  position: absolute;
+  bottom: -0.5em;
+  left: calc(50% + var(--cola));
+  width: 1.1em;
+  height: 1.1em;
+  background: #1a1a1a;
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 0.15em;
+}
+.esc-pantalla {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.98em;
+  background: #ffffff;
+  color: #1a1a1a;
+  line-height: 1.25;
+}
+.esc-cabecera {
+  display: flex;
+  flex: none;
+  height: 2.5em;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0 0.8em;
+  background: #461699;
+  color: #ffffff;
+  font-size: 0.95em;
+  font-weight: 600;
+}
+.esc-avatar {
+  display: inline-flex;
+  flex: none;
+  width: 1.6em;
+  height: 1.6em;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #d9ccf6;
+  color: #461699;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+.esc-izq,
+.esc-der {
+  position: relative;
+}
+
+/* ---- App de quien envía ---- */
+.esc-cuerpoApp {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 0.8em;
+  background: #ffffff;
+}
+.esc-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  padding: 0.7em;
+  border: 1px solid #d9ccf6;
+  border-radius: 0.8em;
+  background: #f6f3fa;
+  font-size: 0.9em;
+}
+.esc-tarjeta strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 1.05em;
+}
+.esc-dato {
+  color: #3b2a7a;
+}
+.esc-zona {
+  position: relative;
+  flex: 1;
+}
+.esc-capa {
+  position: absolute;
+  inset: 0;
+}
+.esc-capaInvitar {
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.esc-capaMovs {
+  opacity: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  font-size: 0.9em;
+}
+.esc-titulito {
+  color: #5b5b66;
+  font-size: 0.85em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.esc-movimiento {
+  padding: 0.5em 0.6em;
+  border-radius: 0.6em;
+  background: #ede7fb;
+  font-weight: 600;
+}
+.esc-nota {
+  color: #4a4a57;
+  font-size: 0.92em;
+}
+
+/* Botones simulados */
+.esc-boton {
+  position: relative;
+  display: block;
+  padding: 0.55em 1.4em;
+  border-radius: 0.7em;
+  background: #5d18d1;
+  color: #ffffff;
+  font-size: 0.95em;
+  font-weight: 600;
+  text-align: center;
+}
+.esc-boton > span {
+  position: relative;
+}
+.esc-pulso {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+}
+.esc-invitar,
+.esc-pagar {
+  transform-origin: 50% 50%;
+}
+
+/* ---- Pensamiento sobre la persona ---- */
+.esc-pensamiento {
+  position: absolute;
+  top: 3.4em;
+  left: 50%;
+  width: 14em;
+  margin-left: -7em;
+  padding: 0.9em 1em;
+  border: 1px solid #d9ccf6;
+  border-radius: 1.6em;
+  background: #ffffff;
+  box-shadow: 0 0.5em 1.1em rgba(70, 22, 153, 0.18);
+  color: #170b4d;
+  font-size: 1.05em;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  opacity: 0;
+}
+.esc-pensamiento i {
+  position: absolute;
+  border: 1px solid #d9ccf6;
+  border-radius: 50%;
+  background: #ffffff;
+}
+.esc-pensamiento i:nth-of-type(1) {
+  bottom: -1.3em;
+  left: calc(50% + var(--cola) * 0.7);
+  width: 1em;
+  height: 1em;
+}
+.esc-pensamiento i:nth-of-type(2) {
+  bottom: -2.3em;
+  left: calc(50% + var(--cola) * 0.9);
+  width: 0.7em;
+  height: 0.7em;
+}
+.esc-pensamiento i:nth-of-type(3) {
+  bottom: -3.1em;
+  left: calc(50% + var(--cola));
+  width: 0.45em;
+  height: 0.45em;
+}
+
+/* ---- Chat de quien recibe ---- */
+.esc-hilo {
+  flex: 1;
+  overflow: hidden;
+  padding: 0.6em 0.6em 0;
+  background: #f6f3fa;
+}
+.esc-columna {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  transform: translateY(-6.2em);
+}
+.esc-msg {
+  max-width: 92%;
+  padding: 0.5em 0.65em;
+  border-radius: 0.85em;
+  font-size: 0.9em;
+  line-height: 1.3;
+}
+.esc-bot {
+  align-self: flex-start;
+  border: 1px solid #d9ccf6;
+  border-top-left-radius: 0.2em;
+  background: #ffffff;
+}
+.esc-yo {
+  align-self: flex-end;
+  border-top-right-radius: 0.2em;
+  background: #5d18d1;
+  color: #ffffff;
+}
+.esc-qrMini {
+  display: block;
+  width: 3.6em;
+  height: 3.6em;
+  border-radius: 0.3em;
+  background: #ffffff;
+  padding: 0.2em;
+}
+.esc-pagar {
+  margin-top: 0.45em;
+  padding: 0.4em 0.8em;
+  font-size: 0.95em;
+}
+
+/* ---------------- Escena (SVG) ---------------- */
+
+.esc-figura {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-tarjeta, 20px);
+  background: radial-gradient(120% 90% at 50% 35%, #ffffff 0%, #f6f3fa 45%, #ede7fb 100%);
+}
+.esc-escenaSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.esc-etiqueta {
+  position: absolute;
+  bottom: 0.5rem;
+  max-width: 48%;
+  padding: 0.25rem 0.6rem;
+  border-radius: 1rem;
+  background: rgba(15, 15, 15, 0.82);
+  color: #e8e8e8;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.esc-halo,
+.esc-toque,
+.esc-titilaA,
+.esc-titilaB,
+.esc-titilaC,
+.esc-bombillosA,
+.esc-bombillosB,
+.esc-linea,
+.esc-qr,
+.esc-viaje,
+.esc-brazo {
+  /* estado final: igual que la escena quieta */
+  opacity: 1;
+}
+.esc-pantallaApagada,
+.esc-brillo {
+  opacity: 0;
+}
+.esc-pantallaMenta {
+  opacity: 1;
+}
+.esc-burbuja {
+  opacity: 1;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+/* ---------------- Rótulo, puntos y botón ---------------- */
+
+.esc-rotulo {
+  display: flex;
+  min-height: 3.6rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.esc-rotuloCol {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.esc-rotuloTexto {
+  position: relative;
+  height: 2.6rem;
+}
+.esc-rot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--color-marca-950, #170b4d);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  opacity: 0;
+}
+.esc-rot5 {
+  opacity: 1;
+}
+.esc-puntos {
+  display: flex;
+  gap: 0.45rem;
+}
+.esc-punto {
+  position: relative;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #d9ccf6;
+}
+.esc-punto > i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #5d18d1;
+  opacity: 1;
+}
+.esc-etiquetaIzq {
+  left: 0.5rem;
+}
+.esc-etiquetaDer {
+  right: 0.5rem;
+  text-align: right;
+}
+
+/* ---- Animación (ciclo de 20 s; ver la línea de tiempo en el Historial de S-152) ---- */
+@keyframes esc-titilaA {
+  0% { opacity: 1; animation-timing-function: step-end; }
+  6% { opacity: 0.2; animation-timing-function: step-end; }
+  7.5% { opacity: 1; animation-timing-function: step-end; }
+  50% { opacity: 0.2; animation-timing-function: step-end; }
+  51.5% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-titilaB {
+  0% { opacity: 1; animation-timing-function: step-end; }
+  32% { opacity: 0.2; animation-timing-function: step-end; }
+  33.5% { opacity: 1; animation-timing-function: step-end; }
+  74% { opacity: 0.2; animation-timing-function: step-end; }
+  75.5% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-titilaC {
+  0% { opacity: 1; animation-timing-function: step-end; }
+  18% { opacity: 0.2; animation-timing-function: step-end; }
+  19.5% { opacity: 1; animation-timing-function: step-end; }
+  87.5% { opacity: 0.2; animation-timing-function: step-end; }
+  89% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-bombA {
+  0% { opacity: 1; animation-timing-function: step-end; }
+  45% { opacity: 0.2; animation-timing-function: step-end; }
+  46.5% { opacity: 1; animation-timing-function: step-end; }
+  85% { opacity: 0.2; animation-timing-function: step-end; }
+  86.5% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-bombB {
+  0% { opacity: 1; animation-timing-function: step-end; }
+  46% { opacity: 0.2; animation-timing-function: step-end; }
+  47.5% { opacity: 1; animation-timing-function: step-end; }
+  86% { opacity: 0.2; animation-timing-function: step-end; }
+  87.5% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-toque {
+  0% { transform: translateY(0); animation-timing-function: step-end; }
+  12% { transform: translateY(1px); animation-timing-function: step-end; }
+  13% { transform: translateY(0); animation-timing-function: step-end; }
+  22.5% { transform: translateY(1px); animation-timing-function: step-end; }
+  23.75% { transform: translateY(0); animation-timing-function: step-end; }
+  100% { transform: translateY(0); animation-timing-function: step-end; }
+}
+@keyframes esc-haloAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  12% { opacity: 1; animation-timing-function: step-end; }
+  97.5% { opacity: 1; animation-timing-function: linear; }
+  100% { opacity: 0; }
+}
+@keyframes esc-apagadaAnim {
+  0% { opacity: 1; animation-timing-function: step-end; }
+  12% { opacity: 0; animation-timing-function: step-end; }
+  97.5% { opacity: 0; animation-timing-function: linear; }
+  100% { opacity: 1; }
+}
+@keyframes esc-viajeAnim {
+  0% { opacity: 0; transform: translate(-51px, 13px); animation-timing-function: step-end; }
+  25% { opacity: 1; transform: translate(-51px, 13px); animation-timing-function: step-end; }
+  25.735% { opacity: 1; transform: translate(-48px, 9px); animation-timing-function: step-end; }
+  26.471% { opacity: 1; transform: translate(-45px, 6px); animation-timing-function: step-end; }
+  27.206% { opacity: 1; transform: translate(-42px, 3px); animation-timing-function: step-end; }
+  27.941% { opacity: 1; transform: translate(-39px, 0px); animation-timing-function: step-end; }
+  28.676% { opacity: 1; transform: translate(-36px, -2px); animation-timing-function: step-end; }
+  29.412% { opacity: 1; transform: translate(-33px, -4px); animation-timing-function: step-end; }
+  30.147% { opacity: 1; transform: translate(-30px, -6px); animation-timing-function: step-end; }
+  30.882% { opacity: 1; transform: translate(-27px, -7px); animation-timing-function: step-end; }
+  31.618% { opacity: 1; transform: translate(-24px, -8px); animation-timing-function: step-end; }
+  32.353% { opacity: 1; transform: translate(-21px, -8px); animation-timing-function: step-end; }
+  33.088% { opacity: 1; transform: translate(-18px, -8px); animation-timing-function: step-end; }
+  33.824% { opacity: 1; transform: translate(-15px, -8px); animation-timing-function: step-end; }
+  34.559% { opacity: 1; transform: translate(-12px, -7px); animation-timing-function: step-end; }
+  35.294% { opacity: 1; transform: translate(-9px, -6px); animation-timing-function: step-end; }
+  36.029% { opacity: 1; transform: translate(-6px, -4px); animation-timing-function: step-end; }
+  36.765% { opacity: 1; transform: translate(-3px, -2px); animation-timing-function: step-end; }
+  37.5% { opacity: 1; transform: translate(0px, 0px); animation-timing-function: step-end; }
+  38% { opacity: 1; transform: translate(0, -1px); animation-timing-function: step-end; }
+  39.25% { opacity: 1; transform: translate(0, 0); animation-timing-function: step-end; }
+  97.5% { opacity: 1; transform: translate(0, 0); animation-timing-function: linear; }
+  100% { opacity: 0; transform: translate(0, 0); }
+}
+@keyframes esc-brilloAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  25% { opacity: 1; animation-timing-function: step-end; }
+  25.735% { opacity: 0.55; animation-timing-function: step-end; }
+  26.471% { opacity: 1; animation-timing-function: step-end; }
+  27.206% { opacity: 0.55; animation-timing-function: step-end; }
+  27.941% { opacity: 1; animation-timing-function: step-end; }
+  28.676% { opacity: 0.55; animation-timing-function: step-end; }
+  29.412% { opacity: 1; animation-timing-function: step-end; }
+  30.147% { opacity: 0.55; animation-timing-function: step-end; }
+  30.882% { opacity: 1; animation-timing-function: step-end; }
+  31.618% { opacity: 0.55; animation-timing-function: step-end; }
+  32.353% { opacity: 1; animation-timing-function: step-end; }
+  33.088% { opacity: 0.55; animation-timing-function: step-end; }
+  33.824% { opacity: 1; animation-timing-function: step-end; }
+  34.559% { opacity: 0.55; animation-timing-function: step-end; }
+  35.294% { opacity: 1; animation-timing-function: step-end; }
+  36.029% { opacity: 0.55; animation-timing-function: step-end; }
+  36.765% { opacity: 1; animation-timing-function: step-end; }
+  37.5% { opacity: 0; animation-timing-function: step-end; }
+  100% { opacity: 0; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim1 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  25.735% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim2 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  26.471% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim3 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  27.206% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim4 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  27.941% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim5 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  28.676% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim6 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  29.412% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim7 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  30.147% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim8 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  30.882% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim9 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  31.618% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim10 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  32.353% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim11 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  33.088% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim12 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  33.824% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim13 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  34.559% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim14 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  35.294% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim15 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  36.029% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim16 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  36.765% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-tramoAnim17 {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  37.5% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-lineaAnim {
+  0% { opacity: 1; animation-timing-function: step-end; }
+  97.5% { opacity: 1; animation-timing-function: linear; }
+  100% { opacity: 0; }
+}
+@keyframes esc-qrAnim {
+  0% { opacity: 1; animation-timing-function: step-end; }
+  59% { opacity: 0.25; animation-timing-function: step-end; }
+  60.25% { opacity: 1; animation-timing-function: step-end; }
+  61.5% { opacity: 0.25; animation-timing-function: step-end; }
+  62.75% { opacity: 1; animation-timing-function: step-end; }
+  100% { opacity: 1; animation-timing-function: step-end; }
+}
+@keyframes esc-mentaAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  76% { opacity: 1; animation-timing-function: step-end; }
+  97.5% { opacity: 1; animation-timing-function: linear; }
+  100% { opacity: 0; }
+}
+@keyframes esc-brazoAnim {
+  0% { transform: translateY(0); animation-timing-function: step-end; }
+  79% { transform: translateY(-4px); animation-timing-function: step-end; }
+  80% { transform: translateY(-8px); animation-timing-function: step-end; }
+  81.5% { transform: translateY(-6px); animation-timing-function: step-end; }
+  82.5% { transform: translateY(-8px); animation-timing-function: step-end; }
+  84% { transform: translateY(-6px); animation-timing-function: step-end; }
+  85% { transform: translateY(-8px); animation-timing-function: step-end; }
+  87% { transform: translateY(0); animation-timing-function: step-end; }
+  100% { transform: translateY(0); animation-timing-function: step-end; }
+}
+@keyframes esc-burbujaAnim {
+  0% { opacity: 0; transform: scale(0.4); animation-timing-function: step-end; }
+  77% { opacity: 1; transform: scale(0.4); animation-timing-function: ease-out; }
+  77.75% { opacity: 1; transform: scale(1.25); animation-timing-function: ease-out; }
+  79% { opacity: 1; transform: scale(0.92); animation-timing-function: ease-out; }
+  80% { opacity: 1; transform: scale(1.06); animation-timing-function: ease-out; }
+  81.25% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  97.5% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes esc-m1Anim {
+  0% { opacity: 0; transform: translateY(0.6em); animation-timing-function: step-end; }
+  41% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
+  42.5% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes esc-m2Anim {
+  0% { opacity: 0; transform: translateY(0.6em); animation-timing-function: step-end; }
+  56.5% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
+  58% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes esc-m3Anim {
+  0% { opacity: 0; transform: translateY(0.6em); animation-timing-function: step-end; }
+  64.5% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
+  66% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes esc-m4Anim {
+  0% { opacity: 0; transform: translateY(0.6em); animation-timing-function: step-end; }
+  75% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
+  76.5% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes esc-columnaAnim {
+  0% { transform: translateY(0); animation-timing-function: step-end; }
+  64.5% { transform: translateY(0); animation-timing-function: ease-out; }
+  66.5% { transform: translateY(-3.4em); animation-timing-function: linear; }
+  75% { transform: translateY(-3.4em); animation-timing-function: ease-out; }
+  77.25% { transform: translateY(-6.2em); animation-timing-function: linear; }
+  100% { transform: translateY(-6.2em); }
+}
+@keyframes esc-pensamientoAnim {
+  0% { opacity: 0; transform: translateY(0.5em); animation-timing-function: step-end; }
+  1.5% { opacity: 0; transform: translateY(0.5em); animation-timing-function: ease-out; }
+  3.75% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
+  14.5% { opacity: 1; transform: translateY(0); animation-timing-function: ease-out; }
+  16.5% { opacity: 0; transform: translateY(-0.3em); animation-timing-function: linear; }
+  100% { opacity: 0; transform: translateY(-0.3em); }
+}
+@keyframes esc-izqAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  14.5% { opacity: 0; animation-timing-function: ease-out; }
+  16.5% { opacity: 1; animation-timing-function: linear; }
+  37.5% { opacity: 1; animation-timing-function: ease-out; }
+  39.5% { opacity: var(--atenuado); animation-timing-function: linear; }
+  76% { opacity: var(--atenuado); animation-timing-function: ease-out; }
+  78% { opacity: 1; animation-timing-function: linear; }
+  97.5% { opacity: 1; animation-timing-function: ease-out; }
+  100% { opacity: 0; }
+}
+@keyframes esc-derAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  2.5% { opacity: 0; animation-timing-function: ease-out; }
+  4.5% { opacity: var(--atenuado); animation-timing-function: linear; }
+  37.5% { opacity: var(--atenuado); animation-timing-function: ease-out; }
+  39.5% { opacity: 1; animation-timing-function: linear; }
+  76% { opacity: 1; animation-timing-function: ease-out; }
+  78% { opacity: var(--der5); animation-timing-function: linear; }
+  97.5% { opacity: var(--der5); animation-timing-function: ease-out; }
+  100% { opacity: 0; }
+}
+@keyframes esc-capaInvitarAnim {
+  0% { opacity: 1; animation-timing-function: step-end; }
+  77% { opacity: 1; animation-timing-function: ease-out; }
+  79% { opacity: 0; animation-timing-function: linear; }
+  100% { opacity: 0; }
+}
+@keyframes esc-capaMovsAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  79% { opacity: 0; animation-timing-function: ease-out; }
+  81% { opacity: 1; animation-timing-function: linear; }
+  100% { opacity: 1; }
+}
+@keyframes esc-invitarAnim {
+  0% { transform: scale(1); animation-timing-function: step-end; }
+  22.5% { transform: scale(0.93); animation-timing-function: step-end; }
+  24.5% { transform: scale(1); animation-timing-function: step-end; }
+  100% { transform: scale(1); animation-timing-function: step-end; }
+}
+@keyframes esc-pagarAnim {
+  0% { transform: scale(1); animation-timing-function: step-end; }
+  70% { transform: scale(0.93); animation-timing-function: step-end; }
+  72% { transform: scale(1); animation-timing-function: step-end; }
+  100% { transform: scale(1); animation-timing-function: step-end; }
+}
+@keyframes esc-pulsoInvitarAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  22.5% { opacity: 1; animation-timing-function: step-end; }
+  24.5% { opacity: 0; animation-timing-function: step-end; }
+  100% { opacity: 0; animation-timing-function: step-end; }
+}
+@keyframes esc-pulsoPagarAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  70% { opacity: 1; animation-timing-function: step-end; }
+  72% { opacity: 0; animation-timing-function: step-end; }
+  100% { opacity: 0; animation-timing-function: step-end; }
+}
+@keyframes esc-rot1Anim {
+  0% { opacity: 0; animation-timing-function: ease-out; }
+  1.5% { opacity: 1; animation-timing-function: ease-out; }
+  14.5% { opacity: 1; animation-timing-function: linear; }
+  15.5% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes esc-punto1Anim {
+  0% { opacity: 0; transform: scale(1); animation-timing-function: ease-out; }
+  1.5% { opacity: 1; transform: scale(1.5); animation-timing-function: ease-out; }
+  15% { opacity: 1; transform: scale(1.5); animation-timing-function: ease-out; }
+  16.25% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  97.5% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes esc-rot2Anim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  15% { opacity: 0; animation-timing-function: ease-out; }
+  16.5% { opacity: 1; animation-timing-function: ease-out; }
+  37% { opacity: 1; animation-timing-function: linear; }
+  38% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes esc-punto2Anim {
+  0% { opacity: 0; transform: scale(1); animation-timing-function: step-end; }
+  15% { opacity: 0; transform: scale(1); animation-timing-function: ease-out; }
+  16.5% { opacity: 1; transform: scale(1.5); animation-timing-function: ease-out; }
+  37.5% { opacity: 1; transform: scale(1.5); animation-timing-function: ease-out; }
+  38.75% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  97.5% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes esc-rot3Anim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  37.5% { opacity: 0; animation-timing-function: ease-out; }
+  39% { opacity: 1; animation-timing-function: ease-out; }
+  54.5% { opacity: 1; animation-timing-function: linear; }
+  55.5% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes esc-punto3Anim {
+  0% { opacity: 0; transform: scale(1); animation-timing-function: step-end; }
+  37.5% { opacity: 0; transform: scale(1); animation-timing-function: ease-out; }
+  39% { opacity: 1; transform: scale(1.5); animation-timing-function: ease-out; }
+  55% { opacity: 1; transform: scale(1.5); animation-timing-function: ease-out; }
+  56.25% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  97.5% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes esc-rot4Anim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  55% { opacity: 0; animation-timing-function: ease-out; }
+  56.5% { opacity: 1; animation-timing-function: ease-out; }
+  74.5% { opacity: 1; animation-timing-function: linear; }
+  75.5% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes esc-punto4Anim {
+  0% { opacity: 0; transform: scale(1); animation-timing-function: step-end; }
+  55% { opacity: 0; transform: scale(1); animation-timing-function: ease-out; }
+  56.5% { opacity: 1; transform: scale(1.5); animation-timing-function: ease-out; }
+  75% { opacity: 1; transform: scale(1.5); animation-timing-function: ease-out; }
+  76.25% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  97.5% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes esc-rot5Anim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  75% { opacity: 0; animation-timing-function: ease-out; }
+  76.5% { opacity: 1; animation-timing-function: ease-out; }
+  97.5% { opacity: 1; animation-timing-function: linear; }
+  100% { opacity: 0; }
+}
+@keyframes esc-punto5Anim {
+  0% { opacity: 0; transform: scale(1); animation-timing-function: step-end; }
+  75% { opacity: 0; transform: scale(1); animation-timing-function: ease-out; }
+  76.5% { opacity: 1; transform: scale(1.5); animation-timing-function: ease-out; }
+  97.5% { opacity: 1; transform: scale(1.5); animation-timing-function: linear; }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* Solo con movimiento permitido. Con "reducir movimiento" no hay ninguna animación y se ve el cuadro final. */
+@media (prefers-reduced-motion: no-preference) {
+  .esc-titilaA { animation: esc-titilaA 20s linear infinite; }
+  .esc-titilaB { animation: esc-titilaB 20s linear infinite; }
+  .esc-titilaC { animation: esc-titilaC 20s linear infinite; }
+  .esc-bombillosA { animation: esc-bombA 20s linear infinite; }
+  .esc-bombillosB { animation: esc-bombB 20s linear infinite; }
+  .esc-toque { animation: esc-toque 20s linear infinite; }
+  .esc-halo { animation: esc-haloAnim 20s linear infinite; }
+  .esc-pantallaApagada { animation: esc-apagadaAnim 20s linear infinite; }
+  .esc-viaje { animation: esc-viajeAnim 20s linear infinite; }
+  .esc-brillo { animation: esc-brilloAnim 20s linear infinite; }
+  .esc-linea { animation: esc-lineaAnim 20s linear infinite; }
+  .esc-qr { animation: esc-qrAnim 20s linear infinite; }
+  .esc-pantallaMenta { animation: esc-mentaAnim 20s linear infinite; }
+  .esc-brazo { animation: esc-brazoAnim 20s linear infinite; }
+  .esc-burbuja { animation: esc-burbujaAnim 20s linear infinite; }
+  .esc-pensamiento { animation: esc-pensamientoAnim 20s linear infinite; }
+  .esc-izq { animation: esc-izqAnim 20s linear infinite; }
+  .esc-der { animation: esc-derAnim 20s linear infinite; }
+  .esc-capaInvitar { animation: esc-capaInvitarAnim 20s linear infinite; }
+  .esc-capaMovs { animation: esc-capaMovsAnim 20s linear infinite; }
+  .esc-invitar { animation: esc-invitarAnim 20s linear infinite; }
+  .esc-pagar { animation: esc-pagarAnim 20s linear infinite; }
+  .esc-pulsoInvitar { animation: esc-pulsoInvitarAnim 20s linear infinite; }
+  .esc-pulsoPagar { animation: esc-pulsoPagarAnim 20s linear infinite; }
+  .esc-m1 { animation: esc-m1Anim 20s linear infinite; }
+  .esc-m2 { animation: esc-m2Anim 20s linear infinite; }
+  .esc-m3 { animation: esc-m3Anim 20s linear infinite; }
+  .esc-m4 { animation: esc-m4Anim 20s linear infinite; }
+  .esc-columna { animation: esc-columnaAnim 20s linear infinite; }
+  .esc-tramo1 { animation: esc-tramoAnim1 20s linear infinite; }
+  .esc-tramo2 { animation: esc-tramoAnim2 20s linear infinite; }
+  .esc-tramo3 { animation: esc-tramoAnim3 20s linear infinite; }
+  .esc-tramo4 { animation: esc-tramoAnim4 20s linear infinite; }
+  .esc-tramo5 { animation: esc-tramoAnim5 20s linear infinite; }
+  .esc-tramo6 { animation: esc-tramoAnim6 20s linear infinite; }
+  .esc-tramo7 { animation: esc-tramoAnim7 20s linear infinite; }
+  .esc-tramo8 { animation: esc-tramoAnim8 20s linear infinite; }
+  .esc-tramo9 { animation: esc-tramoAnim9 20s linear infinite; }
+  .esc-tramo10 { animation: esc-tramoAnim10 20s linear infinite; }
+  .esc-tramo11 { animation: esc-tramoAnim11 20s linear infinite; }
+  .esc-tramo12 { animation: esc-tramoAnim12 20s linear infinite; }
+  .esc-tramo13 { animation: esc-tramoAnim13 20s linear infinite; }
+  .esc-tramo14 { animation: esc-tramoAnim14 20s linear infinite; }
+  .esc-tramo15 { animation: esc-tramoAnim15 20s linear infinite; }
+  .esc-tramo16 { animation: esc-tramoAnim16 20s linear infinite; }
+  .esc-tramo17 { animation: esc-tramoAnim17 20s linear infinite; }
+  .esc-rot1 { animation: esc-rot1Anim 20s linear infinite; }
+  .esc-rot2 { animation: esc-rot2Anim 20s linear infinite; }
+  .esc-rot3 { animation: esc-rot3Anim 20s linear infinite; }
+  .esc-rot4 { animation: esc-rot4Anim 20s linear infinite; }
+  .esc-rot5 { animation: esc-rot5Anim 20s linear infinite; }
+  .esc-punto1 { animation: esc-punto1Anim 20s linear infinite; }
+  .esc-punto2 { animation: esc-punto2Anim 20s linear infinite; }
+  .esc-punto3 { animation: esc-punto3Anim 20s linear infinite; }
+  .esc-punto4 { animation: esc-punto4Anim 20s linear infinite; }
+  .esc-punto5 { animation: esc-punto5Anim 20s linear infinite; }
+
+  /* Pausa: el botón añade esta clase a la raíz */
+  .esc-pausada, .esc-pausada *, .esc-pausada *::before, .esc-pausada *::after { animation-play-state: paused; }
+}
