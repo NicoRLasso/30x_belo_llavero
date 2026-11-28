@@ -432,7 +432,7 @@
   right: 0;
 }
 
-/* ---- Animación (ciclo de 20 s; ver la línea de tiempo en el Historial de S-152) ---- */
+/* ---- Animación (ciclo de 13 s; ver la línea de tiempo en el Historial de S-152) ---- */
 @keyframes esc-titilaA {
   0% { opacity: 1; animation-timing-function: step-end; }
   6% { opacity: 0.2; animation-timing-function: step-end; }
@@ -667,20 +667,20 @@
 }
 @keyframes esc-m1Anim {
   0% { opacity: 0; transform: translateY(0.6em); animation-timing-function: step-end; }
-  41% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
-  42.5% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
+  40% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
+  41.5% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
   100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes esc-m2Anim {
   0% { opacity: 0; transform: translateY(0.6em); animation-timing-function: step-end; }
-  56.5% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
-  58% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
+  50% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
+  51.5% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
   100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes esc-m3Anim {
   0% { opacity: 0; transform: translateY(0.6em); animation-timing-function: step-end; }
-  64.5% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
-  66% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
+  57% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
+  58.5% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
   100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes esc-m4Anim {
@@ -691,8 +691,8 @@
 }
 @keyframes esc-columnaAnim {
   0% { transform: translateY(0); animation-timing-function: step-end; }
-  64.5% { transform: translateY(0); animation-timing-function: ease-out; }
-  66.5% { transform: translateY(-7em); animation-timing-function: linear; }
+  56.5% { transform: translateY(0); animation-timing-function: ease-out; }
+  58.5% { transform: translateY(-7em); animation-timing-function: linear; }
   100% { transform: translateY(-7em); }
 }
 @keyframes esc-pensamientoAnim {
@@ -842,62 +842,62 @@
 
 /* Solo con movimiento permitido. Con "reducir movimiento" no hay ninguna animación y se ve el cuadro final. */
 @media (prefers-reduced-motion: no-preference) {
-  .esc-titilaA { animation: esc-titilaA 20s linear infinite; }
-  .esc-titilaB { animation: esc-titilaB 20s linear infinite; }
-  .esc-titilaC { animation: esc-titilaC 20s linear infinite; }
-  .esc-bombillosA { animation: esc-bombA 20s linear infinite; }
-  .esc-bombillosB { animation: esc-bombB 20s linear infinite; }
-  .esc-toque { animation: esc-toque 20s linear infinite; }
-  .esc-halo { animation: esc-haloAnim 20s linear infinite; }
-  .esc-pantallaApagada { animation: esc-apagadaAnim 20s linear infinite; }
-  .esc-viaje { animation: esc-viajeAnim 20s linear infinite; }
-  .esc-brillo { animation: esc-brilloAnim 20s linear infinite; }
-  .esc-linea { animation: esc-lineaAnim 20s linear infinite; }
-  .esc-qr { animation: esc-qrAnim 20s linear infinite; }
-  .esc-pantallaMenta { animation: esc-mentaAnim 20s linear infinite; }
-  .esc-brazo { animation: esc-brazoAnim 20s linear infinite; }
-  .esc-burbuja { animation: esc-burbujaAnim 20s linear infinite; }
-  .esc-pensamiento { animation: esc-pensamientoAnim 20s linear infinite; }
-  .esc-izq { animation: esc-izqAnim 20s linear infinite; }
-  .esc-der { animation: esc-derAnim 20s linear infinite; }
-  .esc-capaInvitar { animation: esc-capaInvitarAnim 20s linear infinite; }
-  .esc-capaMovs { animation: esc-capaMovsAnim 20s linear infinite; }
-  .esc-invitar { animation: esc-invitarAnim 20s linear infinite; }
-  .esc-pagar { animation: esc-pagarAnim 20s linear infinite; }
-  .esc-pulsoInvitar { animation: esc-pulsoInvitarAnim 20s linear infinite; }
-  .esc-pulsoPagar { animation: esc-pulsoPagarAnim 20s linear infinite; }
-  .esc-m1 { animation: esc-m1Anim 20s linear infinite; }
-  .esc-m2 { animation: esc-m2Anim 20s linear infinite; }
-  .esc-m3 { animation: esc-m3Anim 20s linear infinite; }
-  .esc-m4 { animation: esc-m4Anim 20s linear infinite; }
-  .esc-columna { animation: esc-columnaAnim 20s linear infinite; }
-  .esc-tramo1 { animation: esc-tramoAnim1 20s linear infinite; }
-  .esc-tramo2 { animation: esc-tramoAnim2 20s linear infinite; }
-  .esc-tramo3 { animation: esc-tramoAnim3 20s linear infinite; }
-  .esc-tramo4 { animation: esc-tramoAnim4 20s linear infinite; }
-  .esc-tramo5 { animation: esc-tramoAnim5 20s linear infinite; }
-  .esc-tramo6 { animation: esc-tramoAnim6 20s linear infinite; }
-  .esc-tramo7 { animation: esc-tramoAnim7 20s linear infinite; }
-  .esc-tramo8 { animation: esc-tramoAnim8 20s linear infinite; }
-  .esc-tramo9 { animation: esc-tramoAnim9 20s linear infinite; }
-  .esc-tramo10 { animation: esc-tramoAnim10 20s linear infinite; }
-  .esc-tramo11 { animation: esc-tramoAnim11 20s linear infinite; }
-  .esc-tramo12 { animation: esc-tramoAnim12 20s linear infinite; }
-  .esc-tramo13 { animation: esc-tramoAnim13 20s linear infinite; }
-  .esc-tramo14 { animation: esc-tramoAnim14 20s linear infinite; }
-  .esc-tramo15 { animation: esc-tramoAnim15 20s linear infinite; }
-  .esc-tramo16 { animation: esc-tramoAnim16 20s linear infinite; }
-  .esc-tramo17 { animation: esc-tramoAnim17 20s linear infinite; }
-  .esc-rot1 { animation: esc-rot1Anim 20s linear infinite; }
-  .esc-rot2 { animation: esc-rot2Anim 20s linear infinite; }
-  .esc-rot3 { animation: esc-rot3Anim 20s linear infinite; }
-  .esc-rot4 { animation: esc-rot4Anim 20s linear infinite; }
-  .esc-rot5 { animation: esc-rot5Anim 20s linear infinite; }
-  .esc-punto1 { animation: esc-punto1Anim 20s linear infinite; }
-  .esc-punto2 { animation: esc-punto2Anim 20s linear infinite; }
-  .esc-punto3 { animation: esc-punto3Anim 20s linear infinite; }
-  .esc-punto4 { animation: esc-punto4Anim 20s linear infinite; }
-  .esc-punto5 { animation: esc-punto5Anim 20s linear infinite; }
+  .esc-titilaA { animation: esc-titilaA 13s linear infinite; }
+  .esc-titilaB { animation: esc-titilaB 13s linear infinite; }
+  .esc-titilaC { animation: esc-titilaC 13s linear infinite; }
+  .esc-bombillosA { animation: esc-bombA 13s linear infinite; }
+  .esc-bombillosB { animation: esc-bombB 13s linear infinite; }
+  .esc-toque { animation: esc-toque 13s linear infinite; }
+  .esc-halo { animation: esc-haloAnim 13s linear infinite; }
+  .esc-pantallaApagada { animation: esc-apagadaAnim 13s linear infinite; }
+  .esc-viaje { animation: esc-viajeAnim 13s linear infinite; }
+  .esc-brillo { animation: esc-brilloAnim 13s linear infinite; }
+  .esc-linea { animation: esc-lineaAnim 13s linear infinite; }
+  .esc-qr { animation: esc-qrAnim 13s linear infinite; }
+  .esc-pantallaMenta { animation: esc-mentaAnim 13s linear infinite; }
+  .esc-brazo { animation: esc-brazoAnim 13s linear infinite; }
+  .esc-burbuja { animation: esc-burbujaAnim 13s linear infinite; }
+  .esc-pensamiento { animation: esc-pensamientoAnim 13s linear infinite; }
+  .esc-izq { animation: esc-izqAnim 13s linear infinite; }
+  .esc-der { animation: esc-derAnim 13s linear infinite; }
+  .esc-capaInvitar { animation: esc-capaInvitarAnim 13s linear infinite; }
+  .esc-capaMovs { animation: esc-capaMovsAnim 13s linear infinite; }
+  .esc-invitar { animation: esc-invitarAnim 13s linear infinite; }
+  .esc-pagar { animation: esc-pagarAnim 13s linear infinite; }
+  .esc-pulsoInvitar { animation: esc-pulsoInvitarAnim 13s linear infinite; }
+  .esc-pulsoPagar { animation: esc-pulsoPagarAnim 13s linear infinite; }
+  .esc-m1 { animation: esc-m1Anim 13s linear infinite; }
+  .esc-m2 { animation: esc-m2Anim 13s linear infinite; }
+  .esc-m3 { animation: esc-m3Anim 13s linear infinite; }
+  .esc-m4 { animation: esc-m4Anim 13s linear infinite; }
+  .esc-columna { animation: esc-columnaAnim 13s linear infinite; }
+  .esc-tramo1 { animation: esc-tramoAnim1 13s linear infinite; }
+  .esc-tramo2 { animation: esc-tramoAnim2 13s linear infinite; }
+  .esc-tramo3 { animation: esc-tramoAnim3 13s linear infinite; }
+  .esc-tramo4 { animation: esc-tramoAnim4 13s linear infinite; }
+  .esc-tramo5 { animation: esc-tramoAnim5 13s linear infinite; }
+  .esc-tramo6 { animation: esc-tramoAnim6 13s linear infinite; }
+  .esc-tramo7 { animation: esc-tramoAnim7 13s linear infinite; }
+  .esc-tramo8 { animation: esc-tramoAnim8 13s linear infinite; }
+  .esc-tramo9 { animation: esc-tramoAnim9 13s linear infinite; }
+  .esc-tramo10 { animation: esc-tramoAnim10 13s linear infinite; }
+  .esc-tramo11 { animation: esc-tramoAnim11 13s linear infinite; }
+  .esc-tramo12 { animation: esc-tramoAnim12 13s linear infinite; }
+  .esc-tramo13 { animation: esc-tramoAnim13 13s linear infinite; }
+  .esc-tramo14 { animation: esc-tramoAnim14 13s linear infinite; }
+  .esc-tramo15 { animation: esc-tramoAnim15 13s linear infinite; }
+  .esc-tramo16 { animation: esc-tramoAnim16 13s linear infinite; }
+  .esc-tramo17 { animation: esc-tramoAnim17 13s linear infinite; }
+  .esc-rot1 { animation: esc-rot1Anim 13s linear infinite; }
+  .esc-rot2 { animation: esc-rot2Anim 13s linear infinite; }
+  .esc-rot3 { animation: esc-rot3Anim 13s linear infinite; }
+  .esc-rot4 { animation: esc-rot4Anim 13s linear infinite; }
+  .esc-rot5 { animation: esc-rot5Anim 13s linear infinite; }
+  .esc-punto1 { animation: esc-punto1Anim 13s linear infinite; }
+  .esc-punto2 { animation: esc-punto2Anim 13s linear infinite; }
+  .esc-punto3 { animation: esc-punto3Anim 13s linear infinite; }
+  .esc-punto4 { animation: esc-punto4Anim 13s linear infinite; }
+  .esc-punto5 { animation: esc-punto5Anim 13s linear infinite; }
 
   /* Pausa: el botón añade esta clase a la raíz */
   .esc-pausada, .esc-pausada *, .esc-pausada *::before, .esc-pausada *::after { animation-play-state: paused; }
@@ -910,8 +910,8 @@
   16.5% { opacity: 1; animation-timing-function: linear; }
   37.5% { opacity: 1; animation-timing-function: ease-out; }
   39.5% { opacity: 0; animation-timing-function: linear; }
-  82.5% { opacity: 0; animation-timing-function: ease-out; }
-  84.5% { opacity: 1; animation-timing-function: linear; }
+  90.5% { opacity: 0; animation-timing-function: ease-out; }
+  92.5% { opacity: 1; animation-timing-function: linear; }
   97.5% { opacity: 1; animation-timing-function: ease-out; }
   100% { opacity: 0; }
 }
@@ -919,13 +919,13 @@
   0% { opacity: 0; animation-timing-function: step-end; }
   37.5% { opacity: 0; animation-timing-function: ease-out; }
   39.5% { opacity: 1; animation-timing-function: linear; }
-  81% { opacity: 1; animation-timing-function: ease-out; }
-  82.5% { opacity: 0; animation-timing-function: linear; }
+  88% { opacity: 1; animation-timing-function: ease-out; }
+  89.5% { opacity: 0; animation-timing-function: linear; }
   100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @container (max-width: 559px) {
-    .esc-izq { animation: esc-izqMovilAnim 20s linear infinite; }
-    .esc-der { animation: esc-derMovilAnim 20s linear infinite; }
+    .esc-izq { animation: esc-izqMovilAnim 13s linear infinite; }
+    .esc-der { animation: esc-derMovilAnim 13s linear infinite; }
   }
 }
