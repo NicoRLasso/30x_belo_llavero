@@ -206,6 +206,37 @@ class Consulta implements PromiseLike<ResultadoDb> {
     this.filtros.push((f) => f[col] !== null && f[col] !== undefined && String(f[col]) <= String(v));
     return this;
   }
+  /** S-167. Como en SQL, un valor null no cumple la comparación. */
+  gt(col: string, v: unknown): this {
+    this.filtros.push((f) => f[col] !== null && f[col] !== undefined && String(f[col]) > String(v));
+    return this;
+  }
+  /** S-167. Como en SQL, un valor null no cumple la comparación. */
+  lt(col: string, v: unknown): this {
+    this.filtros.push((f) => f[col] !== null && f[col] !== undefined && String(f[col]) < String(v));
+    return this;
+  }
+  /** S-167. Solo la forma `col.is.null,col.lt.valor` (o `eq`, `gt`, `lte`, `gte`) que usa el canje. */
+  or(expresion: string): this {
+    const condiciones = expresion.split(',').map((parte) => {
+      const [col = '', op = '', ...resto] = parte.split('.');
+      const valor = resto.join('.');
+      return (f: Fila): boolean => {
+        const x = f[col] ?? null;
+        if (op === 'is' && valor === 'null') return x === null;
+        if (x === null) return false;
+        const s = String(x);
+        if (op === 'eq') return s === valor;
+        if (op === 'lt') return s < valor;
+        if (op === 'gt') return s > valor;
+        if (op === 'lte') return s <= valor;
+        if (op === 'gte') return s >= valor;
+        throw new Error(`or(): operador no soportado en el doble: ${op}`);
+      };
+    });
+    this.filtros.push((f) => condiciones.some((c) => c(f)));
+    return this;
+  }
   order(col: string, opciones?: { ascending?: boolean }): this {
     this.orden = { col, asc: opciones?.ascending ?? true };
     return this;

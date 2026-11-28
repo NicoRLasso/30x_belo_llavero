@@ -1,0 +1,298 @@
+/**
+ * Canje del enlace de verificación simulada (S-167).
+ *
+ * `consultarEnlace` (solo lectura) y `confirmarEnlace` (paga UNA vez invocando
+ * `confirmarPago` de `src/pagos/confirmar.ts`, el único punto que paga). Solo
+ * lo importan las rutas `/api/verificacion/estado` y `/api/verificacion/confirmar`
+ * (lo comprueba `src/seguridad/estructura.test.ts`).
+ *
+ * - El token es la autorización: formato exacto, se busca por su sha256 y
+ *   nunca se registra (ni él ni su hash). Llave, intento, chat y monto salen
+ *   de la fila y de la base, nunca de la petición.
+ * - Un token mal formado, inexistente, reemplazado o de otro espacio responde
+ *   `invalido` con la misma forma y sin ningún dato del intento.
+ * - Reserva atómica (`en_uso_hasta`) en una sola sentencia condicional: solo
+ *   quien reserva sigue. Si hay otro enlace del mismo intento en canje, no se
+ *   paga (responde `error`; se puede reintentar).
+ * - El resultado se deduce leyendo el intento antes y después de `confirmarPago`,
+ *   sin tocar su lógica (todas las reglas las decide `confirmarPago` sobre estado fresco).
+ * - Nunca lanza. Con el interruptor apagado responde `desactivado` sin leer nada.
+ */
+import 'server-only';
+import { z } from 'zod';
+import type { ClienteAdmin } from '@/datos/admin';
+import { registrar } from '@/datos/auditoria';
+import { intentoPorId, nombreDeDueno, type Intento } from '@/datos/intentos';
+import { llavePorId, type Llave } from '@/datos/llaves';
+import { confirmarPago, sufijoDeSwap, type DepsConfirmar } from '@/pagos/confirmar';
+import { nombreComercioVisible } from '@/telegram/plantillas/comercio';
+import type { RespuestaConfirmar, RespuestaEstado } from './contrato';
+import { verificacionActiva } from './interruptor';
+import { FORMATO_TOKEN, hashDeToken } from './tokens';
+
+/** Duración de la reserva del canje: cubre una confirmación completa contra la base remota. */
+export const RESERVA_S = 20;
+
+const ESTADOS_PAGABLES = ['propuesto', 'aprobado_excepcion'] as const;
+const esPagable = (i: Intento): boolean => ESTADOS_PAGABLES.some((e) => e === i.estado);
+
+export type DepsCanje = DepsConfirmar;
+type Db = Pick<ClienteAdmin, 'from'>;
+
+class ErrorCanje extends Error {
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = 'ErrorCanje';
+  }
+}
+
+function log(mensaje: string): void {
+  console.error(mensaje);
+}
+
+function falloBase(que: string, error: { code?: string | null }): never {
+  log(`[verificacion] error de base al ${que}: ${error.code ?? 'sin código'}`);
+  throw new ErrorCanje('No se pudo acceder al enlace de verificación.');
+}
+
+const Uuid = z.uuid();
+const Entero = z
+  .union([z.number(), z.string().regex(/^-?\d+$/)])
+  .transform(Number)
+  .pipe(z.number().int().refine(Number.isSafeInteger));
+const Fecha = z.string().refine((s) => !Number.isNaN(Date.parse(s)));
+
+const EsquemaFila = z.object({
+  id: Uuid,
+  dueno_id: Uuid,
+  llave_id: Uuid,
+  intento_id: Uuid,
+  chat_id: Entero,
+  sufijo: z.string().regex(/^[0-9a-f]{8}$/).nullable(),
+  telegram_message_id: Entero.nullable(),
+  expira_en: Fecha,
+  usado_en: Fecha.nullable(),
+  en_uso_hasta: Fecha.nullable(),
+  resultado: z.string().nullable(),
+});
+type Fila = z.infer<typeof EsquemaFila>;
+
+const INVALIDO = { estado: 'invalido' } as const;
+const DESACTIVADO = { estado: 'desactivado' } as const;
+
+async function filaPorToken(db: Db, token: unknown): Promise<Fila | null> {
+  if (typeof token !== 'string' || !FORMATO_TOKEN.test(token)) return null;
+  const { data, error } = await db
+    .from('verificaciones_pago')
+    .select('*')
+    .eq('token_hash', hashDeToken(token))
+    .maybeSingle();
+  if (error) falloBase('leer el enlace', error);
+  if (!data) return null;
+  const r = EsquemaFila.safeParse(data);
+  if (!r.success) {
+    log('[verificacion] fila de enlace inválida');
+    return null;
+  }
+  return r.data;
+}
+
+async function espacioVigente(db: Db, duenoId: string, ahora: Date): Promise<boolean> {
+  const { data, error } = await db.from('espacios').select('expira_en').eq('dueno_id', duenoId).maybeSingle();
+  if (error) falloBase('leer el espacio', error);
+  const r = z.object({ expira_en: Fecha }).safeParse(data);
+  return r.success && Date.parse(r.data.expira_en) > ahora.getTime();
+}
+
+/**
+ * Pertenencia completa: espacio vigente, llave fresca del mismo dueño y todavía
+ * en el chat al que se mandó el enlace, e intento de esa llave y ese dueño.
+ */
+async function pertenencia(deps: DepsCanje, fila: Fila, ahora: Date): Promise<{ llave: Llave; intento: Intento } | null> {
+  if (!(await espacioVigente(deps.db, fila.dueno_id, ahora))) return null;
+  const llave = await llavePorId(fila.llave_id, { cliente: () => deps.db, log });
+  if (!llave || llave.dueno_id !== fila.dueno_id || llave.telegram_chat_id !== fila.chat_id) return null;
+  const intento = await intentoPorId(deps.db, fila.intento_id, llave.id);
+  if (!intento || intento.llave_id !== fila.llave_id || intento.dueno_id !== fila.dueno_id) return null;
+  return { llave, intento };
+}
+
+/** Datos visibles del intento para la página. */
+const comercioDe = (i: Intento): string => nombreComercioVisible(i.comercio_nombre);
+
+/** `POST /api/verificacion/estado`. Solo lectura: no escribe nada. */
+export async function consultarEnlace(token: unknown, deps: DepsCanje): Promise<RespuestaEstado> {
+  if (!verificacionActiva()) return DESACTIVADO;
+  try {
+    const fila = await filaPorToken(deps.db, token);
+    if (!fila) return INVALIDO;
+    const ahora = deps.ahora();
+    const p = await pertenencia(deps, fila, ahora);
+    if (!p) return INVALIDO;
+    const { intento } = p;
+    if (intento.estado === 'pagado') return { estado: 'ya_pagado' };
+    if (fila.usado_en !== null) return intento.estado === 'cancelado' ? { estado: 'cancelado' } : INVALIDO;
+    if (Date.parse(fila.expira_en) <= ahora.getTime()) return { estado: 'vencido' };
+    if (intento.estado === 'cancelado') return { estado: 'cancelado' };
+    if (!esPagable(intento)) return INVALIDO;
+    const dueno = (await nombreDeDueno(deps.db, fila.dueno_id)) ?? 'quien te dio la llave';
+    return {
+      estado: 'listo',
+      comercio: comercioDe(intento),
+      ciudad: nombreComercioVisible(intento.comercio_ciudad),
+      montoCop: intento.monto_cop,
+      dueno,
+      venceEn: new Date(Date.parse(fila.expira_en)).toISOString(),
+    };
+  } catch (e) {
+    log(`[verificacion] fallo al consultar el enlace: ${e instanceof Error ? e.name : 'error'}`);
+    return INVALIDO;
+  }
+}
+
+/**
+ * Reserva atómica en UNA sentencia condicional: sin usar, sin vencer y sin
+ * otra reserva vigente. `true` solo para quien la toma (filas afectadas = 1).
+ */
+async function reservar(db: Db, fila: Fila, ahora: Date): Promise<boolean> {
+  const ahoraIso = ahora.toISOString();
+  const { data, error } = await db
+    .from('verificaciones_pago')
+    .update({ en_uso_hasta: new Date(ahora.getTime() + RESERVA_S * 1000).toISOString() })
+    .eq('id', fila.id)
+    .is('usado_en', null)
+    .gt('expira_en', ahoraIso)
+    .or(`en_uso_hasta.is.null,en_uso_hasta.lt.${ahoraIso}`)
+    .select('id');
+  if (error) falloBase('reservar el enlace', error);
+  return (data ?? []).length === 1;
+}
+
+/** Otro enlace del mismo intento está en canje ahora mismo (dos enlaces vigentes por una carrera de toques). */
+async function otroEnCanje(db: Db, fila: Fila, ahora: Date): Promise<boolean> {
+  const { data, error } = await db
+    .from('verificaciones_pago')
+    .select('id')
+    .eq('intento_id', fila.intento_id)
+    .neq('id', fila.id)
+    .is('usado_en', null)
+    .gt('en_uso_hasta', ahora.toISOString());
+  if (error) falloBase('leer los enlaces del intento', error);
+  return (data ?? []).length > 0;
+}
+
+async function liberar(db: Db, id: string): Promise<void> {
+  const { error } = await db.from('verificaciones_pago').update({ en_uso_hasta: null }).eq('id', id);
+  if (error) falloBase('liberar el enlace', error);
+}
+
+type ResultadoFinal = 'pagado' | 'cancelado' | 'no_permitido';
+
+async function marcarUsado(db: Db, id: string, resultado: ResultadoFinal, ahora: Date): Promise<void> {
+  const { error } = await db
+    .from('verificaciones_pago')
+    .update({ usado_en: ahora.toISOString(), resultado, en_uso_hasta: null })
+    .eq('id', id);
+  if (error) falloBase('cerrar el enlace', error);
+}
+
+async function guardarSufijo(db: Db, id: string, sufijo: string): Promise<void> {
+  const { error } = await db.from('verificaciones_pago').update({ sufijo, en_uso_hasta: null }).eq('id', id);
+  if (error) falloBase('guardar la cotización del enlace', error);
+}
+
+async function auditar(deps: DepsCanje, fila: Fila, resultado: RespuestaConfirmar['estado']): Promise<void> {
+  await registrar(
+    {
+      duenoId: fila.dueno_id,
+      llaveId: fila.llave_id,
+      actor: 'persona',
+      evento: 'verificacion_confirmada',
+      datos: { intentoId: fila.intento_id, resultado },
+    },
+    { cliente: () => deps.db, log },
+  );
+}
+
+/** `POST /api/verificacion/confirmar`. Paga a lo sumo una vez, por `confirmarPago`. */
+export async function confirmarEnlace(token: unknown, deps: DepsCanje): Promise<RespuestaConfirmar> {
+  if (!verificacionActiva()) return DESACTIVADO;
+  let reservada: string | null = null;
+  try {
+    const fila = await filaPorToken(deps.db, token);
+    if (!fila) return INVALIDO;
+    const ahora = deps.ahora();
+
+    if (fila.usado_en !== null) {
+      const intento = await intentoPorId(deps.db, fila.intento_id, fila.llave_id);
+      return intento?.estado === 'pagado' && intento.dueno_id === fila.dueno_id ? { estado: 'ya_pagado' } : INVALIDO;
+    }
+    if (Date.parse(fila.expira_en) <= ahora.getTime()) return { estado: 'vencido' };
+
+    // Reserva: solo quien la toma sigue (otra apertura está pagando → error).
+    if (!(await reservar(deps.db, fila, ahora))) return { estado: 'error' };
+    reservada = fila.id;
+    if (await otroEnCanje(deps.db, fila, ahora)) {
+      await liberar(deps.db, fila.id);
+      reservada = null;
+      return { estado: 'error' };
+    }
+
+    const p = await pertenencia(deps, fila, ahora);
+    if (!p) {
+      await liberar(deps.db, fila.id);
+      reservada = null;
+      return INVALIDO;
+    }
+
+    // Foto de antes.
+    const antes = p.intento;
+    const terminar = async (r: RespuestaConfirmar, final: ResultadoFinal | null, sufijo?: string): Promise<RespuestaConfirmar> => {
+      if (final !== null) await marcarUsado(deps.db, fila.id, final, ahora);
+      else if (sufijo !== undefined) await guardarSufijo(deps.db, fila.id, sufijo);
+      else await liberar(deps.db, fila.id);
+      reservada = null;
+      await auditar(deps, fila, r.estado);
+      return r;
+    };
+    if (antes.estado === 'pagado') return terminar({ estado: 'ya_pagado' }, 'pagado');
+    if (antes.estado === 'cancelado') return terminar({ estado: 'cancelado' }, 'cancelado');
+    if (!esPagable(antes)) return terminar(INVALIDO, null);
+
+    await confirmarPago(
+      {
+        chatId: fila.chat_id,
+        llave: p.llave,
+        mensaje: fila.telegram_message_id !== null ? { message_id: fila.telegram_message_id } : null,
+      },
+      fila.intento_id,
+      deps,
+      fila.sufijo,
+    );
+
+    // Foto de después: el resultado se deduce comparando.
+    const despues = await intentoPorId(deps.db, fila.intento_id, p.llave.id);
+    if (despues?.estado === 'pagado') {
+      return terminar({ estado: 'pagado', comercio: comercioDe(despues), montoCop: despues.monto_cop }, 'pagado');
+    }
+    if (despues?.estado === 'cancelado') return terminar({ estado: 'no_permitido' }, 'no_permitido');
+    if (despues && esPagable(despues) && despues.swap_id !== null && despues.swap_id !== antes.swap_id) {
+      return terminar(
+        { estado: 'recotizado', comercio: comercioDe(despues), montoCop: despues.monto_cop },
+        null,
+        sufijoDeSwap(despues.swap_id),
+      );
+    }
+    return terminar({ estado: 'error' }, null);
+  } catch (e) {
+    log(`[verificacion] fallo al confirmar el enlace: ${e instanceof Error ? e.name : 'error'}`);
+    if (reservada !== null) {
+      try {
+        await liberar(deps.db, reservada);
+      } catch {
+        // La reserva vence sola a los RESERVA_S segundos.
+      }
+    }
+    return { estado: 'error' };
+  }
+}
