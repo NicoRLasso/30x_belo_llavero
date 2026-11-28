@@ -1,0 +1,84 @@
+import type {
+  Aviso,
+  Decision,
+  EstadoLlave,
+  MotivoExcepcion,
+  PagoPropuesto,
+  Reglas,
+} from "./tipos";
+
+// Límite por transacción Bre-B (técnico §1), marcado [S]: dato por confirmar.
+export const MAX_MONTO_TRANSACCION_COP = 12_110_000;
+
+/**
+ * Decide si un pago está permitido, requiere excepción o está bloqueado.
+ * Función pura. Los pasos 1 y 2 (llave no activa, monto inválido) nunca se
+ * saltan, ni siquiera con `excepcionAprobada`.
+ */
+export function evaluar(
+  reglas: Reglas,
+  estado: EstadoLlave,
+  pago: PagoPropuesto,
+  opciones?: { excepcionAprobada?: boolean },
+): Decision {
+  // 1. Estado de la llave
+  if (estado.estado === "congelada") {
+    return { tipo: "bloqueado", motivos: ["llave_congelada"] };
+  }
+  if (estado.estado !== "activa") {
+    return { tipo: "bloqueado", motivos: ["llave_no_activa"] };
+  }
+
+  // 2. Monto válido
+  const { montoCop } = pago;
+  if (
+    !Number.isInteger(montoCop) ||
+    montoCop <= 0 ||
+    montoCop > MAX_MONTO_TRANSACCION_COP
+  ) {
+    return { tipo: "bloqueado", motivos: ["monto_invalido"] };
+  }
+
+  const avisos: Aviso[] = estado.comerciosPagados.includes(pago.comercioLlave)
+    ? []
+    : ["comercio_nuevo"];
+
+  // 3. Excepción aprobada: se saltan los pasos 4 a 8
+  if (opciones?.excepcionAprobada === true) {
+    return {
+      tipo: "permitido",
+      avisos,
+      cupoRestanteDespuesCop: Math.max(
+        0,
+        reglas.cupoCop - estado.gastadoPeriodoCop - montoCop,
+      ),
+    };
+  }
+
+  // 4 a 8, en este orden
+  const motivos: MotivoExcepcion[] = [];
+  if (pago.categoria === "sin_categoria") motivos.push("sin_categoria");
+  if (!reglas.categorias.includes(pago.categoria)) {
+    motivos.push("categoria_no_permitida");
+  }
+  if (montoCop > reglas.topePagoCop) motivos.push("supera_tope");
+  if (estado.gastadoPeriodoCop + montoCop > reglas.cupoCop) {
+    motivos.push("supera_cupo");
+  }
+  if (estado.pagosHoy >= reglas.maxPagosDia) motivos.push("max_pagos_dia");
+
+  // 9
+  if (motivos.length > 0) {
+    return {
+      tipo: "requiere_excepcion",
+      motivos,
+      avisos,
+      cupoRestanteCop: Math.max(0, reglas.cupoCop - estado.gastadoPeriodoCop),
+    };
+  }
+  return {
+    tipo: "permitido",
+    avisos,
+    cupoRestanteDespuesCop: reglas.cupoCop - estado.gastadoPeriodoCop - montoCop,
+  };
+}
