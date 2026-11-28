@@ -1,7 +1,7 @@
 ---
 id: S-125
 titulo: IA - borrador de la solicitud de excepción con guardia de cifras
-estado: aprobada
+estado: verificado-auto   # falta: modelo real (S-129) y leer el borrador en la bandeja (Hito 2); el prompt tiene una contradicción menor sobre "permitir"
 agente: constructor-backend
 complejidad:
   alcance: 1
