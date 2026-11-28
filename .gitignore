@@ -39,3 +39,7 @@ supabase/.branches/
 # Next.js (S-101)
 .env*.local
 next-env.d.ts
+
+# Material de video en bruto (S-163a): nunca se versiona
+.media/
+*.mov
