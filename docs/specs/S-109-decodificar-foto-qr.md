@@ -1,7 +1,7 @@
 ---
 id: S-109
 titulo: Decodificación de la foto del QR en el servidor, probada en Vercel
-estado: aprobada
+estado: verificado-auto   # falta: comprobar sharp en Vercel y la prueba humana con la cámara
 agente: constructor-backend
 complejidad:
   alcance: 1
