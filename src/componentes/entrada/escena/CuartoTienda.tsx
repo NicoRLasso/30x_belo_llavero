@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Capa, Pixeles, proy, type Origen, type Pix } from "./iso";
 import { CALIDO, tono } from "./paleta";
 import { Senora, Tendero } from "./personajes";
+import { estilos as styles } from "./estilos";
 
 /** Cuarto B, "En una tienda de barrio, en Colombia": cálido, iluminado, con mostrador y QR. */
 export const ORIGEN_TIENDA: Origen = { ox: 244, oy: 97 };
@@ -43,10 +44,11 @@ function Letrero(): ReactNode {
   const c = new Capa(o);
   // tablero de madera y marco claro sobre la pared derecha
   c.planoY(CALIDO.maderaClara, 0, 0.45, 7.55, 46, 62.5).planoY(CALIDO.maderaOscura, 0, 0.7, 7.3, 48, 60.5);
-  // luces del marco
+  // luces del marco: las pares y las impares van aparte para que se alternen en la animación
+  const bombillos = [new Capa(o), new Capa(o)];
   for (let k = 0; k < 8; k++) {
     const [lx, ly] = proy(o, 0.8 + k * 0.85, 0, 61.5);
-    c.rect(CALIDO.luz, lx, ly, 2, 2);
+    bombillos[k % 2]?.rect(CALIDO.luz, lx, ly, 2, 2);
   }
   // letras, columna a columna (cada columna baja 1 px por cada 2 px a la derecha)
   let col = 0;
@@ -68,7 +70,13 @@ function Letrero(): ReactNode {
     }
     col += ancho + 1;
   }
-  return c.render();
+  return (
+    <>
+      {c.render()}
+      <g className={styles.bombillosA}>{bombillos[0]?.render()}</g>
+      <g className={styles.bombillosB}>{bombillos[1]?.render()}</g>
+    </>
+  );
 }
 
 function Estantes(): ReactNode {
@@ -120,7 +128,7 @@ function CartelQr({ x, y }: { x: number; y: number }): ReactNode {
   return (
     <g id="cartel-qr" transform={`translate(${x} ${y})`}>
       <Pixeles r={[["#8a8f99", 8, 21, 6, 4]]} />
-      <g id="qr-tienda">
+      <g id="qr-tienda" className={styles.qr}>
         <Pixeles r={[["#2b1b14", -1, -1, 24, 24], ["#f6f1e4", 0, 0, 22, 22], ...filas]} />
       </g>
     </g>
