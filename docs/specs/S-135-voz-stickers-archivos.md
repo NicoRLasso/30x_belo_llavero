@@ -1,7 +1,7 @@
 ---
 id: S-135
 titulo: Notas de voz, audios, stickers y archivos - respuesta amable que dice qué hacer
-estado: aprobada
+estado: verificado-auto   # falta: nota de voz y sticker en Telegram real
 agente: constructor-backend
 complejidad:
   alcance: 1
