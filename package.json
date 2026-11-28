@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "telegram:comandos": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/telegram-comandos.ts",
     "telegram:webhook": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/telegram-webhook.ts",
     "simular:update": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/simular-update.ts",
     "demo:qr": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/generar-qr-muestra.ts",

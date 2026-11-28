@@ -46,7 +46,7 @@ function deps(ia: DepsBot['ia']): DepsBot {
   return {
     telegram: { enviar: vi.fn(async () => ({ messageId: 1 })), editar: vi.fn(), responderCallback: vi.fn() },
     ahora: () => new Date('2026-11-28T15:00:00Z'),
-    db: { rpc: async () => ({ data: 1, error: null }), from: () => ({}) },
+    db: { rpc: async () => ({ data: 'OK', error: null }), from: () => ({}) },
     ia,
   } as unknown as DepsBot;
 }

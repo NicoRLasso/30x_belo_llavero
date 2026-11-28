@@ -27,7 +27,7 @@ export function mensajeBienvenida(p: {
   const lineas = [
     `Hola, ${p.nombreLlave}. ${dueno} te volvió a dar tu llave en este celular. ` +
       `Tienes ${formatoCop(p.disponibleCop)} disponibles este mes. ` +
-      "Para pagar, mándame la foto del QR del comercio.",
+      "Para pagar, mándame la foto del QR del comercio. Si no trae el valor, te pregunto cuánto es.",
   ];
   if (p.movidoDesdeOtroEspacio) lineas.push(MENSAJE_CHAT_MOVIDO);
   return lineas.join("\n");

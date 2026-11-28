@@ -208,3 +208,17 @@ export async function registrarWebhook(url: string, secreto: string): Promise<vo
 export async function infoWebhook(): Promise<unknown> {
   return llamar('getWebhookInfo', {});
 }
+
+export type ComandoBot = { command: string; description: string };
+
+/** Comandos del menú del bot (S-134). Nombres: minúsculas, dígitos y guion bajo. */
+export const COMANDOS_BOT: readonly ComandoBot[] = [
+  { command: 'cupo', description: 'Cuánto me queda' },
+  { command: 'pagos', description: 'Mis pagos' },
+  { command: 'ayuda', description: 'Cómo pagar con tu llave' },
+];
+
+/** `setMyCommands` con alcance por defecto y sin idioma. */
+export async function registrarComandos(comandos: readonly ComandoBot[]): Promise<void> {
+  await llamar('setMyCommands', { commands: comandos });
+}

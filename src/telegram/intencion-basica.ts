@@ -1,11 +1,12 @@
 /**
  * Intención del texto libre SIN IA (S-116): unas pocas palabras clave.
  * Es el respaldo de S-124: si la IA falla o no está, se usa esta función.
- * Devuelve solo una de cinco etiquetas; nunca el texto.
+ * Devuelve solo una de seis etiquetas; nunca el texto.
  * "reglas" (S-130) se evalúa primero: pedir un cambio de reglas por chat nunca
- * se confunde con consultar el cupo.
+ * se confunde con consultar el cupo. "ayuda" (S-134) va después de "reglas" y
+ * antes de "cupo".
  */
-export type IntencionBasica = "reglas" | "cupo" | "pagos" | "menu" | "desconocida";
+export type IntencionBasica = "reglas" | "ayuda" | "cupo" | "pagos" | "menu" | "desconocida";
 
 const CAMBIO = new Set(
   (
@@ -54,7 +55,46 @@ const SIN_SIGUIENTE = new Set(["limite", "tope", "restriccion", "restricciones"]
 
 const CUPO = new Set(["cuanto", "queda", "cupo", "saldo", "tope"]);
 const PAGOS = new Set(["pagos", "movimientos"]);
-const MENU = new Set(["ayuda", "hola"]);
+const MENU = new Set(["hola"]);
+/**
+ * Peticiones de ayuda (S-134): el texto ENTERO, normalizado y sin cortesías,
+ * debe ser una de estas frases. Contener la palabra no basta ("ayuda médica").
+ */
+const FRASES_AYUDA_CERRADAS = new Set([
+  "ayuda",
+  "ayudame",
+  "ayudeme",
+  "necesito ayuda",
+  "no entiendo",
+  "no entendi",
+  "como pago",
+  "como funciona",
+  "como funciona esto",
+  "que hago",
+  "no se que hacer",
+]);
+/** Solo para el texto libre sin conversación en curso. */
+const FRASES_AYUDA_EXTRA = new Set(["como se paga", "no se como"]);
+const CORTESIAS = new Set(["porfa", "porfavor", "mijo", "mija", "gracias"]);
+
+function fraseNormalizada(ps: string[]): string {
+  return ps
+    .join(" ")
+    .replace(/\bpor favor\b/g, " ")
+    .split(" ")
+    .filter((p) => p !== "" && !CORTESIAS.has(p))
+    .join(" ");
+}
+
+/** Lista cerrada: usada también con una conversación en curso (el texto podría ser el valor o el motivo). */
+export function pideAyudaCerrada(texto: string): boolean {
+  return FRASES_AYUDA_CERRADAS.has(fraseNormalizada(palabras(texto)));
+}
+
+function pideAyuda(ps: string[]): boolean {
+  const f = fraseNormalizada(ps);
+  return FRASES_AYUDA_CERRADAS.has(f) || FRASES_AYUDA_EXTRA.has(f);
+}
 
 /** Solo se miran los primeros caracteres: un texto largo no cuesta más. */
 const MAX_CARACTERES = 500;
@@ -91,6 +131,7 @@ function pideCambiarReglas(ps: string[]): boolean {
 export function intencionBasica(texto: string): IntencionBasica {
   const ps = palabras(texto);
   if (pideCambiarReglas(ps)) return "reglas";
+  if (pideAyuda(ps)) return "ayuda";
   if (ps.some((p) => CUPO.has(p))) return "cupo";
   if (ps.some((p) => PAGOS.has(p))) return "pagos";
   if (ps.some((p) => MENU.has(p))) return "menu";

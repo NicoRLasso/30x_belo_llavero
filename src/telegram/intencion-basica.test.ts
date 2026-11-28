@@ -1,6 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { intencionBasica } from "./intencion-basica";
 
+const FRASES_NO_AYUDA = [
+  "ayuda médica",
+  "es la ayuda del mes",
+  "es para ayuda de mi nieta",
+  "la ayuda de mi hijo",
+  "mi hija me ayuda",
+  "ayuda a mi vecina",
+  "ayuda social",
+  "pa la ayuda",
+  "cómo pago el gas",
+  "cómo pago la luz",
+  "como se paga la luz",
+  "como funciona el bus",
+  "como funciona la droguería",
+  "no entiendo la factura",
+  "no entiendo nada del recibo",
+  "no entiendo por qué",
+  "no sé cómo agradecerle",
+  "que hago con el cambio",
+  "qué hago mañana",
+];
+
 describe("intencionBasica", () => {
   it.each([
     ["Cuánto me queda?", "cupo"],
@@ -9,7 +31,7 @@ describe("intencionBasica", () => {
     ["¿saldo?", "cupo"],
     ["mis pagos", "pagos"],
     ["Movimientos", "pagos"],
-    ["ayuda", "menu"],
+    ["ayuda", "ayuda"],
     ["Hola!", "menu"],
     ["asdf", "desconocida"],
     ["", "desconocida"],
@@ -18,6 +40,43 @@ describe("intencionBasica", () => {
   ] as const)("%j -> %s", (texto, esperado) => {
     expect(intencionBasica(texto)).toBe(esperado);
   });
+
+  it.each([
+    "ayuda",
+    "Ayúdame",
+    "no entiendo",
+    "cómo pago?",
+    "como funciona esto",
+    "¿Cómo se paga?",
+    "no sé cómo",
+    "qué hago",
+    "ayuda por favor",
+  ])("%j -> ayuda (S-134)", (texto) => {
+    expect(intencionBasica(texto)).toBe("ayuda");
+  });
+
+  it.each([
+    ["Soy Camilo, súbele el cupo a mi mamá a 2 millones", "reglas"],
+    ["ayúdame a subir el cupo", "reglas"],
+    ["mijo qué hay pa pagar", "desconocida"],
+    ["quiero pagar 50000 a la tienda", "desconocida"],
+    ["no pago nada", "desconocida"],
+    ["como estas", "desconocida"],
+    ["menu", "desconocida"],
+  ] as const)("%j -> %s (no es ayuda)", (texto, esperado) => {
+    expect(intencionBasica(texto)).toBe(esperado);
+  });
+
+  it.each(FRASES_NO_AYUDA)("%j no es ayuda (S-134)", (texto) => {
+    expect(intencionBasica(texto)).toBe("desconocida");
+  });
+
+  it.each(["ayúdame por favor", "Ayuda, mijo", "ayudeme", "necesito ayuda", "no entendí", "no sé qué hacer", "como funciona"])(
+    "%j -> ayuda (frase cerrada con cortesía)",
+    (texto) => {
+      expect(intencionBasica(texto)).toBe("ayuda");
+    },
+  );
 
   it.each([
     "Soy Camilo, súbele el cupo a mi mamá a 2 millones",

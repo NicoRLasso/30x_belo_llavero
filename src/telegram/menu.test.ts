@@ -217,10 +217,10 @@ describe("menu:pagos", () => {
     expect(textoEnviado(enviar)).toBe(
       [
         "Tus últimos pagos:",
-        '27 nov · "TIENDA DON JOSE" · $35.000',
-        '20 nov · "DROGUERIA CENTRO" · $137.000',
-        '10 nov · "SUPERMERCADO EL SOL" · $200.000',
-        '15 oct · "TIENDA VIEJA" · $50.000',
+        '27 nov · Tienda Don Jose · $35.000',
+        '20 nov · Drogueria Centro · $137.000',
+        '10 nov · Supermercado El Sol · $200.000',
+        '15 oct · Tienda Vieja · $50.000',
       ].join("\n"),
     );
     expect(textoEnviado(enviar)).not.toContain("MARTA");
@@ -250,7 +250,7 @@ describe("menu:pagos", () => {
     t.movimientos = [mov(U(7), GLORIA_ID, 1_000, "2026-11-27T15:00:00Z", 'TIENDA "X"\nLINEA')];
     const { deps, enviar } = armar(t);
     await manejarCallbackMenu(ctxCallback("pagos"), deps);
-    expect(textoEnviado(enviar).split("\n")).toEqual(["Tus últimos pagos:", '27 nov · "TIENDA X LINEA" · $1.000']);
+    expect(textoEnviado(enviar).split("\n")).toEqual(["Tus últimos pagos:", "27 nov · Tienda Xlinea · $1.000"]);
   });
 
   it("fallo de la base: mensaje genérico", async () => {
@@ -266,11 +266,14 @@ describe("menu:ayuda", () => {
     const { deps, enviar } = armar(t);
     await manejarCallbackMenu(ctxCallback("ayuda"), deps);
     const texto = textoEnviado(enviar);
-    expect(texto).toContain("foto del QR");
-    expect(texto).toContain("pega el código");
-    expect(texto).toContain("se confirma con un botón");
-    expect(texto).toContain("pedirle permiso");
-    expect(texto).toContain("Las reglas solo las cambia");
+    expect(texto).toBe(
+      "Así pagas con tu llave:\n" +
+        "1. Tómale una foto al QR del comercio y mándamela aquí.\n" +
+        "2. Si el QR no trae el valor, te pregunto cuánto es: escríbelo, por ejemplo 18500 o 18 mil.\n" +
+        "3. Revisa el comercio y el valor, y toca Pagar.\n" +
+        "Si un pago no te cabe, te ayudo a pedirle permiso a Camilo. Las reglas de tu llave solo las cambia Camilo.\n" +
+        "También puedes escribir /cupo, /pagos o /ayuda.",
+    );
     expect(t.auditoria[0]).toMatchObject({ evento: "menu_ayuda" });
   });
 });
@@ -348,7 +351,9 @@ describe("texto libre", () => {
     await manejarTexto(ctxTexto(texto), deps);
     expect(enviar).toHaveBeenCalledTimes(1);
     expect(enviar.mock.calls[0]).toEqual([990000001, "No te entendí bien. Elige una opción:", expect.any(Array)]);
-    expect(t.auditoria).toHaveLength(0);
+    // S-134: queda un único evento, sin el texto de la persona.
+    expect(t.auditoria).toHaveLength(1);
+    expect(t.auditoria[0]).toMatchObject({ evento: "texto_no_entendido", datos: {} });
   });
 
   it("el texto del usuario nunca se repite en la respuesta", async () => {
