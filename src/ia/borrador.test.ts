@@ -69,6 +69,25 @@ afterEach(() => {
 
 const redactar = (ctx: ContextoSolicitud = CTX) => crear.redactarPorDefecto(ctx, { redactarBorrador: borr.redactarBorrador, reservar: async () => true });
 
+describe('parámetros de la petición de redacción (S-140)', () => {
+  it('la redacción no manda thinking disabled (Sonnet 5.5 lo rechaza) y sí between_tools', async () => {
+    mocks.parse.mockResolvedValue({ parsed_output: SALIDA_BUENA });
+    await borr.redactarBorrador(CTX);
+    const params = mocks.parse.mock.calls[0]?.[0] as { thinking: unknown; model: string };
+    expect(params.model).toBe('claude-sonnet-5-5');
+    expect(params.thinking).toEqual({ type: 'between_tools' });
+    expect(JSON.stringify(params)).not.toContain('"disabled"');
+  });
+
+  it('alFallar recibe el error crudo y la respuesta sigue siendo null', async () => {
+    const err = new Error('boom');
+    mocks.parse.mockRejectedValue(err);
+    const visto: unknown[] = [];
+    expect(await borr.redactarBorrador(CTX, (e) => visto.push(e))).toBeNull();
+    expect(visto).toEqual([err]);
+  });
+});
+
 describe('redactarPorDefecto con el modelo simulado', () => {
   it('respuesta válida: origen ia y el texto del modelo', async () => {
     mocks.parse.mockResolvedValue({ parsed_output: SALIDA_BUENA });

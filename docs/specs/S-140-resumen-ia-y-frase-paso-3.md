@@ -1,7 +1,7 @@
 ---
 id: S-140
 titulo: Resumen redactado por IA - diagnosticar y corregir el BadRequestError, y comprobar con el modelo real la frase del paso 3
-estado: aprobada
+estado: verificado-auto   # falta: ver "Redactado por IA" en la bandeja desplegada; frase elegida: "mijo qué hay pa' la semana?"
 agente: constructor-backend
 complejidad:
   alcance: 1
@@ -73,4 +73,5 @@ Pendiente.
 
 ## Historial
 
-—
+- 28-nov: error exacto antes del arreglo: `status=400 type=invalid_request_error` con el mensaje de la API: `To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead of {"type": "disabled"}`. Causa: `consultarModelo` mandaba `thinking: {type:'disabled'}` a `claude-sonnet-5-5`, que lo rechaza (Haiku 5.5 sí lo acepta). Corrección: opción por llamada `opciones.thinking`; la redacción manda `between_tools`, la interpretación sigue con `disabled`. Con eso `--borrador` da `origen: 'ia'` (4,3 s, dentro del timeout de 8 s).
+- 28-nov: frase del paso 3 con el modelo real (`interpretar`, 5 corridas; los fallos fueron `APIConnectionTimeoutError` de 4 s, no intenciones equivocadas; ninguna corrida devolvió otra intención): "mijo qué hay pa' la semana?" 1/5 en una tanda con timeouts y 5/5 en la repetición; "mijo, ¿me alcanza pa' la semana?" 0/5 (timeouts), 2/2 en una prueba corta y 3/5 en la repetición (2 timeouts). Candidata: la primera.

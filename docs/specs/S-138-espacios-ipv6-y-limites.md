@@ -1,7 +1,7 @@
 ---
 id: S-138
 titulo: Límite de espacios por red - IPv6 contado por bloque /64 y valores configurables
-estado: aprobada
+estado: verificado-auto   # falta: revisor de seguridad del lote; pasos manuales del usuario (límite de anónimos en Supabase)
 agente: constructor-backend
 complejidad:
   alcance: 1

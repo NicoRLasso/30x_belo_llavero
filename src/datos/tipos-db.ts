@@ -36,6 +36,7 @@ export type FilaEspacio = {
   creado_en: string;
   expira_en: string;
   ip_hash: string | null;
+  reiniciado_en: string | null;
 };
 
 export type FilaDueno = {
@@ -177,6 +178,17 @@ export type FilaUsoIa = {
   llamadas: number;
 };
 
+export type FilaUsoIaDueno = {
+  dueno_id: string;
+  dia: string;
+  llamadas: number;
+};
+
+export type FilaUsoIaGlobal = {
+  dia: string;
+  llamadas: number;
+};
+
 export type FilaTelegramUpdate = {
   update_id: number;
   recibido_en: string;
@@ -215,7 +227,7 @@ type Tabla<Fila, Opcionales extends keyof Fila> = {
 export type BaseDatos = {
   public: {
     Tables: {
-      espacios: Tabla<FilaEspacio, "creado_en" | "ip_hash">;
+      espacios: Tabla<FilaEspacio, "creado_en" | "ip_hash" | "reiniciado_en">;
       duenos: Tabla<FilaDueno, never>;
       belo_saldos: Tabla<FilaBeloSaldo, "monto_micro" | "actualizado_en">;
       belo_depositos: Tabla<FilaBeloDeposito, "id" | "creado_en">;
@@ -236,6 +248,8 @@ export type BaseDatos = {
         "id" | "motivo_persona" | "estado" | "resuelta_en" | "creado_en"
       >;
       uso_ia: Tabla<FilaUsoIa, "llamadas">;
+      uso_ia_dueno: Tabla<FilaUsoIaDueno, "llamadas">;
+      uso_ia_global: Tabla<FilaUsoIaGlobal, "llamadas">;
       telegram_updates: Tabla<FilaTelegramUpdate, "recibido_en">;
       conversaciones: Tabla<FilaConversacion, "contexto">;
       auditoria: Tabla<FilaAuditoria, "id" | "llave_id" | "datos" | "creado_en">;
@@ -302,6 +316,23 @@ export type BaseDatos = {
       uso_ia_consumir: {
         Args: { p_dueno_id: string; p_llave_id: string; p_dia: string; p_tope: number };
         Returns: number;
+      };
+      /** S-137 (`20261128000600_topes_ia_reinicio.sql`). Solo service_role. */
+      uso_ia_consumir_v2: {
+        Args: {
+          p_dueno_id: string;
+          p_llave_id: string;
+          p_dia: string;
+          p_tope_llave: number;
+          p_tope_dueno: number;
+          p_tope_global: number;
+        };
+        Returns: "OK" | "TOPE_LLAVE" | "TOPE_DUENO" | "TOPE_GLOBAL";
+      };
+      /** S-137. Solo service_role. true si marcó el reinicio; false si fue demasiado pronto. */
+      espacios_marcar_reinicio: {
+        Args: { p_dueno_id: string; p_min_segundos: number };
+        Returns: boolean;
       };
     };
     Enums: { [_ in never]: never };

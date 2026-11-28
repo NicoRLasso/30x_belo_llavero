@@ -38,7 +38,10 @@ export function mensajeBorrador(ctx: ContextoSolicitud): string {
   return JSON.stringify(datos);
 }
 
-export async function redactarBorrador(ctx: ContextoSolicitud): Promise<Borrador | null> {
+export async function redactarBorrador(
+  ctx: ContextoSolicitud,
+  alFallar?: (err: unknown) => void,
+): Promise<Borrador | null> {
   const r = await consultarModelo({
     esquema: esquemaBorrador,
     sistema: PROMPT_BORRADOR,
@@ -46,6 +49,9 @@ export async function redactarBorrador(ctx: ContextoSolicitud): Promise<Borrador
     modelo: 'redaccion',
     maxTokens: MAX_TOKENS_BORRADOR,
     timeoutMs: TIMEOUT_BORRADOR_MS,
+    // Sonnet 5.5 rechaza `thinking: disabled` (400); se apaga con `between_tools`.
+    opciones: { thinking: 'between_tools' },
+    alFallar,
   });
   if (!r) return null;
   return {

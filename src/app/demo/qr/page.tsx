@@ -39,6 +39,14 @@ export default function QrDemoPage() {
             <p className="text-center text-sm text-stone-700">{DEMUESTRA_QR[m.id]}</p>
             <p className="text-xs text-neutral-600">Paso {m.paso}</p>
             <CopiarCodigo codigo={cadenaMuestra(m)} comercio={m.campos.nombreComercio} idDescripcion={`qr-${m.id}`} />
+            <a
+              href={`/qr-demo/${m.id}.png`}
+              download={`qr-${m.id}.png`}
+              aria-label={`Descargar imagen del QR de ${m.campos.nombreComercio}`}
+              className="flex min-h-11 w-full items-center justify-center rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 print:hidden"
+            >
+              Descargar imagen
+            </a>
           </li>
         ))}
       </ul>

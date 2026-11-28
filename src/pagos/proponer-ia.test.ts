@@ -58,7 +58,7 @@ const qrDemo = (n: string) => readFileSync(join(__dirname, '../../public/qr-demo
 
 type Comparar = (p: { texto: string; comercio: string; categoriaQr: string }) => Promise<unknown>;
 
-function montar(comparar: Comparar | null, opc: { rpcRespuesta?: number } = {}) {
+function montar(comparar: Comparar | null, opc: { rpcRespuesta?: string } = {}) {
   const enviados: string[] = [];
   const telegram: TelegramTolerante = {
     enviar: async (_c, t) => (enviados.push(t), { messageId: 1 }),
@@ -83,7 +83,7 @@ function montar(comparar: Comparar | null, opc: { rpcRespuesta?: number } = {}) 
       estado: 'cotizado',
     } satisfies Swap;
   });
-  const rpc = vi.fn(async () => ({ data: opc.rpcRespuesta ?? 1, error: null }));
+  const rpc = vi.fn(async () => ({ data: opc.rpcRespuesta ?? 'OK', error: null }));
   const cmp = vi.fn(comparar ?? (async () => null));
   const deps = {
     telegram,
@@ -172,7 +172,7 @@ describe('aviso de no coincidencia', () => {
   });
 
   it('tope agotado: no se llama al comparador y el aviso se omite', async () => {
-    const t = montar(async () => ({ coincide: 'no', categoriaMencionada: 'mercado' }), { rpcRespuesta: 31 });
+    const t = montar(async () => ({ coincide: 'no', categoriaMencionada: 'mercado' }), { rpcRespuesta: 'TOPE_LLAVE' });
     await t.proponer(qrDemo('licorera'), 'pago el mercado');
     expect(t.cmp).not.toHaveBeenCalled();
     expect(t.enviados[0]).not.toContain('Ojo');
