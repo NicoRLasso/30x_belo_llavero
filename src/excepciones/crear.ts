@@ -21,11 +21,13 @@ import { actualizarIntento, intentoPorId, nombreDeDueno, type Intento } from '@/
 import { estadoDeLlave, evaluarConRegistro, llavePorId, reglasDe, type Llave } from '@/datos/llaves';
 import { insertarSolicitud, solicitudPorIntento, type Solicitud } from '@/datos/solicitudes';
 import type { Json } from '@/datos/tipos-db';
+import { nombreParaMostrar } from '@/dominio/nombre-comercio';
 import type { Decision, EstadoLlave, Reglas } from '@/dominio/tipos';
 import { redactarBorrador } from '@/ia/borrador';
 import { validarBorrador } from '@/ia/guardia';
 // Dependencia desde src/telegram: el contador del tope de IA (S-124) vive allí; se usa tal cual.
 import { reservarLlamadaIa } from '@/telegram/tope-ia';
+import { verificacionActiva } from '@/verificacion/interruptor';
 import {
   armarBorradorPlantilla,
   calcularExceso,
@@ -185,11 +187,15 @@ export async function crearSolicitud(entrada: EntradaCrearSolicitud, deps: DepsD
   const { decision, reglas, estado } = evaluacion;
 
   const motivoPersona = limpiarMotivoPersona(entrada.motivoPersona);
+  // Comercio y ciudad del QR (suelen venir en MAYÚSCULAS) con el mismo formato
+  // que el panel, solo para redactar el texto; el intento guarda el dato tal cual.
+  // Solo con el interruptor encendido (regla del 28-nov: apagado, todo igual).
+  const presentar = verificacionActiva() ? nombreParaMostrar : (s: string) => s;
   const base = {
     nombrePersona: evaluacion.llave.nombre,
     nombreDueno: dueno,
-    comercio: intento.comercio_nombre,
-    ciudad: intento.comercio_ciudad,
+    comercio: presentar(intento.comercio_nombre),
+    ciudad: presentar(intento.comercio_ciudad),
     categoria: intento.categoria,
     montoCop: intento.monto_cop,
     motivos: decision.motivos,
