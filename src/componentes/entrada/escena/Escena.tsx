@@ -27,13 +27,13 @@ export function Escena() {
     <figure
       role="img"
       aria-label={TEXTOS.escenaAlt}
-      className="relative m-0 aspect-[16/10] w-full overflow-hidden rounded-tarjeta bg-carbon-2"
+      className="relative m-0 aspect-[16/10] w-full"
     >
       <EscenaIsometrica className="size-full" />
-      <p aria-hidden="true" className="absolute bottom-2 left-2 rounded-full bg-noche/80 px-2.5 py-1 text-xs font-medium text-texto">
+      <p aria-hidden="true" className="absolute bottom-0 left-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-marca-950 shadow-suave">
         {TEXTOS.escenaAfuera}
       </p>
-      <p aria-hidden="true" className="absolute bottom-2 right-2 max-w-[48%] rounded-2xl bg-noche/80 px-2.5 py-1 text-right text-xs font-medium leading-snug text-texto">
+      <p aria-hidden="true" className="absolute bottom-0 right-0 max-w-[48%] rounded-2xl bg-white px-3 py-1.5 text-right text-xs font-semibold leading-snug text-marca-950 shadow-suave">
         {TEXTOS.escenaTienda}
       </p>
     </figure>

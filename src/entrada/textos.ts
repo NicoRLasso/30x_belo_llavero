@@ -10,6 +10,7 @@ export const TEXTOS = {
     'Que mandar plata a la familia deje de ser solo un giro: autonomía para quien la recibe y control para quien la envía.',
   ia: 'La inteligencia artificial ayuda a entender los mensajes, pero nunca paga ni decide.',
   enlacePruebalo: 'Pruébalo tú en tres pasos',
+  enlaceComoFunciona: 'Ver cómo funciona',
   escenaAlt:
     'Ilustración: en otro país, de noche, una persona le da una llave desde su celular. La llave viaja por una línea de plata hasta una tienda de barrio en Colombia, donde una señora paga el mercado al tendero con su celular frente a un código QR. Aparece un visto bueno.',
   escenaAfuera: 'Desde otro país',

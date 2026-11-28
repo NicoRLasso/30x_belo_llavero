@@ -127,3 +127,4 @@ Pendiente.
 ## Historial
 
 - 28-nov: tras el shadow, prueba en producción a 10 minutos del merge y respaldo escrito con `git revert`. Textos aprobados por el usuario (`decisiones.md`).
+- 28-nov: cambio de dirección del usuario: tema claro con aire (banner lavanda, tarjetas blancas, Probar en la portada, sin video); tokens claros en globals.css y pares de contraste en contraste.test.ts.

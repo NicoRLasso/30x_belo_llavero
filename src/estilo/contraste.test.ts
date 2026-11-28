@@ -28,6 +28,12 @@ const pares: Par[] = [
   { textos: ["marca-800"], fondos: [BLANCO, "marca-50"], minimo: 4.5 },
   { textos: ["menta"], fondos: ["noche", "carbon"], minimo: 3 },
   { textos: ["marca-600"], fondos: [BLANCO, "marca-50"], minimo: 3 },
+  // S-150: tema claro de la entrada
+  { textos: ["marca-950", "tinta-suave", "ok", "ambar", "marca-800"], fondos: [BLANCO, "marca-50", "marca-100"], minimo: 4.5 },
+  { textos: ["aviso-claro-texto"], fondos: ["aviso-claro-fondo"], minimo: 4.5 },
+  { textos: [BLANCO], fondos: ["marca-600"], minimo: 4.5 },
+  { textos: ["marca-950"], fondos: ["menta", "aviso-claro-fondo"], minimo: 4.5 },
+  { textos: ["marca-600"], fondos: ["marca-100", "aviso-claro-fondo"], minimo: 3 },
 ];
 
 const casos = pares.flatMap((p) =>
@@ -40,6 +46,7 @@ describe("tokens de color de globals.css", () => {
       "noche", "carbon", "carbon-2", "titular", "texto", "texto-suave",
       "violeta", "violeta-2", "menta", "menta-2", "lavanda", "lavanda-2",
       "plata", "aviso-fondo", "aviso-texto",
+      "tinta-suave", "aviso-claro-fondo", "aviso-claro-texto", "ok", "ambar",
       ...[50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((n) => `marca-${n}`),
     ];
     const faltan = requeridos.filter((n) => !tokens.has(n));

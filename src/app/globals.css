@@ -62,6 +62,15 @@
 
   /* Inter se carga con next/font en layout.tsx (variable --font-inter) */
   --font-marca: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* S-150 (tema claro de la entrada): bloque propio, al final del @theme */
+  --color-tinta-suave: #5c5070; /* bajada y texto secundario sobre claro */
+  --color-aviso-claro-fondo: #fff3d6; /* etiqueta de prototipo sobre claro */
+  --color-aviso-claro-texto: #6b4300;
+  --color-ok: #086b45; /* verde oscuro para iconos y rotulos de "real" sobre claro; el menta solo como relleno */
+  --color-ambar: #9a5b00; /* acento de "simulado" sobre claro */
+  --shadow-suave: 0 10px 40px -12px rgb(93 24 209 / 0.18);
+  --shadow-boton: 0 8px 24px -8px rgb(93 24 209 / 0.5);
 }
 
 body {
