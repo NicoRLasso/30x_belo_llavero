@@ -4,12 +4,14 @@ vi.mock("server-only", () => ({}));
 
 import { crearEspacio, DURACION_ESPACIO_MS, type DepsCreacion } from "./crear";
 import {
+  CONFIG_POR_DEFECTO,
   claveDeRed,
   comprobarLimites,
   crearAntesDeCrear,
   ErrorLimite,
   hashIp,
   HORA_MS,
+  LIMITE_POR_DIA,
   inicioDiaColombia,
   leerSal,
   obtenerIp,
@@ -57,7 +59,7 @@ function crearBase(reloj: { ahora: Date }, config: ConfigLimites) {
 }
 
 function montar(opciones: { config?: ConfigLimites; sal?: () => string; ingenuo?: boolean } = {}) {
-  const config = opciones.config ?? { porIpHora: 20, porDia: 300 };
+  const config = opciones.config ?? { porIpHora: 20, porDia: LIMITE_POR_DIA };
   const reloj = { ahora: T0 };
   const base = crearBase(reloj, config);
   const logs: string[] = [];
@@ -198,9 +200,10 @@ describe("comprobarLimites", () => {
     expect(await m.crear(IP_A)).toMatchObject({ ok: true });
   });
 
-  it("300 creados hoy: LIMITE_DIA; a las 00:00 de Colombia se reinicia el conteo", async () => {
-    const m = montar({ config: { porIpHora: 1000, porDia: 300 } });
-    for (let i = 0; i < 300; i++) {
+  it("tope diario lleno hoy: LIMITE_DIA; a las 00:00 de Colombia se reinicia el conteo", async () => {
+    // Tope pequeño a propósito: esta prueba es del reinicio a medianoche, no del número 1.000.
+    const m = montar({ config: { porIpHora: 1000, porDia: 3 } });
+    for (let i = 0; i < 3; i++) {
       m.base.filas.push({ dueno_id: `u${i}`, ip_hash: `h${i}`, creado_en: new Date("2026-11-28T06:00:00Z"), expira_en: T0 });
     }
     expect(await m.crear(IP_A)).toEqual({ ok: false, motivo: "LIMITE_DIA", estadoHttp: 429 });
@@ -230,6 +233,23 @@ describe("comprobarLimites", () => {
     }
     const r = await m.crear(IP_A, { "x-forwarded-for": "198.51.100.200, 198.51.100.201" });
     expect(r).toMatchObject({ ok: false, motivo: "LIMITE_IP" });
+  });
+});
+
+describe("tope diario por defecto: frontera 1.000 con dobles de conteo (sin insertar 1.000 filas)", () => {
+  function almacenCon(hoy: number): AlmacenLimites {
+    return { contarPorIp: async () => 0, contarDesde: async () => hoy };
+  }
+
+  it("el tope por defecto es 1.000 espacios por día", () => {
+    expect(LIMITE_POR_DIA).toBe(1000);
+    expect(CONFIG_POR_DEFECTO.porDia).toBe(1000);
+  });
+
+  it("la creación 1.000 del día pasa (con 999 previos) y la 1.001 da LIMITE_DIA (con 1.000 previos)", async () => {
+    const ipHash = hashIp(IP_A, SAL);
+    expect(await comprobarLimites({ ipHash, ahora: T0, almacen: almacenCon(999) })).toBeNull();
+    expect(await comprobarLimites({ ipHash, ahora: T0, almacen: almacenCon(1000) })).toBe("LIMITE_DIA");
   });
 });
 
@@ -281,7 +301,7 @@ describe("falla cerrado y registros", () => {
       almacenLimpieza: () => ({ vencidos: async () => [], esAnonimo: async () => true, borrarUsuario: async () => {} }),
       sal: () => SAL,
       ahora: () => T0,
-      config: { porIpHora: 20, porDia: 300 },
+      config: { porIpHora: 20, porDia: LIMITE_POR_DIA },
       log: (x) => m.logs.push(x),
     });
     expect(await antes({ headers: new Headers({ "x-real-ip": IP_A }) })).toEqual({ ok: false, motivo: "ERROR_LIMITES", estadoHttp: 503 });
@@ -289,7 +309,7 @@ describe("falla cerrado y registros", () => {
   });
 
   it("los registros no llevan la IP en claro ni el hash", async () => {
-    const m = montar({ config: { porIpHora: 1, porDia: 300 } });
+    const m = montar({ config: { porIpHora: 1, porDia: LIMITE_POR_DIA } });
     await m.crear(IP_A);
     await m.crear(IP_A);
     const hash = hashIp(IP_A, SAL);
@@ -382,7 +402,7 @@ describe("limpieza perezosa", () => {
       almacenLimpieza: () => almacenDe(usuarios, borrados, () => T0),
       sal: () => SAL,
       ahora: () => T0,
-      config: { porIpHora: 20, porDia: 300 },
+      config: { porIpHora: 20, porDia: LIMITE_POR_DIA },
       log: (x) => m.logs.push(x),
     });
     expect(await antes({ headers: new Headers({ "x-real-ip": IP_A }) })).toMatchObject({ ok: true });
@@ -395,21 +415,21 @@ describe("limpieza perezosa", () => {
       },
       sal: () => SAL,
       ahora: () => T0,
-      config: { porIpHora: 20, porDia: 300 },
+      config: { porIpHora: 20, porDia: LIMITE_POR_DIA },
       log: (x) => m.logs.push(x),
     });
     expect(await rota({ headers: new Headers({ "x-real-ip": IP_A }) })).toMatchObject({ ok: true });
   });
 
   it("un rechazo por límite no dispara la limpieza", async () => {
-    const m = montar({ config: { porIpHora: 0, porDia: 300 } });
+    const m = montar({ config: { porIpHora: 0, porDia: LIMITE_POR_DIA } });
     const borrados: string[] = [];
     const antes = crearAntesDeCrear({
       almacen: () => m.base.almacen,
       almacenLimpieza: () => almacenDe([{ id: "viejo", anonimo: true, expira: pasado }], borrados, () => T0),
       sal: () => SAL,
       ahora: () => T0,
-      config: { porIpHora: 0, porDia: 300 },
+      config: { porIpHora: 0, porDia: LIMITE_POR_DIA },
       log: () => {},
     });
     expect(await antes({ headers: new Headers({ "x-real-ip": IP_A }) })).toMatchObject({ ok: false, motivo: "LIMITE_IP" });

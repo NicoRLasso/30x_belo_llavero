@@ -1,7 +1,7 @@
 /**
  * Límites de creación de espacios (S-110b), enganchados en `antesDeCrear`.
  *
- * - 20 espacios por red (IPv4, o bloque /64 en IPv6) por hora y 300 por día (00:00 de Colombia) en total.
+ * - 20 espacios por red (IPv4, o bloque /64 en IPv6) por hora y 1.000 por día (00:00 de Colombia) en total.
  * - La IP nunca se guarda ni se registra en claro: solo `sha256(sal + ip)`.
  * - Dos capas: una comprobación previa barata (`comprobarLimites`, antes de
  *   crear el usuario anónimo, para que el rechazo no deje usuario ni fila) y
@@ -18,7 +18,7 @@ import type { PeticionCreacion, ResultadoAntes } from "./crear";
 import { almacenLimpiezaReal, limpiarVencidos, type AlmacenLimpieza } from "./limpieza";
 
 export const LIMITE_POR_IP_HORA = 20;
-export const LIMITE_POR_DIA = 300;
+export const LIMITE_POR_DIA = 1000;
 export const HORA_MS = 60 * 60 * 1000;
 /** Colombia no tiene horario de verano: UTC-5 todo el año. */
 const DESFASE_COLOMBIA_MS = 5 * HORA_MS;
