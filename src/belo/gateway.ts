@@ -75,7 +75,9 @@ export class ErrorBelo extends Error {
       | "COTIZACION_INEXISTENTE"
       | "SALDO_INSUFICIENTE"
       | "MONTO_INVALIDO"
-      | "QR_YA_PAGADO",
+      | "QR_YA_PAGADO"
+      // CLAVE_REUTILIZADA: añadido por la corrección de seguridad M2 (cambio de contrato autorizado).
+      | "CLAVE_REUTILIZADA",
     mensaje: string,
   ) {
     super(mensaje);

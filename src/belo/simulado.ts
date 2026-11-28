@@ -1,3 +1,4 @@
+import { MAX_MONTO_TRANSACCION_COP } from "@/dominio/reglas";
 import { calcularConversion, resolverSpread } from "./calculo";
 import {
   ErrorBelo,
@@ -18,6 +19,19 @@ export interface DepositoBelo {
   creadoEn: string;
 }
 
+/** Huella de la petición: misma clave con otra huella es un error, no un reintento. */
+export interface HuellaPago {
+  swapId: string;
+  comercioLlave: string;
+  qrTrxid: string | null;
+  montoCop: number;
+}
+
+export interface ResultadoGuardado {
+  huella: HuellaPago;
+  resultado: ResultadoPago;
+}
+
 export type PagoGuardado = PagoBelo & { llaveId: string };
 
 /** Operaciones dentro de una transacción atómica del almacén. */
@@ -29,8 +43,14 @@ export interface TxBelo {
   obtenerSwap(id: string): Promise<Swap | null>;
   buscarPagoPorQr(llaveId: string, qrTrxid: string): Promise<PagoGuardado | null>;
   guardarPago(pago: PagoGuardado): Promise<void>;
-  obtenerResultado(claveIdempotencia: string): Promise<ResultadoPago | null>;
-  guardarResultado(claveIdempotencia: string, resultado: ResultadoPago): Promise<void>;
+  /** Resultado guardado bajo (duenoId, clave). La unicidad es por dueño: S-106 usa unique(dueno_id, clave_idempotencia). */
+  obtenerResultado(duenoId: string, claveIdempotencia: string): Promise<ResultadoGuardado | null>;
+  guardarResultado(
+    duenoId: string,
+    claveIdempotencia: string,
+    huella: HuellaPago,
+    resultado: ResultadoPago,
+  ): Promise<void>;
 }
 
 /** Contrato del almacén. S-106 lo implementa sobre Supabase. */
@@ -67,7 +87,7 @@ export function crearBeloSimulado(opc: OpcionesBeloSimulado): BeloGateway {
     },
     swaps: {
       async cotizar({ duenoId, llaveId, montoCop }) {
-        if (!Number.isSafeInteger(montoCop) || montoCop <= 0) {
+        if (!Number.isSafeInteger(montoCop) || montoCop <= 0 || montoCop > MAX_MONTO_TRANSACCION_COP) {
           throw new ErrorBelo("MONTO_INVALIDO", "El monto debe ser un entero de pesos mayor que cero.");
         }
         const { copPorUsd, fuente } = await fuenteTasa.obtener();
@@ -100,12 +120,32 @@ export function crearBeloSimulado(opc: OpcionesBeloSimulado): BeloGateway {
     pagos: {
       ejecutar(p) {
         return almacen.transaccion(async (tx) => {
-          const previo = await tx.obtenerResultado(p.claveIdempotencia);
-          if (previo) return { ...previo, repetido: true };
-
+          // La propiedad del swap se comprueba antes de devolver cualquier resultado previo.
           const swap = await tx.obtenerSwap(p.swapId);
           if (!swap || swap.duenoId !== p.duenoId || swap.llaveId !== p.llaveId) {
             throw new ErrorBelo("COTIZACION_INEXISTENTE", "La cotización no existe.");
+          }
+          const huella: HuellaPago = {
+            swapId: swap.id,
+            comercioLlave: p.comercioLlave,
+            qrTrxid: p.qrTrxid,
+            montoCop: swap.montoCop,
+          };
+          const previo = await tx.obtenerResultado(p.duenoId, p.claveIdempotencia);
+          if (previo) {
+            const h = previo.huella;
+            if (
+              h.swapId !== huella.swapId ||
+              h.comercioLlave !== huella.comercioLlave ||
+              h.qrTrxid !== huella.qrTrxid ||
+              h.montoCop !== huella.montoCop
+            ) {
+              throw new ErrorBelo(
+                "CLAVE_REUTILIZADA",
+                "Esa clave de idempotencia ya se usó con otra petición.",
+              );
+            }
+            return { ...previo.resultado, repetido: true };
           }
           if (swap.estado === "usado") {
             throw new ErrorBelo("COTIZACION_USADA", "La cotización ya se usó.");
@@ -145,7 +185,7 @@ export function crearBeloSimulado(opc: OpcionesBeloSimulado): BeloGateway {
           await tx.fijarSaldo(p.duenoId, saldo - swap.usdcMicro);
           await tx.guardarSwap({ ...swap, estado: "usado" });
           await tx.guardarPago({ ...pago, llaveId: p.llaveId });
-          await tx.guardarResultado(p.claveIdempotencia, resultado);
+          await tx.guardarResultado(p.duenoId, p.claveIdempotencia, huella, resultado);
           return resultado;
         });
       },

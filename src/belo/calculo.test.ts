@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calcularConversion, formatoUsdc, resolverSpread } from "./calculo";
+import { formatoUsdc } from "@/dominio/dinero";
+import { calcularConversion, resolverSpread } from "./calculo";
 
 describe("calcularConversion", () => {
   it("35.000 COP, ref 3.630,89, spread 0,01", () => {
@@ -24,7 +25,7 @@ describe("calcularConversion", () => {
 describe("formatoUsdc", () => {
   it("formatea con coma decimal", () => {
     expect(formatoUsdc(9_736_882)).toBe("9,74 USDC");
-    expect(formatoUsdc(1_234_567_890)).toBe("1.234,57 USDC");
+    expect(formatoUsdc(1_234_560_001)).toBe("1.234,57 USDC");
   });
 });
 
