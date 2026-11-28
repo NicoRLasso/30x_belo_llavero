@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import { ErrorBelo, type BeloGateway } from "./gateway";
+import { crearAlmacenMemoria } from "./memoria";
+import { crearBeloSimulado } from "./simulado";
+import { fuenteTasaFija } from "./tasa-fija";
+
+const DUENO = "dueno-1";
+const LLAVE = "llave-1";
+
+function montar(saldo = 20_000_000) {
+  let t = Date.UTC(2026, 10, 28, 12, 0, 0);
+  let n = 0;
+  const almacen = crearAlmacenMemoria({
+    saldos: { [DUENO]: saldo },
+    depositos: {
+      [DUENO]: [
+        {
+          id: "d1",
+          metodo: "ACH",
+          montoMicro: saldo,
+          descripcion: "Depósito ACH",
+          creadoEn: "2026-11-27T00:00:00.000Z",
+        },
+      ],
+    },
+  });
+  const belo: BeloGateway = crearBeloSimulado({
+    almacen,
+    fuenteTasa: fuenteTasaFija,
+    spread: 0.01,
+    ahora: () => new Date(t),
+    generarId: () => `id-${++n}`,
+  });
+  return { belo, avanzar: (ms: number) => (t += ms) };
+}
+
+const cotizar = (belo: BeloGateway, montoCop = 35_000) =>
+  belo.swaps.cotizar({ duenoId: DUENO, llaveId: LLAVE, montoCop });
+
+const ejec = (belo: BeloGateway, swapId: string, clave: string, qr: string | null = null) =>
+  belo.pagos.ejecutar({
+    duenoId: DUENO,
+    llaveId: LLAVE,
+    intentoId: "int-1",
+    swapId,
+    comercioLlave: "@comercio",
+    qrTrxid: qr,
+    claveIdempotencia: clave,
+  });
+
+const codigo = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch (e) {
+    return e instanceof ErrorBelo ? e.codigo : "otro";
+  }
+  return "ok";
+};
+
+const saldoDe = async (belo: BeloGateway) => (await belo.saldos.obtener(DUENO))[0]?.montoMicro;
+
+describe("flujo feliz", () => {
+  it("cotiza, paga y descuenta", async () => {
+    const { belo } = montar();
+    const swap = await cotizar(belo);
+    expect(swap.usdcMicro).toBe(9_736_882);
+    expect(swap.tasaAplicada).toBe(3594.58);
+    expect(new Date(swap.venceEn).getTime() - new Date(swap.creadoEn).getTime()).toBe(40_000);
+    const r = await ejec(belo, swap.id, "k1");
+    expect(r.repetido).toBe(false);
+    expect(r.costoConversionCop).toBe(354);
+    expect(await saldoDe(belo)).toBe(20_000_000 - 9_736_882);
+    expect(await belo.depositos.listar(DUENO)).toHaveLength(1);
+  });
+});
+
+describe("errores", () => {
+  it("vence a los 40.001 ms pero no a los 40.000", async () => {
+    const a = montar();
+    const s1 = await cotizar(a.belo);
+    a.avanzar(40_000);
+    expect(await codigo(ejec(a.belo, s1.id, "k1"))).toBe("ok");
+    const b = montar();
+    const s2 = await cotizar(b.belo);
+    b.avanzar(40_001);
+    expect(await codigo(ejec(b.belo, s2.id, "k1"))).toBe("COTIZACION_VENCIDA");
+  });
+  it("cotización usada", async () => {
+    const { belo } = montar();
+    const s = await cotizar(belo);
+    await ejec(belo, s.id, "k1");
+    expect(await codigo(ejec(belo, s.id, "k2"))).toBe("COTIZACION_USADA");
+  });
+  it("cotización inexistente o de otro dueño", async () => {
+    const { belo } = montar();
+    expect(await codigo(ejec(belo, "nada", "k1"))).toBe("COTIZACION_INEXISTENTE");
+    const s = await cotizar(belo);
+    const ajeno = belo.pagos.ejecutar({
+      duenoId: "otro",
+      llaveId: LLAVE,
+      intentoId: "i",
+      swapId: s.id,
+      comercioLlave: "@c",
+      qrTrxid: null,
+      claveIdempotencia: "k9",
+    });
+    expect(await codigo(ajeno)).toBe("COTIZACION_INEXISTENTE");
+  });
+  it("saldo insuficiente al cotizar", async () => {
+    const { belo } = montar(1_000_000);
+    expect(await codigo(cotizar(belo))).toBe("SALDO_INSUFICIENTE");
+  });
+  it("saldo insuficiente al ejecutar (dos cotizaciones, saldo para una)", async () => {
+    const { belo } = montar(12_000_000);
+    const s1 = await cotizar(belo);
+    const s2 = await cotizar(belo);
+    await ejec(belo, s1.id, "k1");
+    expect(await codigo(ejec(belo, s2.id, "k2"))).toBe("SALDO_INSUFICIENTE");
+  });
+  it("monto inválido", async () => {
+    const { belo } = montar();
+    for (const m of [0, -5, 10.5, Number.NaN]) {
+      expect(await codigo(cotizar(belo, m))).toBe("MONTO_INVALIDO");
+    }
+  });
+  it("QR ya pagado con otra clave y otra cotización", async () => {
+    const { belo } = montar();
+    const s1 = await cotizar(belo);
+    await ejec(belo, s1.id, "k1", "TRX-1");
+    const s2 = await cotizar(belo);
+    expect(await codigo(ejec(belo, s2.id, "k2", "TRX-1"))).toBe("QR_YA_PAGADO");
+    expect(await codigo(ejec(belo, s2.id, "k3", "TRX-2"))).toBe("ok");
+  });
+});
+
+describe("idempotencia", () => {
+  it("misma clave: un solo descuento y repetido true", async () => {
+    const { belo } = montar();
+    const s = await cotizar(belo);
+    const a = await ejec(belo, s.id, "k1");
+    const b = await ejec(belo, s.id, "k1");
+    expect(b.repetido).toBe(true);
+    expect(b.pago.id).toBe(a.pago.id);
+    expect(await saldoDe(belo)).toBe(20_000_000 - 9_736_882);
+  });
+  it("20 ejecuciones concurrentes con la misma clave: un solo descuento", async () => {
+    const { belo } = montar();
+    const s = await cotizar(belo);
+    const rs = await Promise.all(Array.from({ length: 20 }, () => ejec(belo, s.id, "k1")));
+    expect(rs.filter((r) => !r.repetido)).toHaveLength(1);
+    expect(new Set(rs.map((r) => r.pago.id)).size).toBe(1);
+    expect(await saldoDe(belo)).toBe(20_000_000 - 9_736_882);
+  });
+});
