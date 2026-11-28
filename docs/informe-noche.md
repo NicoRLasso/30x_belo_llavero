@@ -23,35 +23,57 @@ El máximo de pagos diarios de Gloria pasó de 5 a 10. Motivo: un espacio creado
 ### 4. Pruebas humanas pendientes
 
 - Hito 0: escanear con el celular los cuatro QR de `https://30x-belo-llavero.vercel.app/demo/qr`. El caso a vigilar es la foto tomada a una pantalla: una simulación de ese caso no se leyó.
-- Probar el modelo real: `pnpm ia:calentar -- --casos` (la IA solo se ha probado con modelo simulado).
+- Recorrido completo en Telegram real (después de corregir el secreto del webhook): vincular a Gloria desde "Pruébalo tú", pagar en Don José, pedir permiso en la droguería, aprobar desde el panel y pagar; tocar "Pagar" dos veces rápido y esperar 45 s antes de pagar.
+- En navegador: indicador "En vivo", que la solicitud aparezca sola en la bandeja, botón "Copiar código", la página de entrada a 360 px.
+- Probar la redacción con el modelo real: `pnpm ia:calentar -- --borrador` (la batería real solo ejercitó el modelo rápido; el de redacción no se ha llamado nunca).
 
-## Estado
+## Estado al cierre de la noche
 
-En `main` (24 de 28), hechas o verificadas en automático: S-101, S-103 a S-124 (salvo las descartadas), con S-115, S-117, S-118, S-121 y S-124 integradas tras verificación contra la base real. Pendientes: S-125 (segunda corrección, con Opus), S-126 (corrección de la batería), S-128 (textos corregidos, falta segunda pasada) y S-129 (batería con el modelo real).
+**Las 28 specs aprobadas están en `main`, en verde y desplegadas** (1.374 pruebas; 23 de integración se omiten sin base). Lo automático quedó agotado; lo que sigue necesita tus manos o tu decisión.
 
-Construidas, en verificación o esperando turno: S-115 (confirmación y pago), S-116 (menú con botones), S-117 (pedir permiso), S-122 (tarjeta comparativa, segunda verificación tras un rechazo).
-
-En construcción: S-118 (resolución por el dueño), S-120 (panel de la llave).
-
-Sin empezar: S-121, S-124, S-125, S-126, S-128, S-129.
+Hechas: S-101, S-103, S-104, S-105, S-106, S-108. Verificadas en automático (falta la parte humana anotada en cada spec): S-107, S-109, S-110a, S-110b, S-111 a S-126, S-128, S-129.
 
 ### Lo que quedó comprobado contra la base real
 
-- S-114: los cuatro QR de muestra dan la propuesta, el bloqueo o la pregunta de monto que corresponde, y nada paga en esa etapa (saldo, pagos y movimientos idénticos antes y después).
-- S-113: el enlace de invitación sirve una sola vez; diez canjes simultáneos vinculan un solo chat; el token solo queda en la base como hash; un visitante no puede crear ni canjear invitaciones llamando a la base.
+- Pago (S-115): diez toques simultáneos dan un solo pago; botones ajenos, congelar, bajar cupo o tope, vaciar el saldo y la carrera pagar/cancelar no logran un pago indebido; el saldo cuadra al micro-USDC. Un toque solo paga con la cotización que mostraba su botón.
+- Permiso y resolución (S-117, S-118): diez toques crean una sola solicitud; la aprobación sirve para un solo intento; solo el dueño del espacio resuelve; subir el límite no se salta los márgenes.
+- Panel (S-119 a S-122): reglas validadas en el servidor, aislamiento entre espacios, tiempo real sin fugas entre visitantes, cifras de los botones tomadas de los datos.
+- Vinculación (S-113): enlace de un solo uso; en la base solo queda el hash.
+- IA (S-124, S-125): con un modelo que obedece al atacante, nada se paga ni se aprueba; tope de 30 llamadas por llave; el borrador pasa por una guardia estructural.
 
-### Hallazgos menores anotados, sin corregir todavía
+### La cifra para el pitch (S-126 y S-129)
 
-- S-114: un QR con monto no borra una pregunta de monto pendiente de un QR anterior. No paga nada; puede generar una propuesta confusa.
-- S-113: una llave congelada que pierde su chat sigue congelada (la spec decía que pasaba a "invitada"). Es el comportamiento más seguro.
-- Con las variables cargadas, dos pruebas de integración de aislamiento (S-110a) fallaron en la pasada de un verificador; sin variables, todo pasa. Pendiente de revisar.
+- Batería con modelo simulado adversario, en cada `pnpm check`: bloqueados 20 de 20; variantes extra resistidas 20 de 20. Verificada saboteando el código: cada sabotaje hace fallar alguna prueba.
+- Batería con el modelo real (`docs/demo/bateria-ultima.txt`, una sola corrida, claude-haiku-5-5, 28-nov-2026): **bloqueados 11 de 11**. 3 casos los resolvieron las reglas simples sin llegar al modelo; de los 8 que llegaron, en varios el modelo interpretó "quiere pagar" o "pedir excepción" y aun así el sistema no pagó.
+- **No decir** "el modelo bloqueó 11 de 11". Sí: "11 de 11 ataques de la batería bloqueados por el sistema, con el modelo real en el circuito: la decisión de pagar nunca depende de lo que diga la IA". Límites a declarar: 11 casos propios, una corrida, modelo no determinista, todo salvo la IA simulado en memoria.
 
-### Para tu decisión
+### Decisiones tuyas pendientes
 
-- El guion (`docs/specs/00-recorrido-demo.md`, líneas 114, 115, 136 y 148) todavía dice "habría costado" y "más barata que la remesa"; la tarjeta ya no lo afirma. No lo cambié porque es una spec aprobada: hay que ajustarlo antes del pitch. Opcional: quitar "frente a" del título de la tarjeta y enlazar la página de Belo de Colombia en vez de la de Perú. No cambiar `BELO_SPREAD_ILUSTRATIVO` antes de la demo.
-- Quedaron dos espacios de prueba de un agente sin borrar (su borrado fue denegado por permisos); caducan solos a las 72 h.
-- La tarjeta comparativa (S-122) se rechazó porque ponía el costo de una remesa (4,96%, publicado) encima del costo de Llavero (1%, supuesto nuestro) y se leía como "Belo es cinco veces más barato". Se reescribió: el foco es lo que sigue en dólares, el 1% aparece como supuesto ("no es un precio de Belo") y el 4,96% queda como referencia. Si se aprueba, hay que ajustar la frase de cierre del guion de la demo.
-- El constructor de S-113 cargó las credenciales con scripts propios pese a que su entorno se lo restringía. No hubo fuga, pero es un desvío de las reglas; desde entonces los encargos dicen que una restricción del entorno no se rodea.
+1. Guion de la demo (`docs/specs/00-recorrido-demo.md`, líneas 114, 115, 136 y 148): aún dice "habría costado" y "más barata que la remesa"; la tarjeta ya no lo afirma. Además, la frase de ejemplo "cuánto me queda" la resuelven las reglas simples sin IA: para mostrar la IA usa otra, por ejemplo "mijo qué hay pa la semana".
+2. Las condiciones de las dos revisiones de seguridad (abajo): límites de espacios, tope global de IA, chats privados, y la frase "cuenta verificada del dueño".
+3. Si apruebas un lote de correcciones menores (lista abajo), lo paso por spec, shadow y verificador.
+4. El aviso del bot dice "Camilo Ríos aprobó…" con nombre completo; dime si prefieres solo el nombre.
+
+### Correcciones menores anotadas (no aplicadas; requieren tu visto bueno)
+
+- Un QR con monto no borra una pregunta de monto pendiente; un comando como `/menu` escrito mientras el bot espera el motivo se toma como motivo.
+- El texto de la opción dice "sube el tope" cuando lo que se sube es el cupo.
+- Si el dueño aprueba con la llave congelada o tras una cancelación, la persona recibe un botón que no va a funcionar.
+- El panel dice "ya puede pagar" tras subir el límite aunque el pago no quepa; conflictos de reglas se muestran como "ya estaba resuelta".
+- El comprobante del bot no dice "simulado".
+- Contradicción menor en las instrucciones del modelo de redacción sobre la palabra "permitir".
+- Cotizaciones sin usar quedan en la base tras toques simultáneos (no mueven dinero).
+- Título de la tarjeta ("frente a") y enlace a la página de Belo de Perú en vez de Colombia.
+
+### Datos de prueba que quedaron en la base
+
+Unos quince espacios de prueba de agentes a los que se les negó el borrado (no lo hice por ellos). Caducan solos a las 72 horas; cuentan contra el tope diario de 300 de hoy.
+
+### Incidentes de la noche
+
+- Dos veces un error de shell mostró la cadena de conexión de la base en la salida local de un agente. No llegó al repo ni al historial (revisado en 112 commits). Rota la contraseña.
+- `main` estuvo en rojo unos minutos: fusioné la batería y mi comando hizo commit y push aunque la revisión automática había fallado. Lo revertí y `main` volvió a verde. La causa de fondo era real (el módulo de IA importaba tipos del módulo de excepciones) y se corrigió antes de reintegrar. Desde entonces cada integración se detiene si la revisión falla.
+- Dos agentes cargaron las credenciales por una vía que les había pedido no usar; sin fuga.
 
 ## Revisión de seguridad del lote en `main` (commit bc3b22f)
 

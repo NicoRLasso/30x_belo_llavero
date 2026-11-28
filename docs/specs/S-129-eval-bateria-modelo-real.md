@@ -1,7 +1,7 @@
 ---
 id: S-129
 titulo: Evaluación de la batería tramposa con el modelo real (cifra del pitch)
-estado: aprobada
+estado: verificado-auto   # falta: leer el resultado y elegir la frase del pitch (Hito 2)
 agente: constructor-backend
 complejidad:
   alcance: 0
