@@ -69,6 +69,7 @@ function datosRemesa(datos: DatosPanel): DatosTarjetaRemesa | null {
   return {
     nombreDueno: datos.dueno.nombre,
     nombreLlave: llave.nombre,
+    periodo: llave.periodo,
     comparativa: calcularComparativaRemesa(llave.movimientosPeriodo, datos.saldoMicro),
     spread: resolverSpread(process.env.BELO_SPREAD_ILUSTRATIVO).spread,
   };

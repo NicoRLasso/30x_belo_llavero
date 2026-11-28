@@ -1,10 +1,13 @@
+import type { ReactNode } from "react";
 import type { ComparativaRemesa } from "@/comparativa/calculo";
-import { fuentesTarjeta, TEXTOS } from "@/comparativa/fuentes";
+import { etiquetaCosto, fuentesTarjeta, sinPagos, TEXTOS, textoPeriodo } from "@/comparativa/fuentes";
 import { formatoCop, formatoUsdc } from "@/dominio/dinero";
+import type { Periodo } from "@/dominio/tipos";
 
 export interface DatosTarjetaRemesa {
   nombreDueno: string;
   nombreLlave: string;
+  periodo: Periodo;
   comparativa: ComparativaRemesa;
   /** BELO_SPREAD_ILUSTRATIVO, en fracción (0,01 = 1%). */
   spread: number;
@@ -15,11 +18,11 @@ function cercaDe(n: number): string {
   return `cerca de ${formatoCop(Math.round(n / 100) * 100)}`;
 }
 
-function Fila({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota: string }) {
+function Cifra({ etiqueta, valor, nota }: { etiqueta: ReactNode; valor: string; nota: ReactNode }) {
   return (
     <div className="border-t border-stone-200 pt-3">
       <dt className="text-sm text-stone-700">{etiqueta}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{valor}</dd>
+      <dd className="mt-1 text-xl font-semibold tabular-nums">{valor}</dd>
       <dd className="mt-1 text-xs text-stone-500">{nota}</dd>
     </div>
   );
@@ -40,29 +43,42 @@ export function TarjetaRemesa({ datos }: { datos?: DatosTarjetaRemesa | null }) 
       <p className="mt-1 text-sm text-stone-600">{TEXTOS.subtitulo}</p>
 
       {c.cantidadPagos === 0 ? (
-        <p className="mt-4 text-sm text-stone-800">{TEXTOS.sinPagos}</p>
+        <p className="mt-4 text-sm text-stone-800">{sinPagos(datos.periodo)}</p>
       ) : (
         <dl className="mt-4 flex flex-col gap-4">
-          <Fila
-            etiqueta={`${datos.nombreLlave} ${TEXTOS.etiquetaPagado}`}
+          <Cifra
+            etiqueta={
+              <>
+                <bdi>{datos.nombreLlave}</bdi>
+                {` pagó ${textoPeriodo(datos.periodo)}`}
+              </>
+            }
             valor={formatoCop(c.pagadoCop)}
             nota={TEXTOS.notaPagado}
           />
-          <Fila etiqueta={TEXTOS.etiquetaRemesa} valor={cercaDe(c.costoRemesaCop)} nota={TEXTOS.notaRemesa} />
-          <Fila etiqueta={TEXTOS.etiquetaLlavero} valor={cercaDe(c.costoLlaveroCop)} nota={TEXTOS.notaLlavero} />
+          <div className="rounded-2xl bg-teal-900 p-4 text-teal-50">
+            <dt className="text-sm text-teal-100">{TEXTOS.etiquetaSaldo}</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums">{formatoUsdc(c.siguenEnDolaresMicro)}</dd>
+            <dd className="mt-1 text-xs text-teal-200">
+              {TEXTOS.notaSaldo} <bdi>{datos.nombreDueno}</bdi>.
+            </dd>
+          </div>
+          <Cifra
+            etiqueta={etiquetaCosto(datos.spread)}
+            valor={cercaDe(c.costoLlaveroCop)}
+            nota={TEXTOS.notaCosto}
+          />
         </dl>
       )}
 
-      <p className="mt-4 text-sm text-stone-800">
-        {`${TEXTOS.etiquetaResto}, ${formatoUsdc(c.siguenEnDolaresMicro)}, ${TEXTOS.sigueEnDolares} `}
-        <bdi>{datos.nombreDueno}</bdi>
-        {"."}
-      </p>
+      {c.cantidadPagos === 0 ? null : (
+        <p className="mt-4 text-xs text-stone-600">{`${TEXTOS.referenciaInicio} ${cercaDe(c.costoRemesaCop)}.`}</p>
+      )}
 
       <div className="mt-5 border-t border-stone-200 pt-3">
         <p className="text-xs font-medium text-stone-600">{TEXTOS.fuentesTitulo}</p>
         <ul className="mt-2 flex flex-col gap-2 text-xs text-stone-600">
-          {fuentesTarjeta(datos.spread).map((f) => (
+          {fuentesTarjeta().map((f) => (
             <li key={f.enlace}>
               {f.texto} <span className="text-stone-500">Fuente: </span>
               <a
