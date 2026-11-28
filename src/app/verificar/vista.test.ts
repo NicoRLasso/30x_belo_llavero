@@ -32,7 +32,7 @@ describe("vistaDe: textos exactos de S-168", () => {
   it("sin_enlace es neutro y no invita a pagar de nuevo", () => {
     expect(vistaDe({ estado: "sin_enlace" })).toEqual({
       titulo: "Vuelve al chat",
-      cuerpo: ["Si ya confirmaste, tu comprobante está en Telegram. Si no, toca Pagar en el chat para recibir un enlace nuevo."],
+      cuerpo: ["Si ya confirmaste, tu comprobante está en Telegram. Si no, vuelve al chat y manda otra vez la foto del QR."],
       accion: null,
     });
   });
@@ -68,7 +68,7 @@ describe("vistaDe: textos exactos de S-168", () => {
   it("vencido", () => {
     expect(vistaDe({ estado: "vencido" })).toEqual({
       titulo: "Este enlace venció",
-      cuerpo: ["Vuelve al chat y toca Pagar otra vez."],
+      cuerpo: ["Vuelve al chat y manda otra vez la foto del QR."],
       accion: null,
     });
   });
@@ -90,7 +90,7 @@ describe("vistaDe: textos exactos de S-168", () => {
   });
 
   it("invalido y desactivado comparten texto", () => {
-    const esperado = { titulo: "Este enlace no sirve", cuerpo: ["Vuelve al chat y toca Pagar otra vez."], accion: null };
+    const esperado = { titulo: "Este enlace no sirve", cuerpo: ["Vuelve al chat y manda otra vez la foto del QR."], accion: null };
     expect(vistaDe({ estado: "invalido" })).toEqual(esperado);
     expect(vistaDe({ estado: "desactivado" })).toEqual(esperado);
   });
