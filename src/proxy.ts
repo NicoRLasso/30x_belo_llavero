@@ -5,6 +5,8 @@
  *
  * - `/panel/**` sin sesión → redirige a `/`.
  * - `/api/panel/**` y `/api/demo/**` sin sesión → 401.
+ * - `/verificar` y `/api/verificacion/**` (S-168): ni se toca la sesion ni se pone ninguna cookie; el token
+ *   del enlace es la unica autorizacion y esas rutas no usan la sesion del panel.
  * - El resto (`/`, `/demo/qr`, `/api/espacios`, `/api/telegram/**`,
  *   `/api/salud/**`, ...) pasa.
  *
@@ -33,7 +35,13 @@ function conSesion(destino: NextResponse, origen: NextResponse): NextResponse {
   return destino;
 }
 
+/** Rutas de la verificacion simulada: sin cliente de Supabase, asi nunca devuelven `Set-Cookie`. */
+function sinSesion(ruta: string): boolean {
+  return ["/verificar", "/api/verificacion"].some((prefijo) => ruta === prefijo || ruta.startsWith(`${prefijo}/`));
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  if (sinSesion(request.nextUrl.pathname)) return NextResponse.next({ request });
   const proteccion = proteccionDe(request.nextUrl.pathname);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const llave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

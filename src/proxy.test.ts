@@ -50,6 +50,23 @@ describe("proxy sin sesión", () => {
   });
 });
 
+describe("verificación simulada (S-168)", () => {
+  it("/verificar y /api/verificacion pasan sin tocar la sesión ni poner cookies", async () => {
+    for (const ruta of ["/verificar", "/verificar/", "/api/verificacion/estado", "/api/verificacion/confirmar"]) {
+      const r = await proxy(pedir(ruta, undefined, ruta.startsWith("/api") ? "POST" : "GET"));
+      expect(r.status).toBe(200);
+      expect(r.headers.get("x-middleware-next")).toBe("1");
+      expect(r.headers.get("set-cookie")).toBeNull();
+      expect(r.cookies.getAll()).toEqual([]);
+    }
+  });
+
+  it("no abre la puerta a rutas parecidas", async () => {
+    const r = await proxy(pedir("/panel", undefined));
+    expect(r.status).toBe(307);
+  });
+});
+
 describe("config del proxy", () => {
   it("no declara runtime y excluye estáticos", () => {
     expect(Object.keys(config)).toEqual(["matcher"]);
