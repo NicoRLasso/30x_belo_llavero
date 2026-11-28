@@ -1,7 +1,7 @@
 ---
 id: S-168
 titulo: Verificación simulada (3 de 3) - página /verificar "Confirma que eres tú" con huella o Face ID simulados
-estado: aprobada
+estado: verificado-auto   # página verificada con dobles; falta la prueba con S-167 y Telegram real
 agente: constructor-web
 complejidad:
   alcance: 1          # 2 a 5 archivos en src/app/verificar
