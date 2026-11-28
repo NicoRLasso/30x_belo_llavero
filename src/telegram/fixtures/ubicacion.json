@@ -1,0 +1,20 @@
+{
+  "update_id": 900000109,
+  "message": {
+    "message_id": 109,
+    "date": 1795000000,
+    "chat": {
+      "id": 990000001,
+      "type": "private"
+    },
+    "from": {
+      "id": 990000001,
+      "is_bot": false,
+      "first_name": "Prueba"
+    },
+    "location": {
+      "latitude": 4.6,
+      "longitude": -74.1
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "update_id": 900000106,
+  "message": {
+    "message_id": 106,
+    "date": 1795000000,
+    "chat": {
+      "id": 990000001,
+      "type": "private"
+    },
+    "from": {
+      "id": 990000001,
+      "is_bot": false,
+      "first_name": "Prueba"
+    },
+    "text": "  00020101021226300014CO.COM.RBM.LLA0108300000005204541153031705405250005802CO5915TIENDA DON JOSE6006BOGOTA6304ABCD  "
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "update_id": 900000114,
+  "callback_query": {
+    "id": "cb900000114",
+    "from": {
+      "id": 990000001,
+      "is_bot": false,
+      "first_name": "Prueba"
+    },
+    "message": {
+      "message_id": 7,
+      "date": 1795000000,
+      "chat": {
+        "id": 990000001,
+        "type": "private"
+      }
+    },
+    "chat_instance": "1",
+    "data": "borrar:todo"
+  }
+}
