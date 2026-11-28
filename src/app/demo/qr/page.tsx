@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { MUESTRAS } from '@/qr/muestras';
+import { CopiarCodigo } from '@/componentes/entrada/CopiarCodigo';
+import { DEMUESTRA_QR, TEXTOS } from '@/entrada/textos';
+import { cadenaMuestra, MUESTRAS } from '@/qr/muestras';
 
 export const metadata: Metadata = {
   title: 'QR de muestra · Belo Llavero',
+  robots: { index: false, follow: false },
 };
 
 const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
@@ -11,7 +14,8 @@ const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP
 export default function QrDemoPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 p-6 print:p-0">
-      <h1 className="text-2xl font-semibold">QR de muestra para la demo</h1>
+      <h1 className="text-2xl font-semibold">{TEXTOS.qrTitulo}</h1>
+      <p className="max-w-2xl text-stone-700 print:hidden">{TEXTOS.qrIntro}</p>
       <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {MUESTRAS.map((m) => (
           <li
@@ -26,15 +30,19 @@ export default function QrDemoPage() {
               unoptimized
               className="h-auto w-full max-w-80"
             />
-            <p className="text-lg font-semibold">{m.campos.nombreComercio}</p>
+            <p id={`qr-${m.id}`} className="text-lg font-semibold">
+              {m.campos.nombreComercio}
+            </p>
             <p className="text-sm">
               {m.tipo} · {m.campos.montoCop === null ? 'sin monto' : pesos.format(m.campos.montoCop)}
             </p>
-            <p className="text-xs text-neutral-500">Paso {m.paso}</p>
+            <p className="text-center text-sm text-stone-700">{DEMUESTRA_QR[m.id]}</p>
+            <p className="text-xs text-neutral-600">Paso {m.paso}</p>
+            <CopiarCodigo codigo={cadenaMuestra(m)} comercio={m.campos.nombreComercio} idDescripcion={`qr-${m.id}`} />
           </li>
         ))}
       </ul>
-      <footer className="text-center text-sm text-neutral-500">
+      <footer className="text-center text-sm text-neutral-600">
         QR de muestra con formato EMVCo según la especificación pública de ACH Colombia/EASPBV para Bre-B. No son de comercios reales.
       </footer>
     </main>
