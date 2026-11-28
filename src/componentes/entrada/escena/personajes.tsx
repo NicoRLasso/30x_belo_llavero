@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pixeles, type Pix } from "./iso";
 import { CALIDO, FRIO, MARCA, tono } from "./paleta";
+import { estilos as styles } from "./estilos";
 
 /**
  * Personajes de pixel art, dibujados con rectángulos relativos a los pies (0, 0).
@@ -16,17 +17,21 @@ function Sombra({ color }: { color: string }): ReactNode {
 
 /* ---------- Persona de afuera: sentada, de noche, con su celular ---------- */
 
-const CELULAR_AFUERA: readonly Pix[] = [
-  // brillo de la pantalla (dos anillos de luz)
+// brillo de la pantalla (dos anillos de luz)
+const HALO_CELULAR: readonly Pix[] = [
   [FRIO.borde, 1, -34, 12, 15],
   [FRIO.claro, 2, -33, 10, 13],
-  // cuerpo del celular y pantalla encendida
+];
+// cuerpo del celular y pantalla encendida
+const CUERPO_CELULAR: readonly Pix[] = [
   ["#0c0a1f", 3, -32, 7, 11],
   [FRIO.lavanda, 4, -31, 5, 9],
   [MARCA.violeta, 4, -31, 5, 2],
   [FRIO.claro, 5, -28, 3, 1],
   [FRIO.claro, 5, -26, 3, 1],
 ];
+// pantalla apagada: tapa la pantalla mientras la persona aún no toca el celular (solo en la animación)
+const PANTALLA_APAGADA: readonly Pix[] = [["#0c0a1f", 4, -31, 5, 9]];
 
 export function SillaAfuera({ x, y }: Props): ReactNode {
   return (
@@ -86,8 +91,14 @@ export function PersonaAfuera({ x, y }: Props): ReactNode {
           ]}
         />
       </g>
-      <g id="celular-afuera">
-        <Pixeles r={CELULAR_AFUERA} />
+      <g id="celular-afuera" className={styles.toque}>
+        <g className={styles.halo}>
+          <Pixeles r={HALO_CELULAR} />
+        </g>
+        <Pixeles r={CUERPO_CELULAR} />
+        <g className={styles.pantallaApagada}>
+          <Pixeles r={PANTALLA_APAGADA} />
+        </g>
         <Pixeles
           r={[
             // mano y antebrazo que sostienen el celular
@@ -188,7 +199,7 @@ export function Tendero({ x, y, sombra }: Props & { sombra: string }): ReactNode
           [tono(CALIDO.pielTendero, -0.2), -1, -35, 2, 1],
         ]}
       />
-      <g id="tendero-brazo">
+      <g id="tendero-brazo" className={styles.brazo}>
         <Pixeles
           r={[
             // brazo derecho apoyado sobre el mostrador

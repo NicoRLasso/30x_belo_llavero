@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Entrada, varianteDe, type VarianteEntrada } from '@/componentes/entrada/Entrada';
 import { Escena } from '@/componentes/entrada/escena/Escena';
+import { EscenaHistoria } from '@/componentes/entrada/escena/EscenaHistoria';
 import { Video } from '@/componentes/entrada/Video';
 import { buscarPalabrasProhibidas } from '@/dominio/palabras-prohibidas';
 import { cadenaMuestra, MUESTRAS } from '@/qr/muestras';
@@ -139,5 +140,15 @@ describe('página de entrada nueva (S-150)', () => {
     expect(h).toContain('<figure');
     expect(h).toContain('role="img"');
     expect(h).toContain('aria-label="Ilustración: en otro país');
+  });
+
+  it('la portada monta la historia animada: figure con role img, rótulos y un solo botón de pausa', () => {
+    const h = renderToStaticMarkup(createElement(EscenaHistoria));
+    expect(h).toContain('<figure');
+    expect(h).toContain('role="img"');
+    expect(h).toContain('aria-label="Historia en cinco pasos');
+    expect(html('normal')).toContain('data-escena-historia');
+    expect(html('lleno')).toContain('data-escena-historia');
+    expect(html('normal')).toContain(TEXTOS.escenaTienda);
   });
 });

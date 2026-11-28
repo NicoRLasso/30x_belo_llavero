@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { CuartoAfuera, PIES_PERSONA } from "./CuartoAfuera";
-import { CuartoTienda, PIES_SENORA } from "./CuartoTienda";
-import { Pixeles, type Pix } from "./iso";
+import { CuartoAfuera, ORIGEN_AFUERA, PIES_PERSONA } from "./CuartoAfuera";
+import { CuartoTienda, ORIGEN_TIENDA, PIES_SENORA } from "./CuartoTienda";
+import { estilos as styles } from "./estilos";
+import { Capa, Pixeles, proy, type Pix } from "./iso";
 import { CALIDO, MARCA } from "./paleta";
 
 /**
@@ -24,25 +25,83 @@ const MONEDA = { x: PIES_SENORA[0] - 24, y: PIES_SENORA[1] - 39 } as const;
 const PASO = 3; // ancho de cada escalón de píxeles
 const ARCO = 14; // cuánto sube el centro de la línea
 
-function trazoEscalonado(): string {
+/** Alturas de cada escalón de la línea de plata (la llave animada sigue estos mismos puntos). */
+export function puntosLinea(): readonly (readonly [number, number])[] {
   const tramos = Math.round((FIN.x - INICIO.x) / PASO);
-  const ys: number[] = [];
+  const pts: [number, number][] = [];
   for (let i = 0; i <= tramos; i++) {
     const t = i / tramos;
-    ys.push(Math.round(INICIO.y + (FIN.y - INICIO.y) * t - ARCO * 4 * t * (1 - t)));
+    pts.push([
+      INICIO.x + i * PASO,
+      Math.round(INICIO.y + (FIN.y - INICIO.y) * t - ARCO * 4 * t * (1 - t)),
+    ]);
   }
-  let d = `M${INICIO.x} ${ys[0]}`;
-  for (let i = 1; i <= tramos; i++) d += `H${INICIO.x + i * PASO}V${ys[i]}`;
-  return d;
+  return pts;
 }
 
+/**
+ * La línea de plata, partida en un tramo por escalón para poder dibujarla "a su paso" con CSS.
+ * Cada tramo lleva su propio trazo de sombra, de plata y de brillo (con el guion continuo).
+ */
 function LineaPlata(): ReactNode {
-  const d = trazoEscalonado();
+  const pts = puntosLinea();
+  let largo = 0;
+  const tramos: ReactNode[] = [];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1] ?? [0, 0];
+    const [x1, y1] = pts[i] ?? [0, 0];
+    const d = `M${x0} ${y0}H${x1}V${y1}`;
+    tramos.push(
+      <g key={i} className={styles[`tramo${i}`]}>
+        <path d={d} transform="translate(0 2)" stroke={LINEA.sombra} strokeWidth={2} />
+        <path d={d} stroke={LINEA.plata} strokeWidth={2} />
+        <path
+          d={d}
+          transform="translate(0 -1)"
+          stroke={LINEA.brillo}
+          strokeWidth={1}
+          strokeDasharray="3 12"
+          strokeDashoffset={largo}
+        />
+      </g>,
+    );
+    largo += PASO + Math.abs(y1 - y0);
+  }
   return (
-    <g id="linea-plata" fill="none" strokeLinecap="butt" strokeLinejoin="miter">
-      <path d={d} transform="translate(0 2)" stroke="#6f7480" strokeWidth={2} />
-      <path d={d} stroke={MARCA.plata} strokeWidth={2} />
-      <path d={d} transform="translate(0 -1)" stroke="#e6e9ef" strokeWidth={1} strokeDasharray="3 12" />
+    <g id="linea-plata" className={styles.linea} fill="none" strokeLinecap="butt" strokeLinejoin="miter">
+      {tramos}
+    </g>
+  );
+}
+
+/** Colores de la línea, pensados para verse sobre un fondo claro y sobre uno oscuro. */
+const LINEA = { sombra: "#4f5563", plata: "#9aa1af", brillo: "#ffffff" } as const;
+
+/**
+ * Base suave bajo cada cuarto: una losa lavanda con sombra, para que los dos cuartos se asienten
+ * sobre un fondo claro. Es solo color translúcido: sobre un fondo oscuro casi no se nota.
+ */
+function Base(): ReactNode {
+  const losa = (o: { ox: number; oy: number }, dy: number, fill: string): ReactNode => {
+    const c = new Capa(o);
+    const e = 10; // cuánto sobresale la losa del piso
+    c.poli(fill, [
+      proy(o, -e / 8, -e / 8, -dy),
+      proy(o, 8 + e / 8, -e / 8, -dy),
+      proy(o, 8 + e / 8, 8 + e / 8, -dy),
+      proy(o, -e / 8, 8 + e / 8, -dy),
+    ]);
+    return c.render();
+  };
+  return (
+    <g aria-hidden="true">
+      {[ORIGEN_AFUERA, ORIGEN_TIENDA].map((o, i) => (
+        <g key={i}>
+          <g opacity={0.16}>{losa(o, 11, "#5d18d1")}</g>
+          <g opacity={0.5}>{losa(o, 7, "#d9ccf6")}</g>
+          <g opacity={0.9}>{losa(o, 4, "#ede7fb")}</g>
+        </g>
+      ))}
     </g>
   );
 }
@@ -61,7 +120,22 @@ function monedaPixeles(): Pix[] {
 
 function LlaveViajera(): ReactNode {
   return (
+    <g className={styles.viaje}>
     <g id="llave-viajera" transform={`translate(${MONEDA.x} ${MONEDA.y})`}>
+      <g className={styles.brillo}>
+        <Pixeles
+          r={[
+            // halo de luz y estela que acompañan a la llave mientras viaja (ocultos en el cuadro final)
+            ["#ffe9a8", 4, -3, 4, 18],
+            ["#ffe9a8", -3, 4, 18, 4],
+            ["#fff7d6", 5, -2, 2, 16],
+            ["#fff7d6", -2, 5, 16, 2],
+            ["#ffffff", -7, 5, 4, 2],
+            ["#ffffff", -12, 6, 3, 2],
+            ["#ffffff", -16, 5, 2, 2],
+          ]}
+        />
+      </g>
       <Pixeles r={monedaPixeles()} />
       <g id="llave">
         <Pixeles
@@ -75,6 +149,7 @@ function LlaveViajera(): ReactNode {
           ]}
         />
       </g>
+    </g>
     </g>
   );
 }
@@ -93,7 +168,7 @@ function VistoBueno(): ReactNode {
   return (
     <g id="visto-bueno">
       {/* pantalla del celular de la señora: el visto bueno en menta */}
-      <g transform={`translate(${PIES_SENORA[0]} ${PIES_SENORA[1]})`}>
+      <g className={styles.pantallaMenta} transform={`translate(${PIES_SENORA[0]} ${PIES_SENORA[1]})`}>
         <Pixeles
           r={[
             [MARCA.menta, -9, -30, 5, 8],
@@ -104,8 +179,10 @@ function VistoBueno(): ReactNode {
         />
       </g>
       {/* burbuja con el visto bueno sobre la cabeza de la señora */}
-      <g transform={`translate(${PIES_SENORA[0] - 7} ${PIES_SENORA[1] - 60})`}>
-        <Pixeles r={r} />
+      <g className={styles.burbuja}>
+        <g transform={`translate(${PIES_SENORA[0] - 7} ${PIES_SENORA[1] - 60})`}>
+          <Pixeles r={r} />
+        </g>
       </g>
     </g>
   );
@@ -121,6 +198,7 @@ export function EscenaIsometrica({ className }: { className?: string }): ReactNo
       className={className}
       style={{ display: "block", width: "100%", height: "100%" }}
     >
+      <Base />
       <CuartoAfuera />
       <CuartoTienda />
       <LineaPlata />

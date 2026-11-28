@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Capa, proy, type Origen } from "./iso";
 import { FRIO, MARCA, tono } from "./paleta";
 import { PersonaAfuera, SillaAfuera } from "./personajes";
+import { estilos as styles } from "./estilos";
 
 /** Cuarto A, "Desde otro país": de noche, frío, con la ciudad en la ventana. */
 export const ORIGEN_AFUERA: Origen = { ox: 76, oy: 97 };
@@ -52,13 +53,19 @@ function Ventana(): ReactNode {
   for (const [a, b, alto, color] of edificios) c.planoX(color, 0, a, b, z0, alto);
   // ventanitas encendidas
   const luces: [number, number][] = [
-    [1.55, 36], [1.55, 29], [1.9, 33], [2.5, 45], [2.5, 38], [2.9, 41], [2.7, 31],
-    [3.5, 31], [3.8, 26], [4.7, 40], [4.7, 33], [5.0, 36], [5.6, 34], [5.9, 28], [5.6, 24],
+    [1.55, 36], [1.9, 33], [2.5, 45], [2.5, 38], [2.9, 41], [2.7, 31],
+    [3.5, 31], [3.8, 26], [4.7, 40], [5.0, 36], [5.6, 34], [5.9, 28],
   ];
   for (const [y, z] of luces) {
     const [px, py] = proy(o, 0, y, z);
     c.rect(FRIO.ventana, px, py, 2, 2);
   }
+  // tres ventanitas aparte, para que titilen en la animación (no tocan nada que se pinte encima)
+  const titilan = (y: number, z: number, clase: string | undefined): ReactNode => {
+    const t = new Capa(o);
+    const [px, py] = proy(o, 0, y, z);
+    return <g className={clase}>{t.rect(FRIO.ventana, px, py, 2, 2).render()}</g>;
+  };
   // luna y estrellas
   const [lx, ly] = proy(o, 0, 5.6, 52);
   c.rect(FRIO.luna, lx, ly, 4, 4).rect(FRIO.cielo, lx + 2, ly, 2, 2);
@@ -69,7 +76,14 @@ function Ventana(): ReactNode {
   // travesaño, repisa y reflejo de luz en el piso
   c.planoX(FRIO.claro, 0, y0 - 0.2, y1 + 0.2, 36.5, 38.5).planoX(FRIO.claro, 0, 3.6, 3.9, z0, z1);
   c.caja(0, y0 - 0.4, z0 - 5, 0.6, y1 - y0 + 0.8, 2, FRIO.borde);
-  return c.render();
+  return (
+    <>
+      {c.render()}
+      {titilan(1.55, 29, styles.titilaA)}
+      {titilan(4.7, 33, styles.titilaB)}
+      {titilan(5.6, 24, styles.titilaC)}
+    </>
+  );
 }
 
 function Cama(): ReactNode {
