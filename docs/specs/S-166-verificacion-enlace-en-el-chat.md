@@ -147,4 +147,4 @@ Las recoge el orquestador cuando el interruptor esté encendido en producción. 
 
 ## Historial
 
-—
+- 28-nov (pulido tras la prueba real en Telegram, solo con el interruptor encendido): al emitir, la propuesta pierde su teclado (`editMessageReplyMarkup`, tolerante) y el mensaje del enlace lleva "Confirmar que soy yo" + Cancelar (`cancelar:<id>`); dos toques a Pagar en menos de 5 s emiten un solo enlace (no cuenta el enlace cuyo mensaje se tocó, para la recotización); Cancelar cierra los enlaces vigentes (`cancelado`, salvo los en canje) y les quita el botón (`src/verificacion/cerrar.ts`); el recordatorio de las esperas dice "toca Confirmar que soy yo" si hay enlace vigente (`src/esperas/barrido.ts`). Supersede "el mensaje original queda igual" del paso 5. Pendiente fuera de este cambio: la página "vencido" dice "toca Pagar otra vez" (ya no existe ese botón; salida real: mandar otra vez el QR). Un test existente de `emitir.test.ts` ("dos emisiones") pasó a emitir la segunda 6 s después.

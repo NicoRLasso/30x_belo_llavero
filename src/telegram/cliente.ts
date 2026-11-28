@@ -154,6 +154,15 @@ export async function editarMensaje(
   });
 }
 
+/**
+ * Cambia solo el teclado de un mensaje (`editMessageReplyMarkup`); sin botones,
+ * lo deja vacío. El texto no se toca (S-166).
+ */
+export async function editarTeclado(chatId: number, messageId: number, botones?: Boton[][]): Promise<void> {
+  const reply_markup = teclado(botones) ?? { inline_keyboard: [] };
+  await llamar('editMessageReplyMarkup', { chat_id: chatId, message_id: messageId, reply_markup });
+}
+
 export async function responderCallback(callbackId: string, texto?: string): Promise<void> {
   await llamar('answerCallbackQuery', { callback_query_id: callbackId, ...(texto !== undefined ? { text: texto } : {}) });
 }

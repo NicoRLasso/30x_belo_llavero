@@ -4,9 +4,12 @@
  * (un fallo no corta el flujo) y delega en `src/pagos/confirmar.ts`.
  *
  * S-166: con `VERIFICACION_SIMULADA=1`, Pagar no paga: emite un enlace de un
- * solo uso (`src/verificacion/emitir.ts`). Apagado, todo sigue igual.
+ * solo uso (`src/verificacion/emitir.ts`), y Cancelar, después de cancelar,
+ * cierra los enlaces vigentes del intento (`src/verificacion/cerrar.ts`).
+ * Apagado, todo sigue igual.
  */
 import { cancelarIntento, confirmarPago } from '@/pagos/confirmar';
+import { cerrarEnlacesDeCancelado } from '@/verificacion/cerrar';
 import { emitirEnlace } from '@/verificacion/emitir';
 import { verificacionActiva } from '@/verificacion/interruptor';
 import { PREFIJOS_CALLBACK, type ContextoBot, type DepsBot } from '../contexto';
@@ -22,6 +25,8 @@ export async function manejarCallbackPago(ctx: ContextoBot, deps: DepsBot): Prom
   }
   if (datos.startsWith(PREFIJOS_CALLBACK.cancelar)) {
     await cancelarIntento(ctx, id, deps);
+    // S-166: con el interruptor encendido, el enlace vigente queda cancelado y su mensaje sin botón.
+    if (verificacionActiva()) await cerrarEnlacesDeCancelado(ctx, id, deps);
   } else if (datos.startsWith(PREFIJOS_CALLBACK.pagar)) {
     // `pagar:<intentoId>` o `pagar:<intentoId>:<8 hex>` (la cotización que mostraba el mensaje).
     const partes = id.split(':');

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   descargarArchivo,
   editarMensaje,
+  editarTeclado,
   enviarMensaje,
   ErrorTelegram,
   infoWebhook,
@@ -338,5 +339,22 @@ describe('botones con URL (S-166)', () => {
     await editarMensaje(9, 3, 'nuevo', [[{ texto: 'a', url: URL_ENLACE }]]);
     const body = JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string) as { reply_markup: unknown };
     expect(body.reply_markup).toEqual({ inline_keyboard: [[{ text: 'a', url: URL_ENLACE }]] });
+  });
+});
+
+describe('S-166 fix: editarTeclado (editMessageReplyMarkup)', () => {
+  it('sin botones manda un teclado vacío y no toca el texto', async () => {
+    fetchMock.mockResolvedValueOnce(ok(true));
+    await editarTeclado(9, 3);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`https://api.telegram.org/bot${TOKEN}/editMessageReplyMarkup`);
+    expect(JSON.parse(init.body as string)).toEqual({ chat_id: 9, message_id: 3, reply_markup: { inline_keyboard: [] } });
+  });
+
+  it('un error de Telegram lanza ErrorTelegram sin el token', async () => {
+    fetchMock.mockResolvedValueOnce(fallo(400, `Bad Request: message is not modified bot${TOKEN}`));
+    const e: unknown = await editarTeclado(9, 3).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ErrorTelegram);
+    expect(e instanceof Error ? e.message : '').not.toContain(TOKEN);
   });
 });

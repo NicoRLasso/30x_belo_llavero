@@ -13,3 +13,20 @@ export function mensajeVerificacion(montoCop: number, comercio: string): string 
     'Toca el botón: se abre una página y vuelves aquí. El enlace sirve 10 minutos y una sola vez.'
   );
 }
+
+/** Botón Cancelar del mensaje del enlace (mismo callback `cancelar:<intentoId>` de la propuesta). */
+export const TEXTO_BOTON_CANCELAR_ENLACE = 'Cancelar';
+
+/**
+ * Recordatorio de las esperas cuando el intento tiene un enlace vigente: la
+ * propuesta ya no tiene Pagar; el mensaje del enlace tiene "Confirmar que soy
+ * yo" y Cancelar.
+ */
+export function recordatorioPropuestaConEnlace(p: { montoCop: number; comercio: string; montoEscrito: boolean }): string {
+  const valor = p.montoEscrito ? `${formatoCop(p.montoCop)} (VALOR QUE ESCRIBISTE)` : formatoCop(p.montoCop);
+  return `Sigo aquí. Si quieres pagar ${valor} en ${nombreComercioVisible(p.comercio)}, toca ${TEXTO_BOTON_VERIFICAR}. Si no, toca Cancelar.`;
+}
+
+export function recordatorioAprobadoConEnlace(p: { dueno: string; montoCop: number; comercio: string }): string {
+  return `Sigo aquí. ${p.dueno} ya aprobó tu pago de ${formatoCop(p.montoCop)} en ${nombreComercioVisible(p.comercio)}. Toca ${TEXTO_BOTON_VERIFICAR} cuando quieras.`;
+}

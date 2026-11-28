@@ -113,6 +113,96 @@ export async function crearEnlace(db: Db, datos: DatosEnlace): Promise<{ id: str
   return { id: fila.data.id, token };
 }
 
+/** Entero de la base (`bigint` puede llegar como texto). */
+const Entero = z
+  .union([z.number(), z.string().regex(/^-?\d+$/)])
+  .transform(Number)
+  .pipe(z.number().int().refine(Number.isSafeInteger));
+
+/** Ventana del doble toque: un enlace sin usar creado hace menos que esto no se vuelve a emitir. */
+export const VENTANA_DOBLE_TOQUE_S = 5;
+
+/**
+ * `true` si el intento ya tiene un enlace sin usar, sin reserva de canje y
+ * creado hace menos de `VENTANA_DOBLE_TOQUE_S` (dos toques a Pagar seguidos).
+ * La edad se deduce de `expira_en` (mismo reloj que lo escribió).
+ *
+ * No cuenta el enlace cuyo propio mensaje es el que se tocó: tras una
+ * recotización (S-167) ese mensaje pasa a tener Pagar, y tocarlo debe emitir.
+ */
+export async function hayEnlaceRecien(
+  db: Db,
+  intentoId: string,
+  ahora: Date,
+  mensajeTocado: number | null,
+): Promise<boolean> {
+  if (!z.uuid().safeParse(intentoId).success) return false;
+  const limite = new Date(ahora.getTime() + (VIGENCIA_ENLACE_S - VENTANA_DOBLE_TOQUE_S) * 1000).toISOString();
+  const { data, error } = await db
+    .from('verificaciones_pago')
+    .select('id, telegram_message_id')
+    .eq('intento_id', intentoId)
+    .is('usado_en', null)
+    .is('en_uso_hasta', null)
+    .gt('expira_en', limite);
+  if (error) falloBase('leer los enlaces recientes', error);
+  const FilaReciente = z.object({ telegram_message_id: Entero.nullable() });
+  return (data ?? []).some((f: unknown) => {
+    const r = FilaReciente.safeParse(f);
+    return !r.success || mensajeTocado === null || r.data.telegram_message_id !== mensajeTocado;
+  });
+}
+
+/** `true` si el intento tiene un enlace sin usar y sin vencer (S-166, recordatorio de las esperas). */
+export async function hayEnlaceVigente(db: Db, intentoId: string, ahora: Date): Promise<boolean> {
+  if (!z.uuid().safeParse(intentoId).success) return false;
+  const { data, error } = await db
+    .from('verificaciones_pago')
+    .select('id')
+    .eq('intento_id', intentoId)
+    .is('usado_en', null)
+    .gt('expira_en', ahora.toISOString());
+  if (error) falloBase('leer los enlaces vigentes', error);
+  return (data ?? []).length > 0;
+}
+
+const FilaCerrada = z.object({ id: z.uuid(), chat_id: Entero, telegram_message_id: Entero.nullable() });
+export type EnlaceCerrado = z.infer<typeof FilaCerrada>;
+
+/**
+ * Cancelación con enlaces vigentes (S-166): marca `usado_en = ahora,
+ * resultado = 'cancelado'` en los enlaces sin usar del intento, salvo los que
+ * están en canje (`en_uso_hasta > ahora`: el canje los cierra él). Devuelve los
+ * cerrados (id, chat y mensaje) para quitarles el botón.
+ */
+export async function cerrarEnlacesPorCancelacion(db: Db, intentoId: string, ahora: Date): Promise<EnlaceCerrado[]> {
+  if (!z.uuid().safeParse(intentoId).success) return [];
+  const ahoraIso = ahora.toISOString();
+  const cierre = { usado_en: ahoraIso, resultado: 'cancelado' };
+  const columnas = 'id, chat_id, telegram_message_id';
+  const sinReserva = await db
+    .from('verificaciones_pago')
+    .update(cierre)
+    .eq('intento_id', intentoId)
+    .is('usado_en', null)
+    .is('en_uso_hasta', null)
+    .select(columnas);
+  if (sinReserva.error) falloBase('cerrar los enlaces del intento cancelado', sinReserva.error);
+  const reservaVencida = await db
+    .from('verificaciones_pago')
+    .update(cierre)
+    .eq('intento_id', intentoId)
+    .is('usado_en', null)
+    .lte('en_uso_hasta', ahoraIso)
+    .select(columnas);
+  if (reservaVencida.error) falloBase('cerrar los enlaces del intento cancelado', reservaVencida.error);
+  const filas: unknown[] = [...(sinReserva.data ?? []), ...(reservaVencida.data ?? [])];
+  return filas.flatMap((f) => {
+    const r = FilaCerrada.safeParse(f);
+    return r.success ? [r.data] : [];
+  });
+}
+
 /** Guarda el mensaje del chat que lleva el enlace (S-167 lo edita con el comprobante). */
 export async function guardarMensajeDeEnlace(db: Db, id: string, messageId: number): Promise<void> {
   if (!z.uuid().safeParse(id).success || !Number.isSafeInteger(messageId)) return;

@@ -353,6 +353,17 @@ describe('S-166: la emisión del enlace de verificación no paga', () => {
     const codigo = sinComentarios(FUENTES.get(EMITIR) ?? '');
     expect(codigo).not.toMatch(/\bconfirmarPago\b|\bpagos\s*\.\s*ejecutar\b|\bobtenerBelo\b/);
   });
+
+  it('fix S-166: verificacion/cerrar.ts (Cancelar con enlace vigente) tampoco alcanza el pago ni el gateway', () => {
+    const CERRAR = 'verificacion/cerrar.ts';
+    expect(FUENTES.has(CERRAR)).toBe(true);
+    // Mismo criterio que emitir.ts: los tipos de `belo/gateway.ts` (vía las plantillas) no son el gateway del servidor.
+    const prohibidos = [PAGO, CANJEAR, 'belo/index.ts', 'belo/supabase.ts'];
+    expect(violaciones(GRAFO, [CERRAR], (a) => prohibidos.includes(a))).toEqual([]);
+    const directas = [...(GRAFO.locales.get(CERRAR) ?? [])].filter((d) => d === PAGO || d.startsWith('belo/'));
+    expect(directas).toEqual([]);
+    expect(sinComentarios(FUENTES.get(CERRAR) ?? '')).not.toMatch(/\bconfirmarPago\b|\bpagos\s*\.\s*ejecutar\b|\bobtenerBelo\b/);
+  });
 });
 
 describe('el modelo de IA no tiene herramientas ni números', () => {
