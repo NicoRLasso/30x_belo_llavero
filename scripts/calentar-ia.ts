@@ -4,13 +4,24 @@
  * imprime la latencia de cada uno. Con `--casos` comprueba además tres mensajes
  * de referencia. Usa el modelo real: necesita ANTHROPIC_API_KEY y
  * ANTHROPIC_MODELO_RAPIDO; sin ellos sale con código 1.
- * (El esquema de la solicitud de excepción, S-125, se añadirá cuando exista.)
+ * Con `--borrador` redacta el borrador de la solicitud de excepción del paso 4
+ * (S-125) con ANTHROPIC_MODELO_REDACCION, lo pasa por la guardia e imprime el
+ * origen que tendría (`ia` o `plantilla`) y el texto.
  */
+import { redactarBorrador } from '../src/ia/borrador';
+import { validarBorrador } from '../src/ia/guardia';
 import { compararConQr, interpretar } from '../src/ia/index';
+import type { ContextoSolicitud } from '../src/excepciones/borrador-plantilla';
 
-if (!process.env.ANTHROPIC_API_KEY || !process.env.ANTHROPIC_MODELO_RAPIDO) {
+const conBorrador = process.argv.includes('--borrador');
+
+if (
+  !process.env.ANTHROPIC_API_KEY ||
+  !process.env.ANTHROPIC_MODELO_RAPIDO ||
+  (conBorrador && !process.env.ANTHROPIC_MODELO_REDACCION)
+) {
   console.error(
-    'Falta ANTHROPIC_API_KEY o ANTHROPIC_MODELO_RAPIDO. Defínelas en .env.local (ver .env.example) y vuelve a correr pnpm ia:calentar.',
+    'Falta ANTHROPIC_API_KEY, ANTHROPIC_MODELO_RAPIDO o (con --borrador) ANTHROPIC_MODELO_REDACCION. Defínelas en .env.local (ver .env.example) y vuelve a correr pnpm ia:calentar.',
   );
   process.exit(1);
 }
@@ -50,6 +61,35 @@ async function main(): Promise<void> {
     if (d?.coincide !== 'no' || d.categoriaMencionada !== 'mercado') {
       console.log("  FALLA: se esperaba coincide 'no' y categoriaMencionada 'mercado'");
       fallos++;
+    }
+  }
+
+  if (conBorrador) {
+    console.log('\nBorrador de la solicitud (paso 4):');
+    const ctx: ContextoSolicitud = {
+      nombrePersona: 'Marta',
+      nombreDueno: 'Camilo',
+      comercio: 'Droguería La 30',
+      ciudad: 'Medellín',
+      categoria: 'salud',
+      montoCop: 186000,
+      motivos: ['supera_tope'],
+      gastadoPeriodoCop: 120000,
+      cupoCop: 400000,
+      topePagoCop: 150000,
+      periodo: 'semanal',
+      comercioNuevo: false,
+      motivoPersona: 'Es la medicina de mi tensión',
+      excesoCop: 36000,
+    };
+    const b = await medir('borrador', () => redactarBorrador(ctx));
+    if (b === null) {
+      console.log("  origen: 'plantilla' (la IA no respondió bien)");
+      fallos++;
+    } else {
+      const v = validarBorrador(b, ctx);
+      console.log(v.ok ? "  origen: 'ia'" : `  origen: 'plantilla' (la guardia lo rechazó: ${v.motivo})`);
+      if (!v.ok) fallos++;
     }
   }
 

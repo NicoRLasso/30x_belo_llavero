@@ -38,3 +38,16 @@ export const esquemaComparacion = z.strictObject({
   coincide: z.enum(['si', 'no', 'no_se_sabe']),
   categoria_mencionada: z.enum(CATEGORIAS).nullable(),
 });
+
+/**
+ * Borrador de la solicitud de excepción (S-125): solo texto para el resumen que
+ * lee el dueño. Sin números ni enums de decisión; las opciones las pone el código.
+ */
+export const esquemaBorrador = z.strictObject({
+  resumen: z.string(),
+  opciones: z.strictObject({
+    una_vez: z.string(),
+    subir_limite: z.string().nullable(),
+    rechazar: z.string(),
+  }),
+});

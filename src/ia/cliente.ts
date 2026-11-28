@@ -47,9 +47,14 @@ export async function consultarModelo<S extends z.ZodType>(p: {
   esquema: S;
   sistema: string;
   usuario: string;
+  /** Qué variable de entorno da el modelo; por defecto el rápido. */
+  modelo?: 'rapido' | 'redaccion';
+  maxTokens?: number;
+  timeoutMs?: number;
 }): Promise<z.infer<S> | null> {
   const llave = process.env.ANTHROPIC_API_KEY;
-  const modelo = process.env.ANTHROPIC_MODELO_RAPIDO;
+  const modelo =
+    p.modelo === 'redaccion' ? process.env.ANTHROPIC_MODELO_REDACCION : process.env.ANTHROPIC_MODELO_RAPIDO;
   if (!llave || !modelo) {
     console.warn('[ia] sin configuración de Claude (llave o modelo); se usa el respaldo sin IA');
     return null;
@@ -58,13 +63,13 @@ export async function consultarModelo<S extends z.ZodType>(p: {
     const respuesta = await clienteDe(llave).messages.parse(
       {
         model: modelo,
-        max_tokens: MAX_TOKENS,
+        max_tokens: p.maxTokens ?? MAX_TOKENS,
         system: p.sistema,
         messages: [{ role: 'user', content: p.usuario }],
         output_config: { effort: 'low', format: zodOutputFormat(p.esquema) },
         thinking: { type: 'disabled' },
       },
-      { timeout: TIMEOUT_MS, maxRetries: 0 },
+      { timeout: p.timeoutMs ?? TIMEOUT_MS, maxRetries: 0 },
     );
     // Se vuelve a validar por nuestra cuenta: la salida del modelo es entrada externa.
     const validada = p.esquema.safeParse(respuesta.parsed_output);
