@@ -1,7 +1,7 @@
 ---
 id: S-166
 titulo: Verificación simulada (1 de 3) - Pagar manda un enlace de un solo uso en vez de pagar, con interruptor VERIFICACION_SIMULADA
-estado: aprobada
+estado: verificado-auto   # verificada y revisada (apta con condición C1, que va con S-167); falta la prueba de humo en celular
 agente: constructor-backend
 complejidad:
   alcance: 2          # migración nueva + tipo compartido `Boton` (cliente de Telegram) + manejador del botón + módulo nuevo src/verificacion
