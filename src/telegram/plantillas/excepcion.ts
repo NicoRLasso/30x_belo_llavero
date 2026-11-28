@@ -24,3 +24,26 @@ export function mensajePideMotivo(dueno: string): string {
 export function mensajeSolicitudEnviada(dueno: string): string {
   return `Le envié tu solicitud a ${dueno}. Te aviso cuando responda.`;
 }
+
+// --- Avisos de resolución del dueño (S-118) ---------------------------------
+
+/** Nombre del comercio entre comillas dobles; las comillas del nombre pasan a simples. */
+function comercioEntreComillas(nombre: string): string {
+  return `"${nombre.replaceAll('"', "'")}"`;
+}
+
+export function mensajeAprobadoUnaVez(dueno: string, monto: string, comercio: string): string {
+  return `${dueno} aprobó tu pago de ${monto} en ${comercioEntreComillas(comercio)}.`;
+}
+
+export function mensajeLimiteSubido(dueno: string, monto: string, comercio: string): string {
+  return `${dueno} subió tu límite. Ya puedes pagar ${monto} en ${comercioEntreComillas(comercio)}.`;
+}
+
+export function mensajeLimiteSubidoNoCabe(dueno: string): string {
+  return `${dueno} subió tu límite, pero este pago todavía no cabe.`;
+}
+
+export function mensajeRechazado(dueno: string, monto: string, comercio: string): string {
+  return `${dueno} no aprobó el pago de ${monto} en ${comercioEntreComillas(comercio)}.`;
+}

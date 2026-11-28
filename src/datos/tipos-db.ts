@@ -270,6 +270,20 @@ export type BaseDatos = {
         Args: { p_dueno: string; p_ahora: string };
         Returns: boolean;
       };
+      /** S-118 (`20261128000520_resolver_excepcion.sql`). Solo service_role. */
+      belo_resolver_excepcion: {
+        Args: {
+          p_dueno: string;
+          p_solicitud: string;
+          p_accion: string;
+          p_tope_visto?: number | null;
+          p_cupo_visto?: number | null;
+          p_tope_nuevo?: number | null;
+          p_cupo_nuevo?: number | null;
+          p_intento_final?: string | null;
+        };
+        Returns: Json;
+      };
       /** S-107. Devuelve si conservó el vínculo de Gloria. */
       reiniciar_espacio: {
         Args: { p_dueno: string; p_mantener_vinculo?: boolean };
