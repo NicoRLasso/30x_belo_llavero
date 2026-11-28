@@ -52,12 +52,12 @@ function Aviso({ children }: { children: ReactNode }) {
 
 function Paso({ n, icono, children }: { n: number; icono: ReactNode; children: ReactNode }) {
   return (
-    <li className="flex flex-col gap-5 rounded-[1.5rem] border border-white/10 bg-carbon p-6 sm:p-8">
+    <li className={`flex flex-col gap-5 ${TARJETA_CLARA}`}>
       <div className="flex items-center justify-between">
-        <span aria-hidden="true" className="text-5xl font-bold leading-none tracking-tight text-menta">
+        <span aria-hidden="true" className="text-5xl font-bold leading-none tracking-tight text-marca-600">
           {n}
         </span>
-        <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-2xl bg-violeta text-white">
+        <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-2xl bg-marca-100 text-marca-800">
           {icono}
         </span>
       </div>
@@ -102,7 +102,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
                   <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-start sm:gap-5">
                     {botonProbar}
                     <a
-                      href="#pruebalo"
+                      href="#como-funciona"
                       className={`inline-flex min-h-12 w-fit items-center justify-center gap-2 self-center rounded-full px-4 text-base font-semibold text-noche hover:bg-white/70 sm:self-auto ${FOCO_CLARO}`}
                     >
                       {TEXTOS.enlaceComoFunciona}
@@ -128,23 +128,28 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
           </div>
         </header>
 
-        <section aria-labelledby="titulo-llave" className="px-4 py-16 sm:px-6 sm:py-24">
+        <section
+          id="como-funciona"
+          aria-labelledby="titulo-llave"
+          className="mt-4 scroll-mt-6 rounded-t-[2.5rem] bg-noche px-4 py-16 text-texto sm:mt-6 sm:rounded-t-[4rem] sm:px-6 sm:py-24"
+        >
           <div className="mx-auto flex max-w-6xl flex-col gap-10">
             <div className="flex flex-col gap-3">
-              <h2 id="titulo-llave" className="text-3xl font-bold tracking-tight text-noche sm:text-4xl">
+              <span aria-hidden="true" className="h-1 w-12 rounded-full bg-menta" />
+              <h2 id="titulo-llave" className="text-3xl font-bold tracking-tight text-titular sm:text-4xl">
                 {TEXTOS.llaveTitulo}
               </h2>
-              <p className="max-w-prose text-balance text-lg text-tinta-suave">{TEXTOS.llaveIntro}</p>
+              <p className="max-w-prose text-balance text-lg text-texto">{TEXTOS.llaveIntro}</p>
             </div>
             <ul className="grid gap-5 sm:grid-cols-2 lg:gap-8">
               {TEXTOS.llaveIdeas.map((idea, i) => (
-                <li key={idea.titulo} className={`flex gap-5 ${TARJETA_CLARA}`}>
-                  <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-marca-100 text-marca-800">
+                <li key={idea.titulo} className="flex gap-5 rounded-[1.5rem] border border-white/10 bg-carbon p-6 sm:p-8">
+                  <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-violeta text-white">
                     <Icono>{ICONOS_IDEAS[i]}</Icono>
                   </span>
                   <div>
-                    <h3 className="text-lg font-semibold leading-snug">{idea.titulo}</h3>
-                    <p className="mt-2 text-base leading-6 text-tinta-suave">{idea.texto}</p>
+                    <h3 className="text-lg font-semibold leading-snug text-titular">{idea.titulo}</h3>
+                    <p className="mt-2 text-base leading-6 text-texto-suave">{idea.texto}</p>
                   </div>
                 </li>
               ))}
@@ -153,13 +158,13 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
         </section>
 
         {lleno ? null : (
-          <section id="pruebalo" aria-labelledby="titulo-pruebalo" className="scroll-mt-6 bg-noche px-4 py-16 text-texto sm:px-6 sm:py-24">
+          <section id="pruebalo" aria-labelledby="titulo-pruebalo" className="scroll-mt-6 bg-white px-4 py-16 text-noche sm:px-6 sm:py-24">
             <div className="mx-auto flex max-w-6xl flex-col gap-10">
               <div className="flex flex-col gap-3">
-                <h2 id="titulo-pruebalo" className="text-3xl font-bold tracking-tight text-titular sm:text-4xl">
+                <h2 id="titulo-pruebalo" className="text-3xl font-bold tracking-tight text-noche sm:text-4xl">
                   {TEXTOS.pruebaloTitulo}
                 </h2>
-                <p className="max-w-prose text-balance text-lg text-texto">{TEXTOS.pruebaloIntro}</p>
+                <p className="max-w-prose text-balance text-lg text-tinta-suave">{TEXTOS.pruebaloIntro}</p>
               </div>
               <ol className="grid gap-5 lg:grid-cols-3 lg:gap-8">
                 <Paso
@@ -172,8 +177,8 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
                   }
                 >
                   <div>
-                    <p className="text-lg font-semibold text-titular">{TEXTOS.paso1}</p>
-                    <p className="mt-2 text-base text-texto-suave">{TEXTOS.paso1Detalle}</p>
+                    <p className="text-lg font-semibold text-noche">{TEXTOS.paso1}</p>
+                    <p className="mt-2 text-base text-tinta-suave">{TEXTOS.paso1Detalle}</p>
                   </div>
                 </Paso>
                 <Paso
@@ -185,8 +190,8 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
                   }
                 >
                   <div>
-                    <p className="text-lg font-semibold text-titular">{TEXTOS.paso2}</p>
-                    <p className="mt-2 text-base text-texto-suave">{TEXTOS.paso2Detalle}</p>
+                    <p className="text-lg font-semibold text-noche">{TEXTOS.paso2}</p>
+                    <p className="mt-2 text-base text-tinta-suave">{TEXTOS.paso2Detalle}</p>
                   </div>
                 </Paso>
                 <Paso
@@ -198,13 +203,13 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
                   }
                 >
                   <div>
-                    <p className="text-lg font-semibold text-titular">{TEXTOS.paso3}</p>
-                    <p className="mt-2 text-base text-texto-suave">{TEXTOS.paso3Detalle}</p>
+                    <p className="text-lg font-semibold text-noche">{TEXTOS.paso3}</p>
+                    <p className="mt-2 text-base text-tinta-suave">{TEXTOS.paso3Detalle}</p>
                   </div>
                   <Link
                     href="/demo/qr"
                     prefetch={false}
-                    className={`inline-flex min-h-12 w-fit items-center rounded-full border border-white/70 px-6 text-base font-semibold text-titular hover:bg-white/10 ${FOCO_NEGRO}`}
+                    className={`inline-flex min-h-12 w-fit items-center rounded-full border border-noche px-6 text-base font-semibold text-noche hover:bg-marca-50 ${FOCO_CLARO}`}
                   >
                     {TEXTOS.enlaceQr}
                   </Link>

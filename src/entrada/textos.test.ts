@@ -127,10 +127,15 @@ describe('página de entrada nueva (S-150)', () => {
       expect(h).toContain(TEXTOS.escenaAfuera);
       expect(h).toContain('sobre la cuenta del dueño');
     }
-    expect(html('normal')).toContain('href="#pruebalo"');
+    expect(html('normal')).toContain('href="#como-funciona"');
     expect(html('normal')).toContain('href="/demo/qr"');
     expect(html('lleno')).not.toContain('href="#');
     expect(html('lleno')).not.toContain('href="/demo/qr"');
+  });
+
+  it.each(VARIANTES)('la variante %s no repite ids (las anclas apuntan a un solo elemento)', (v) => {
+    const ids = [...html(v).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('la escena es un figure con el texto alternativo', () => {

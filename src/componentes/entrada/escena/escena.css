@@ -19,13 +19,13 @@
 
 /* Globos-celular: alto reservado (en em) para que nada salte de sitio. */
 .esc-globos {
-  --atenuado: 0.5;
+  --atenuado: 0.72;
   --der5: 1;
   position: relative;
   z-index: 2;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  height: 18.2em;
+  height: 21.4em;
   font-size: clamp(12px, 2.35cqw, 13.5px);
   pointer-events: none;
 }
@@ -59,13 +59,6 @@
   .esc-etiqueta {
     display: none;
   }
-  /* celular más alto para que el botón Pagar y la confirmación queden enteros */
-  .esc-globos {
-    height: 21.4em;
-  }
-  .esc-globos .esc-celular {
-    height: 20em;
-  }
   /* cuadro fijo (sin movimiento): se ve el chat de quien recibe */
   .esc-izq {
     opacity: 0;
@@ -77,7 +70,7 @@
 .esc-celular {
   position: relative;
   width: 15em;
-  height: 17em;
+  height: 20em;
   padding: 0.3em;
   border-radius: 1.25em;
   background: #1a1a1a;
@@ -87,13 +80,13 @@
   /* colita hacia el personaje */
   content: "";
   position: absolute;
-  bottom: -0.5em;
+  bottom: -2.3em;
   left: calc(50% + var(--cola));
-  width: 1.1em;
-  height: 1.1em;
+  width: 1.7em;
+  height: 2.4em;
   background: #1a1a1a;
-  transform: translateX(-50%) rotate(45deg);
-  border-radius: 0.15em;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 .esc-pantalla {
   position: relative;
@@ -285,7 +278,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.5em;
-  transform: translateY(-6.2em);
+  transform: translateY(-7em);
 }
 .esc-msg {
   max-width: 92%;
@@ -692,17 +685,15 @@
 }
 @keyframes esc-m4Anim {
   0% { opacity: 0; transform: translateY(0.6em); animation-timing-function: step-end; }
-  75% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
-  76.5% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
+  72.5% { opacity: 0; transform: translateY(0.6em); animation-timing-function: ease-out; }
+  74% { opacity: 1; transform: translateY(0); animation-timing-function: linear; }
   100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes esc-columnaAnim {
   0% { transform: translateY(0); animation-timing-function: step-end; }
   64.5% { transform: translateY(0); animation-timing-function: ease-out; }
-  66.5% { transform: translateY(-3.4em); animation-timing-function: linear; }
-  75% { transform: translateY(-3.4em); animation-timing-function: ease-out; }
-  77.25% { transform: translateY(-6.2em); animation-timing-function: linear; }
-  100% { transform: translateY(-6.2em); }
+  66.5% { transform: translateY(-7em); animation-timing-function: linear; }
+  100% { transform: translateY(-7em); }
 }
 @keyframes esc-pensamientoAnim {
   0% { opacity: 0; transform: translateY(0.5em); animation-timing-function: step-end; }
@@ -713,13 +704,13 @@
   100% { opacity: 0; transform: translateY(-0.3em); }
 }
 @keyframes esc-izqAnim {
-  0% { opacity: 0; animation-timing-function: step-end; }
-  14.5% { opacity: 0; animation-timing-function: ease-out; }
-  16.5% { opacity: 1; animation-timing-function: linear; }
-  37.5% { opacity: 1; animation-timing-function: ease-out; }
-  39.5% { opacity: var(--atenuado); animation-timing-function: linear; }
-  76.5% { opacity: var(--atenuado); animation-timing-function: ease-out; }
-  78.5% { opacity: 1; animation-timing-function: linear; }
+  0% { opacity: 0; transform: scale(1); animation-timing-function: step-end; }
+  14.5% { opacity: 0; transform: scale(1); animation-timing-function: ease-out; }
+  16.5% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
+  37.5% { opacity: 1; transform: scale(1); animation-timing-function: ease-out; }
+  39.5% { opacity: var(--atenuado); transform: scale(0.95); animation-timing-function: linear; }
+  76.5% { opacity: var(--atenuado); transform: scale(0.95); animation-timing-function: ease-out; }
+  78.5% { opacity: 1; transform: scale(1); animation-timing-function: linear; }
   97.5% { opacity: 1; animation-timing-function: ease-out; }
   100% { opacity: 0; }
 }
@@ -910,4 +901,31 @@
 
   /* Pausa: el botón añade esta clase a la raíz */
   .esc-pausada, .esc-pausada *, .esc-pausada *::before, .esc-pausada *::after { animation-play-state: paused; }
+}
+
+/* En el celular el chat se queda hasta que se alcanza a leer "Listo" y recién entonces entra la app (S-152). */
+@keyframes esc-izqMovilAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  14.5% { opacity: 0; animation-timing-function: ease-out; }
+  16.5% { opacity: 1; animation-timing-function: linear; }
+  37.5% { opacity: 1; animation-timing-function: ease-out; }
+  39.5% { opacity: 0; animation-timing-function: linear; }
+  82.5% { opacity: 0; animation-timing-function: ease-out; }
+  84.5% { opacity: 1; animation-timing-function: linear; }
+  97.5% { opacity: 1; animation-timing-function: ease-out; }
+  100% { opacity: 0; }
+}
+@keyframes esc-derMovilAnim {
+  0% { opacity: 0; animation-timing-function: step-end; }
+  37.5% { opacity: 0; animation-timing-function: ease-out; }
+  39.5% { opacity: 1; animation-timing-function: linear; }
+  81% { opacity: 1; animation-timing-function: ease-out; }
+  82.5% { opacity: 0; animation-timing-function: linear; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @container (max-width: 559px) {
+    .esc-izq { animation: esc-izqMovilAnim 20s linear infinite; }
+    .esc-der { animation: esc-derMovilAnim 20s linear infinite; }
+  }
 }
