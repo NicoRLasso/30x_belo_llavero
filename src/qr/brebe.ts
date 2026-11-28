@@ -149,8 +149,11 @@ function codificarPlantilla(tag: string, subcampos: ReadonlyArray<readonly [stri
 
 const PATRON_QR = /^000201[\s\S]*6304[0-9A-Fa-f]{4}$/;
 const PATRON_MONTO = /^(\d{1,10})\.(\d{2})$/;
-// Caracteres de control C0, DEL y C1.
-const CONTROL = /[\u0000-\u001F\u007F-\u009F]/g;
+// Se quitan de los tags 59 y 60: controles C0, DEL y C1; anchura cero y marcas
+// de dirección (U+200B-U+200F); separadores de línea y párrafo (U+2028, U+2029);
+// incrustaciones y anulaciones bidi (U+202A-U+202E); unión de palabras e
+// aislamientos bidi (U+2060-U+2069); y BOM (U+FEFF).
+const CONTROL = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2069\uFEFF]/g;
 
 /** Indica si un texto tiene forma de cadena EMVCo (sin verificarla). */
 export function pareceCodigoQr(texto: string): boolean {

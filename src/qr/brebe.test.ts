@@ -134,6 +134,35 @@ describe('textos del comercio son datos', () => {
     const r = leerQrBreB(conCrc(cuerpo));
     expect(r.ok && r.qr.nombreComercio).toBe('LICORERALA 30');
   });
+
+  const INVISIBLES = /[\u2028\u2029\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/;
+  const casos: ReadonlyArray<readonly [string, string, string]> = [
+    ['U+2028', 'LICORERA\u2028LA 30', 'LICORERALA 30'],
+    ['U+2029', 'LICORERA LA 30\u2029', 'LICORERA LA 30'],
+    ['U+202E delante', '\u202ELICORERA LA 30', 'LICORERA LA 30'],
+    ['U+200B en medio', 'LICORERA\u200B LA 30', 'LICORERA LA 30'],
+    ['U+FEFF', '\uFEFFLICORERA LA 30', 'LICORERA LA 30'],
+  ];
+  for (const [nombre, sucio, limpio] of casos) {
+    it(`quita ${nombre} del nombre sin cambiar otros campos`, () => {
+      const original = muestra('licorera').campos;
+      const r = leerQrBreB(construirQrBreB({ ...original, nombreComercio: sucio }));
+      expect(r).toEqual({ ok: true, qr: { ...esperado(original), nombreComercio: limpio } });
+      expect(r.ok && INVISIBLES.test(r.qr.nombreComercio)).toBe(false);
+    });
+  }
+
+  it('quita U+202E de la ciudad', () => {
+    const original = muestra('licorera').campos;
+    const r = leerQrBreB(construirQrBreB({ ...original, ciudad: '\u202EPEREIRA' }));
+    expect(r).toEqual({ ok: true, qr: esperado(original) });
+  });
+
+  it('nombre formado solo por esos caracteres → TLV_MAL_FORMADO', () => {
+    const original = muestra('licorera').campos;
+    const cadena = construirQrBreB({ ...original, nombreComercio: '\u2028\u2029\u202E\u200B\uFEFF' });
+    expect(leerQrBreB(cadena)).toMatchObject({ ok: false, error: 'TLV_MAL_FORMADO' });
+  });
 });
 
 describe('PNG de public/qr-demo', () => {
