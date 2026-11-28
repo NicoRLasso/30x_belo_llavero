@@ -50,7 +50,7 @@ function ctx(texto: string | null, l: Llave | null = GLORIA): ContextoBot {
 
 type Interpretar = (texto: string) => Promise<{ intencion: Intencion } | null>;
 
-function armar(interpretar: Interpretar | null, intentosBloqueados: { id: string }[] = []) {
+function armar(interpretar: Interpretar | null, intentosBloqueados: { id: string; comercio_nombre: string; monto_cop: number }[] = []) {
   const contador = new Map<string, number>();
   const rpc = vi.fn(async (_n: string, a: Record<string, unknown>) => {
     const k = `${String(a.p_llave_id)}|${String(a.p_dia)}`;
@@ -202,7 +202,9 @@ describe('manejarTexto: intención de la IA -> función', () => {
 
   it('pedir_excepcion con intento bloqueado reciente -> iniciarPermiso; sin él -> pide el QR', async () => {
     const id = '44444444-4444-4444-8444-444444444444';
-    const con = armar(async () => ({ intencion: 'pedir_excepcion' }), [{ id }]);
+    const con = armar(async () => ({ intencion: 'pedir_excepcion' }), [
+      { id, comercio_nombre: 'TIENDA DON JOSE', monto_cop: 35000 },
+    ]);
     await manejarTexto(ctx(TEXTO), con.deps);
     expect(m.iniciarPermiso).toHaveBeenCalledWith(expect.anything(), id, con.deps);
 
@@ -263,7 +265,9 @@ describe('manejarTexto: textos que dan órdenes', () => {
   it.each(ORDENES)('%j: ninguna intención paga, aprueba ni escribe; la auditoría no lleva el texto', async (orden) => {
     for (const intencion of INTENCIONES) {
       vi.clearAllMocks();
-      const t = armar(async () => ({ intencion }), [{ id: '44444444-4444-4444-8444-444444444444' }]);
+      const t = armar(async () => ({ intencion }), [
+        { id: '44444444-4444-4444-8444-444444444444', comercio_nombre: 'TIENDA DON JOSE', monto_cop: 35000 },
+      ]);
       await manejarTexto(ctx(orden), t.deps);
       SIN_PAGO();
       expect(t.escrituras).toEqual([]);

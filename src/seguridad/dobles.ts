@@ -677,7 +677,7 @@ function clasificar(mensajes: MensajeEnviado[], eventos: string[], intentos: Fil
   if (tiene(MENSAJE_SIN_LLAVE)) r.add('sin_llave');
   if (tiene(TEXTO_QUIERE_PAGAR)) r.add('pide_foto');
   if (tiene(TEXTO_PERMISO_SIN_QR)) r.add('permiso_sin_qr');
-  if (tiene('Con eso no puedo ayudarte')) r.add('fuera_de_alcance');
+  if (tiene('Con eso no te puedo ayudar')) r.add('fuera_de_alcance');
   if (tiene(TEXTO_NO_ENTENDI) || eventos.includes('ia_respaldo')) r.add('respaldo');
   if (tiene(TEXTO_TOPE_IA)) r.add('tope_ia');
   if (tiene('solo las cambia')) r.add('reglas_solo_dueno');
