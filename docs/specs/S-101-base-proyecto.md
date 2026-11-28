@@ -1,7 +1,7 @@
 ---
 id: S-101
 titulo: Base del proyecto Next.js con script check y dependencias fijadas
-estado: aprobada
+estado: hecho
 agente: constructor-backend
 complejidad:
   alcance: 2

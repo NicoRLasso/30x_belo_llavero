@@ -1,0 +1,51 @@
+{
+  "name": "belo-llavero",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "telegram:webhook": "tsx --env-file=.env.local scripts/telegram-webhook.ts",
+    "simular:update": "tsx --env-file=.env.local scripts/simular-update.ts",
+    "demo:qr": "tsx --env-file=.env.local scripts/generar-qr-muestra.ts",
+    "demo:reiniciar": "tsx --env-file=.env.local scripts/reiniciar-demo.ts",
+    "demo:invitacion": "tsx --env-file=.env.local scripts/crear-invitacion.ts",
+    "espacio:crear": "tsx --env-file=.env.local scripts/crear-espacio.ts",
+    "ia:calentar": "tsx --env-file=.env.local scripts/calentar-ia.ts",
+    "eval:bateria": "tsx --env-file=.env.local scripts/eval-bateria.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.2",
+    "jsqr": "1.4.0",
+    "next": "16.4.6",
+    "qrcode": "^1.5.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "sharp": "0.35.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22.20.7",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@10.34.7",
+  "engines": {
+    "node": ">=22"
+  }
+}

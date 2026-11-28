@@ -32,3 +32,7 @@ supabase/.branches/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Next.js (S-101)
+.env*.local
+next-env.d.ts
