@@ -92,9 +92,11 @@ export async function exigirDueno(
 
   const { data: espacio, error: errorEspacio } = await cliente
     .from("espacios")
-    .select("dueno_id")
+    .select("dueno_id, expira_en")
     .eq("dueno_id", sub.data)
     .maybeSingle();
   if (errorEspacio || !espacio || espacio.dueno_id !== sub.data) throw new NoAutorizado();
+  // Un espacio vencido (S-110b) se trata como inexistente aunque la sesión siga en el navegador.
+  if (!(Date.parse(espacio.expira_en) > Date.now())) throw new NoAutorizado();
   return { duenoId: sub.data };
 }

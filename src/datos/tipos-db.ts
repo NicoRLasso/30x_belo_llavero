@@ -242,6 +242,19 @@ export type BaseDatos = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      /** S-110b (`20261128000400_limites_espacios.sql`). Solo service_role. */
+      espacios_crear_limitado: {
+        Args: {
+          p_dueno_id: string;
+          p_expira_en: string;
+          p_ip_hash: string | null;
+          p_limite_ip: number;
+          p_limite_dia: number;
+          p_desde_hora: string;
+          p_desde_dia: string;
+        };
+        Returns: string;
+      };
       /** S-106 (`20261128000200_belo_funciones.sql`). Solo service_role. */
       belo_ejecutar_pago: {
         Args: { p_intento: string; p_swap: string; p_clave: string };
