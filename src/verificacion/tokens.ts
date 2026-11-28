@@ -70,6 +70,8 @@ const Entero = z
   .transform(Number)
   .pipe(z.number().int().refine(Number.isSafeInteger));
 
+const Fecha = z.string().refine((s) => !Number.isNaN(Date.parse(s)));
+
 const FilaReemplazada = z.object({ chat_id: Entero, telegram_message_id: Entero.nullable() });
 
 export interface EnlaceCreado {
@@ -177,6 +179,59 @@ export async function hayEnlaceRecien(
     const m = r.data.telegram_message_id;
     return m !== null && m !== mensajeTocado;
   });
+}
+
+const FilaCompetidora = z.object({ id: z.uuid(), creado_en: Fecha, en_uso_hasta: Fecha.nullable() });
+
+/** Orden total determinista entre enlaces: `creado_en` y luego `id`. */
+function anterior(a: { id: string; creado_en: string }, b: { id: string; creado_en: string }): boolean {
+  const ta = Date.parse(a.creado_en);
+  const tb = Date.parse(b.creado_en);
+  return ta !== tb ? ta < tb : a.id < b.id;
+}
+
+/**
+ * Fix S-166 (doble toque en paralelo): `hayEnlaceRecien` no es atómica y dos
+ * callbacks simultáneos pueden crear un enlace cada uno. Justo después de
+ * `crearEnlace`, se vuelven a leer los enlaces sin usar del intento:
+ * - si el propio ya no está sin usar (otro toque lo reemplazó), cede;
+ * - si hay otro sin usar y fuera de canje "anterior" al propio (`creado_en`,
+ *   luego `id`), el propio se marca `reemplazado` y cede.
+ * `true` = no enviar mensaje (el otro toque gana). Con dos toques, el más
+ * antiguo de los vigentes nunca cede, así que siempre queda uno que envía.
+ * Ante un fallo al leer no cede (se envía como antes de este arreglo).
+ */
+export async function cedeAOtroEnlace(db: Db, id: string, intentoId: string, ahora: Date): Promise<boolean> {
+  if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(intentoId).success) return false;
+  const { data, error } = await db
+    .from('verificaciones_pago')
+    .select('id, creado_en, en_uso_hasta')
+    .eq('intento_id', intentoId)
+    .is('usado_en', null);
+  if (error) {
+    console.error(`[verificacion] no se pudieron releer los enlaces del intento: ${error.code ?? 'sin código'}`);
+    return false;
+  }
+  const filas = (data ?? []).flatMap((f: unknown) => {
+    const r = FilaCompetidora.safeParse(f);
+    return r.success ? [r.data] : [];
+  });
+  const propio = filas.find((f) => f.id === id);
+  if (!propio) return true;
+  const ahoraMs = ahora.getTime();
+  const gana = filas.some(
+    (f) =>
+      f.id !== id && (f.en_uso_hasta === null || Date.parse(f.en_uso_hasta) <= ahoraMs) && anterior(f, propio),
+  );
+  if (!gana) return false;
+  const { error: e2 } = await db
+    .from('verificaciones_pago')
+    .update({ usado_en: ahora.toISOString(), resultado: 'reemplazado' })
+    .eq('id', id)
+    .is('usado_en', null);
+  if (e2) console.error(`[verificacion] no se pudo retirar el enlace duplicado: ${e2.code ?? 'sin código'}`);
+  // Aunque no se pudiera marcar, no se envía: sin mensaje, ese token nunca llega a nadie.
+  return true;
 }
 
 /** `true` si el intento tiene un enlace sin usar y sin vencer (S-166, recordatorio de las esperas). */

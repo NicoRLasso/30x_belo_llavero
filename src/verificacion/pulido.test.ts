@@ -303,7 +303,7 @@ describe('D) "Pedir otro enlace" y envío fallido', () => {
     expect(a).toMatchObject({ resultado: 'reemplazado', telegram_message_id: ENLACE });
     expect(b).toMatchObject({ usado_en: null, telegram_message_id: ENLACE + 1 });
     expect(esc.telegram.quitarTeclado).toHaveBeenLastCalledWith(CHAT, ENLACE);
-    expect(esc.telegram.editar).not.toHaveBeenCalled();
+    expect(esc.telegram.editar.mock.calls).toEqual([[CHAT, ENLACE, 'Este enlace ya no sirve. Usa el mensaje más reciente.']]);
     expect(conBotonesVivos(esc)).toEqual([ENLACE + 1]);
     for (const secreto of [urlA, urlB, String(a?.token_hash), String(b?.token_hash)]) expect(registros()).not.toContain(secreto);
   });

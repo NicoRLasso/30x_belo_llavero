@@ -88,7 +88,13 @@ describe.skipIf(!activa)('S-167 contra la base real', () => {
     return { dueno, llave: g.data.id, chat };
   }
 
-  async function intento(dueno: string, llave: string, monto = 35_000, estado: EstadoIntento = 'propuesto') {
+  async function intento(
+    dueno: string,
+    llave: string,
+    monto = 35_000,
+    estado: EstadoIntento = 'propuesto',
+    decision: { tipo: string; motivos?: string[]; avisos: string[] } = { tipo: 'permitido', avisos: [] },
+  ) {
     const i = await db
       .from('intentos_pago')
       .insert({
@@ -101,7 +107,7 @@ describe.skipIf(!activa)('S-167 contra la base real', () => {
         mcc: '5411',
         categoria: monto > 150_000 ? 'salud' : 'mercado',
         monto_cop: monto,
-        decision: { tipo: 'permitido', avisos: [] },
+        decision,
         estado,
         telegram_message_id: 777,
       })
@@ -212,12 +218,44 @@ describe.skipIf(!activa)('S-167 contra la base real', () => {
 
       const { token } = await enlace(e, i.id);
       expect((await consultarEnlace(token, deps)).estado).toBe('listo');
-      expect((await confirmarEnlace(token, deps)).estado).toBe('recotizado');
+      // Fix S-167: sin cotización previa, el PRIMER Confirmar paga (reintento único dentro del canje).
       expect(await confirmarEnlace(token, deps)).toEqual({ estado: 'pagado', comercio: 'Tienda Don Jose', montoCop: 120_000 });
       expect(await confirmarEnlace(token, deps)).toEqual({ estado: 'ya_pagado' });
       const movs = await db.from('movimientos').select('id, excepcion_id').eq('intento_id', i.id);
       expect(movs.data).toHaveLength(1);
       expect(movs.data?.[0]?.excepcion_id).toBe(s.data.id);
+    } finally {
+      await limpiar(e.dueno);
+    }
+  });
+
+  it('fix S-167: excepción aprobada "esta vez" ($186.000 sobre un tope de $150.000) → el PRIMER Confirmar paga una vez y el chat no ve "Toca Pagar"', async () => {
+    const e = await espacio();
+    try {
+      const { telegram, llamadas } = telegramDoble();
+      const deps = { db, telegram, ahora: () => new Date() };
+      const tope = await db.from('llaves').update({ tope_pago_cop: 150_000 }).eq('id', e.llave);
+      if (tope.error) throw new Error('no se pudo fijar el tope');
+      // Lo que deja `proponer.ts` en un pago que requiere excepción: sin cotización.
+      const i = await intento(e.dueno, e.llave, 186_000, 'en_excepcion', { tipo: 'requiere_excepcion', motivos: ['supera_tope'], avisos: [] });
+      const s = await db
+        .from('solicitudes_excepcion')
+        .insert({ dueno_id: e.dueno, llave_id: e.llave, intento_id: i.id, motivos_bloqueo: ['supera_tope'], borrador: {}, borrador_origen: 'plantilla' })
+        .select('id')
+        .single();
+      if (s.error) throw new Error('no se pudo crear la solicitud');
+      const res = await resolverExcepcion({ duenoId: e.dueno, solicitudId: s.data.id, cuerpo: { accion: 'aprobar_una_vez' } }, { db, telegram, ahora: () => new Date() });
+      expect(res.tipo).toBe('ok');
+      llamadas.length = 0;
+
+      const { token } = await enlace(e, i.id);
+      expect(await confirmarEnlace(token, deps)).toEqual({ estado: 'pagado', comercio: 'Tienda Don Jose', montoCop: 186_000 });
+      expect(await contar('belo_pagos', i.id)).toBe(1);
+      expect(await contar('movimientos', i.id)).toBe(1);
+      expect(llamadas.some((l) => l.texto.includes('Actualicé la cotización'))).toBe(false);
+      expect(llamadas.find((l) => l.tipo === 'editar')).toMatchObject({ messageId: MENSAJE_ENLACE, botones: undefined });
+      expect(await confirmarEnlace(token, deps)).toEqual({ estado: 'ya_pagado' });
+      expect(await contar('movimientos', i.id)).toBe(1);
     } finally {
       await limpiar(e.dueno);
     }
