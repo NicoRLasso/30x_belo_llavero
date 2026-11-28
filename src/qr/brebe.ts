@@ -1,26 +1,31 @@
 /**
- * QR Bre-B: lector y generador de la cadena EMVCo Merchant-Presented con las
- * extensiones colombianas descritas en "CAMPOS QR CODE EMVCo, Estándar de
- * industria EASPBV colombianas" v1.5-2026 (ver docs/research/tecnico-llavero.md §1).
+ * QR Bre-B: lector de la cadena EMVCo Merchant-Presented con las extensiones
+ * colombianas descritas en "CAMPOS QR CODE EMVCo, Estándar de industria EASPBV
+ * colombianas" v1.5-2026 (ver docs/research/tecnico-llavero.md §1).
  *
  * Lector TLV y CRC propios, sin biblioteca EMVCo externa. Todo campo del pago
- * sale únicamente de la cadena, y solo después de verificar su CRC.
+ * sale únicamente de la cadena, solo después de verificar su CRC, y pasa por
+ * una lista blanca o una política de texto antes de devolverse.
+ *
+ * Este archivo no usa nada exclusivo de Node: se puede importar desde
+ * cualquier entorno. El generador de muestras vive en `./generador.ts`.
  */
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 export interface QrBreB {
   iniciacion: 'estatico' | 'dinamico'; // tag 01: 11 | 12
-  llaveComercio: string; // tag 26 (primera sub-llave 01 a 05 presente) o, si no, tag 50 sub 01
+  llaveComercio: string; // tag 26 (única sub-llave 01 a 05) o, si no, tag 50 sub 01
   tipoLlave: 'identificacion' | 'celular' | 'correo' | 'alfanumerica' | 'merchant_id' | 'codigo_comercio';
   red: string; // tag 49 sub 01
   mcc: string; // tag 52
   moneda: '170'; // tag 53
   montoCop: number | null; // tag 54 "1245.00" → 1245; null si no viene
   pais: string; // tag 58
-  nombreComercio: string; // tag 59 (máx. 25)
-  ciudad: string; // tag 60 (máx. 15)
+  nombreComercio: string; // tag 59 (máx. 25 puntos de código, saneado)
+  ciudad: string; // tag 60 (máx. 15 puntos de código, saneado)
   trxid: string | null; // tag 90 sub 01
+  // El tag 91 (campo de seguridad) NO se verifica ni se devuelve: el estándar no
+  // dice qué se hashea, así que no es prueba de autenticidad del QR.
 }
 
 export type ErrorQr =
@@ -36,43 +41,36 @@ export type ResultadoLectura = { ok: true; qr: QrBreB } | { ok: false; error: Er
 /** Tipos de llave que pueden ir en el tag 26 (sub-tags 01 a 05). */
 export type TipoLlaveAlias = Exclude<QrBreB['tipoLlave'], 'codigo_comercio'>;
 
-/** Datos para construir una cadena (las muestras de la demo y los tests). */
-export interface CamposMuestra {
-  iniciacion: 'estatico' | 'dinamico';
-  llave: { tipo: TipoLlaveAlias; valor: string } | { tipo: 'codigo_comercio'; valor: string };
-  red: string; // tag 49 sub 01, p. ej. "ACH"
-  mcc: string; // 4 dígitos
-  montoCop: number | null; // pesos enteros; null = sin tag 54
-  pais: string; // 2 letras
-  nombreComercio: string; // máx. 25
-  ciudad: string; // máx. 15
-  codigoPostal?: string; // tag 61
-  terminal?: string; // tag 62 sub 07
-  canal?: string; // tag 80 sub 01, p. ej. "POS"
-  trxid?: string; // tag 90 sub 01
-  /** Añade el tag 91 con SHA-256 (convención nuestra, ver `hashSeguridad`). */
-  seguridad?: boolean;
-}
-
 /** Longitud máxima aceptada de la cadena completa (protección). */
 export const LONGITUD_MAXIMA = 512;
 
-const PLANTILLAS = new Set(['26', '49', '50', '51', '62', '80', '90', '91']);
+/** Identificadores (sub 00) aceptados en el tag 26, según la especificación. */
+export const GUI_LLAVE = ['CO.COM.RBM.LLA', 'CO.COM.CRB.LLA'] as const;
+/** Identificadores (sub 00) aceptados en el tag 50, según la especificación. */
+export const GUI_CODIGO_COMERCIO = ['CO.COM.RBM.CU', 'CO.COM.CRB.CU'] as const;
+/** Redes de la tabla 1.4 de la especificación; el tag 49 sub 00 debe ser `CO.COM.<red>.RED`. */
+export const REDES = ['ACH', 'BRC', 'CRB', 'MCCA', 'RBM', 'SVB', 'VCSS', 'VISI', 'GOU'] as const;
 
-const SUBTAG_A_TIPO: ReadonlyArray<readonly [string, TipoLlaveAlias]> = [
-  ['01', 'identificacion'],
-  ['02', 'celular'],
-  ['03', 'correo'],
-  ['04', 'alfanumerica'],
-  ['05', 'merchant_id'],
-];
-
-const TIPO_A_SUBTAG: Record<TipoLlaveAlias, string> = {
+export const SUBTAG_LLAVE: Record<TipoLlaveAlias, string> = {
   identificacion: '01',
   celular: '02',
   correo: '03',
   alfanumerica: '04',
   merchant_id: '05',
+};
+
+const PLANTILLAS = new Set(['26', '49', '50', '51', '62', '80', '90', '91']);
+
+// Listas blancas (A1). Lo que no cumple se rechaza, no se sanea.
+const PATRON_TRXID = /^[A-Za-z0-9._-]{1,35}$/;
+const PATRON_RED = /^[A-Z0-9]{2,10}$/;
+const PATRON_LLAVE: Record<QrBreB['tipoLlave'], RegExp> = {
+  identificacion: /^\d{3,15}$/,
+  celular: /^\+?\d{7,15}$/,
+  correo: /^(?=.{6,80}$)[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/,
+  alfanumerica: /^[A-Za-z0-9@._+-]{1,30}$/,
+  merchant_id: /^[A-Za-z0-9@._+-]{1,30}$/,
+  codigo_comercio: /^[A-Za-z0-9@._+-]{1,30}$/,
 };
 
 // ---------------------------------------------------------------------------
@@ -93,6 +91,39 @@ export function crc16(cadena: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// Política de texto para nombre (59) y ciudad (60) (A2)
+// ---------------------------------------------------------------------------
+
+// Formato, control, sustitutos, uso privado, separadores de línea y párrafo,
+// selectores de variación y rellenos invisibles conocidos.
+const INVISIBLES =
+  /[\p{Cf}\p{Cc}\p{Cs}\p{Co}\p{Zl}\p{Zp}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}\u{3164}\u{115F}\u{1160}\u{FFA0}\u{2800}\u{034F}]/gu;
+const ESPACIOS = /\p{Zs}+/gu;
+const MARCAS_DE_MAS = /(\p{M}\p{M})\p{M}+/gu;
+const LETRA_O_DIGITO = /[\p{L}\p{N}]/u;
+
+/**
+ * Sanea un texto visible del QR. Devuelve null si no queda ninguna letra o dígito.
+ * Emojis: se permiten (no son formato ni control) si hay además una letra o dígito;
+ * como se quitan ZWJ y selectores de variación, los emojis compuestos se separan en sus partes.
+ */
+export function sanearTextoQr(texto: string): string | null {
+  const limpio = texto
+    .normalize('NFC')
+    .replace(INVISIBLES, '')
+    .replace(ESPACIOS, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+    .replace(MARCAS_DE_MAS, '$1')
+    .normalize('NFC');
+  return LETRA_O_DIGITO.test(limpio) ? limpio : null;
+}
+
+function puntosDeCodigo(texto: string): number {
+  return Array.from(texto).length;
+}
+
+// ---------------------------------------------------------------------------
 // TLV
 // ---------------------------------------------------------------------------
 
@@ -103,7 +134,10 @@ interface Tlv {
 
 type Lectura<T> = { ok: true; valor: T } | { ok: false; detalle: string };
 
-/** Lee una secuencia TLV plana: tag de 2 dígitos, longitud de 2 dígitos, valor. */
+/**
+ * Lee una secuencia TLV plana: tag de 2 dígitos, longitud de 2 dígitos, valor.
+ * La longitud se cuenta en unidades de la cadena de JavaScript, igual que el generador.
+ */
 function leerTlv(texto: string): Lectura<Tlv[]> {
   const elementos: Tlv[] = [];
   const vistos = new Set<string>();
@@ -133,27 +167,12 @@ function leerTlv(texto: string): Lectura<Tlv[]> {
   return { ok: true, valor: elementos };
 }
 
-function codificar(tag: string, valor: string): string {
-  if (!/^\d{2}$/.test(tag)) throw new Error(`Tag inválido: ${tag}`);
-  if (valor.length > 99) throw new Error(`El valor del tag ${tag} supera 99 caracteres.`);
-  return `${tag}${String(valor.length).padStart(2, '0')}${valor}`;
-}
-
-function codificarPlantilla(tag: string, subcampos: ReadonlyArray<readonly [string, string]>): string {
-  return codificar(tag, subcampos.map(([sub, valor]) => codificar(sub, valor)).join(''));
-}
-
 // ---------------------------------------------------------------------------
 // Lector
 // ---------------------------------------------------------------------------
 
 const PATRON_QR = /^000201[\s\S]*6304[0-9A-Fa-f]{4}$/;
 const PATRON_MONTO = /^(\d{1,10})\.(\d{2})$/;
-// Se quitan de los tags 59 y 60: controles C0, DEL y C1; anchura cero y marcas
-// de dirección (U+200B-U+200F); separadores de línea y párrafo (U+2028, U+2029);
-// incrustaciones y anulaciones bidi (U+202A-U+202E); unión de palabras e
-// aislamientos bidi (U+2060-U+2069); y BOM (U+FEFF).
-const CONTROL = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2069\uFEFF]/g;
 
 /** Indica si un texto tiene forma de cadena EMVCo (sin verificarla). */
 export function pareceCodigoQr(texto: string): boolean {
@@ -216,11 +235,18 @@ export function leerQrBreB(cadena: string): ResultadoLectura {
   else if (valor01 === '12') iniciacion = 'dinamico';
   else return fallo('TLV_MAL_FORMADO', 'El tag 01 debe ser "11" (estático) o "12" (dinámico).');
 
-  const red = plantillas.get('49')?.get('01');
+  const red49 = plantillas.get('49');
+  const red = red49?.get('01');
   if (!red) return fallo('FALTA_CAMPO', 'Falta la red del adquirente (tag 49 sub 01).');
+  if (!PATRON_RED.test(red) || !(REDES as readonly string[]).includes(red)) {
+    return fallo('TLV_MAL_FORMADO', 'La red del adquirente (tag 49 sub 01) no es una red conocida.');
+  }
+  if (red49?.get('00') !== `CO.COM.${red}.RED`) {
+    return fallo('TLV_MAL_FORMADO', 'El identificador del tag 49 (sub 00) no corresponde a la red.');
+  }
 
   const llave = extraerLlave(plantillas);
-  if (!llave) return fallo('FALTA_CAMPO', 'Falta la llave del comercio (tag 26 sub 01 a 05 o tag 50 sub 01).');
+  if (!llave.ok) return fallo(llave.error, llave.detalle);
 
   const mcc = campos.get('52') ?? '';
   if (!/^\d{4}$/.test(mcc)) return fallo('TLV_MAL_FORMADO', 'El MCC (tag 52) debe tener 4 dígitos.');
@@ -244,19 +270,21 @@ export function leerQrBreB(cadena: string): ResultadoLectura {
   const pais = campos.get('58') ?? '';
   if (!/^[A-Z]{2}$/.test(pais)) return fallo('TLV_MAL_FORMADO', 'El país (tag 58) debe tener 2 letras.');
 
-  const nombreComercio = sinControl(campos.get('59') ?? '');
-  const ciudad = sinControl(campos.get('60') ?? '');
-  if (nombreComercio.length === 0 || nombreComercio.length > 25) {
-    return fallo('TLV_MAL_FORMADO', 'El nombre del comercio (tag 59) debe tener entre 1 y 25 caracteres.');
+  const nombreComercio = sanearTextoQr(campos.get('59') ?? '');
+  if (nombreComercio === null || puntosDeCodigo(nombreComercio) > 25) {
+    return fallo('TLV_MAL_FORMADO', 'El nombre del comercio (tag 59) debe tener una letra o dígito y máximo 25 caracteres.');
   }
-  if (ciudad.length === 0 || ciudad.length > 15) {
-    return fallo('TLV_MAL_FORMADO', 'La ciudad (tag 60) debe tener entre 1 y 15 caracteres.');
+  const ciudad = sanearTextoQr(campos.get('60') ?? '');
+  if (ciudad === null || puntosDeCodigo(ciudad) > 15) {
+    return fallo('TLV_MAL_FORMADO', 'La ciudad (tag 60) debe tener una letra o dígito y máximo 15 caracteres.');
   }
 
   const trxid = plantillas.get('90')?.get('01') ?? null;
-  if (trxid !== null && (trxid.length < 1 || trxid.length > 35)) {
-    return fallo('TLV_MAL_FORMADO', 'El consecutivo (tag 90 sub 01) debe tener entre 1 y 35 caracteres.');
+  if (trxid !== null && !PATRON_TRXID.test(trxid)) {
+    return fallo('TLV_MAL_FORMADO', 'El consecutivo (tag 90 sub 01) debe tener de 1 a 35 letras, dígitos, ".", "_" o "-".');
   }
+
+  // El tag 91 no se verifica (ver comentario en QrBreB).
 
   return {
     ok: true,
@@ -276,114 +304,46 @@ export function leerQrBreB(cadena: string): ResultadoLectura {
   };
 }
 
-function extraerLlave(
-  plantillas: Map<string, Map<string, string>>,
-): { tipo: QrBreB['tipoLlave']; valor: string } | null {
+type LecturaLlave =
+  | { ok: true; tipo: QrBreB['tipoLlave']; valor: string }
+  | { ok: false; error: ErrorQr; detalle: string };
+
+function extraerLlave(plantillas: Map<string, Map<string, string>>): LecturaLlave {
   const alias = plantillas.get('26');
   if (alias) {
-    for (const [sub, tipo] of SUBTAG_A_TIPO) {
-      const valor = alias.get(sub);
-      if (valor) return { tipo, valor };
+    if (!(GUI_LLAVE as readonly string[]).includes(alias.get('00') ?? '')) {
+      return { ok: false, error: 'TLV_MAL_FORMADO', detalle: 'El identificador del tag 26 (sub 00) no es el esperado.' };
+    }
+    const presentes = (Object.entries(SUBTAG_LLAVE) as Array<[TipoLlaveAlias, string]>).filter(([, sub]) =>
+      alias.has(sub),
+    );
+    if (presentes.length > 1) {
+      return { ok: false, error: 'TLV_MAL_FORMADO', detalle: 'El tag 26 trae más de una sub-llave.' };
+    }
+    const unica = presentes[0];
+    if (unica) {
+      const [tipo, sub] = unica;
+      return validarLlave(tipo, alias.get(sub) ?? '');
     }
   }
-  const codigo = plantillas.get('50')?.get('01');
-  if (codigo) return { tipo: 'codigo_comercio', valor: codigo };
-  return null;
+  const codigo = plantillas.get('50');
+  if (codigo) {
+    if (!(GUI_CODIGO_COMERCIO as readonly string[]).includes(codigo.get('00') ?? '')) {
+      return { ok: false, error: 'TLV_MAL_FORMADO', detalle: 'El identificador del tag 50 (sub 00) no es el esperado.' };
+    }
+    const valor = codigo.get('01');
+    if (valor !== undefined) return validarLlave('codigo_comercio', valor);
+  }
+  return {
+    ok: false,
+    error: 'FALTA_CAMPO',
+    detalle: 'Falta la llave del comercio (tag 26 sub 01 a 05 o tag 50 sub 01).',
+  };
 }
 
-function sinControl(texto: string): string {
-  return texto.replace(CONTROL, '');
-}
-
-// ---------------------------------------------------------------------------
-// Generador
-// ---------------------------------------------------------------------------
-
-/**
- * Tag 91: SHA-256 (hex en mayúsculas) de la cadena sin los tags 91 ni 63.
- * CONVENCIÓN NUESTRA: la especificación EASPBV v1.5-2026 pide un hash SHA-256
- * en el tag 91 pero no dice qué se hashea. El lector no lo valida.
- */
-export function hashSeguridad(cadenaSin91Ni63: string): string {
-  return createHash('sha256').update(cadenaSin91Ni63, 'utf8').digest('hex').toUpperCase();
-}
-
-/** Construye la cadena EMVCo en orden de tags y añade el CRC (tag 63). */
-export function construirQrBreB(campos: CamposMuestra): string {
-  if (!/^\d{4}$/.test(campos.mcc)) throw new Error('El MCC debe tener 4 dígitos.');
-  if (!/^[A-Z]{2}$/.test(campos.pais)) throw new Error('El país debe tener 2 letras.');
-  if (campos.nombreComercio.length < 1 || campos.nombreComercio.length > 25) {
-    throw new Error('El nombre del comercio debe tener entre 1 y 25 caracteres.');
+function validarLlave(tipo: QrBreB['tipoLlave'], valor: string): LecturaLlave {
+  if (!PATRON_LLAVE[tipo].test(valor)) {
+    return { ok: false, error: 'TLV_MAL_FORMADO', detalle: `La llave del comercio no tiene un formato válido de ${tipo}.` };
   }
-  if (campos.ciudad.length < 1 || campos.ciudad.length > 15) {
-    throw new Error('La ciudad debe tener entre 1 y 15 caracteres.');
-  }
-  if (campos.montoCop !== null && (!Number.isSafeInteger(campos.montoCop) || campos.montoCop <= 0)) {
-    throw new Error('El monto debe ser un entero de pesos mayor que cero.');
-  }
-  if (campos.montoCop !== null && String(campos.montoCop).length > 10) {
-    throw new Error('El monto supera 10 dígitos.');
-  }
-
-  const partes: string[] = [codificar('00', '01'), codificar('01', campos.iniciacion === 'estatico' ? '11' : '12')];
-
-  if (campos.llave.tipo === 'codigo_comercio') {
-    partes.push(
-      codificarPlantilla('50', [
-        ['00', 'CO.COM.RBM.CU'],
-        ['01', campos.llave.valor],
-      ]),
-    );
-  } else {
-    partes.push(
-      codificarPlantilla('26', [
-        ['00', 'CO.COM.RBM.LLA'],
-        [TIPO_A_SUBTAG[campos.llave.tipo], campos.llave.valor],
-      ]),
-    );
-  }
-
-  partes.push(
-    codificarPlantilla('49', [
-      ['00', `CO.COM.${campos.red}.RED`],
-      ['01', campos.red],
-    ]),
-  );
-  partes.push(codificar('52', campos.mcc));
-  partes.push(codificar('53', '170'));
-  if (campos.montoCop !== null) partes.push(codificar('54', `${campos.montoCop}.00`));
-  partes.push(codificar('58', campos.pais));
-  partes.push(codificar('59', campos.nombreComercio));
-  partes.push(codificar('60', campos.ciudad));
-  if (campos.codigoPostal !== undefined) partes.push(codificar('61', campos.codigoPostal));
-  if (campos.terminal !== undefined) partes.push(codificarPlantilla('62', [['07', campos.terminal]]));
-  if (campos.canal !== undefined) {
-    partes.push(
-      codificarPlantilla('80', [
-        ['00', 'CO.COM.RBM.CANAL'],
-        ['01', campos.canal],
-      ]),
-    );
-  }
-  if (campos.trxid !== undefined) {
-    partes.push(
-      codificarPlantilla('90', [
-        ['00', 'CO.COM.RED.TRXID'],
-        ['01', campos.trxid],
-      ]),
-    );
-  }
-  if (campos.seguridad) {
-    partes.push(
-      codificarPlantilla('91', [
-        ['00', 'CO.COM.RBM.SEC'],
-        ['01', hashSeguridad(partes.join(''))],
-      ]),
-    );
-  }
-
-  const sinCrc = `${partes.join('')}6304`;
-  const cadena = `${sinCrc}${crc16(sinCrc)}`;
-  if (cadena.length > LONGITUD_MAXIMA) throw new Error(`La cadena supera ${LONGITUD_MAXIMA} caracteres.`);
-  return cadena;
+  return { ok: true, tipo, valor };
 }
