@@ -5,10 +5,11 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [], set: 
 
 import { entornoSesion, exigirDueno, NoAutorizado, type ClienteSesion } from "./servidor";
 
+const FUTURO = new Date(Date.now() + 3600_000).toISOString();
 const UID = "d0000000-0000-4000-8000-00000000000d";
 
 type Reclamos = { data: { claims: { sub?: unknown } } | null; error: Error | null };
-type Fila = { data: { dueno_id: string } | null; error: { code: string } | null };
+type Fila = { data: { dueno_id: string; expira_en: string } | null; error: { code: string } | null };
 
 function cliente(reclamos: Reclamos, fila: Fila) {
   const filtros: unknown[] = [];
@@ -30,10 +31,18 @@ describe("exigirDueno", () => {
   it("devuelve el sub del JWT si tiene fila en espacios, filtrando por ese sub", async () => {
     const { crear, filtros } = cliente(
       { data: { claims: { sub: UID } }, error: null },
-      { data: { dueno_id: UID }, error: null },
+      { data: { dueno_id: UID, expira_en: FUTURO }, error: null },
     );
     expect(await exigirDueno(crear)).toEqual({ duenoId: UID });
     expect(filtros).toEqual([{ tabla: "espacios", col: "dueno_id", val: UID }]);
+  });
+
+  it("espacio vencido (expira_en pasada) → NoAutorizado", async () => {
+    const { crear } = cliente(
+      { data: { claims: { sub: UID } }, error: null },
+      { data: { dueno_id: UID, expira_en: new Date(Date.now() - 1000).toISOString() }, error: null },
+    );
+    await expect(exigirDueno(crear)).rejects.toBeInstanceOf(NoAutorizado);
   });
 
   it("sin sesión → NoAutorizado", async () => {
@@ -49,7 +58,7 @@ describe("exigirDueno", () => {
   it("sub que no es uuid → NoAutorizado sin consultar la base", async () => {
     const { crear, filtros } = cliente(
       { data: { claims: { sub: "anon" } }, error: null },
-      { data: { dueno_id: "anon" }, error: null },
+      { data: { dueno_id: "anon", expira_en: FUTURO }, error: null },
     );
     await expect(exigirDueno(crear)).rejects.toBeInstanceOf(NoAutorizado);
     expect(filtros).toEqual([]);
