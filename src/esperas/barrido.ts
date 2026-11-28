@@ -34,8 +34,10 @@
  *    falla, la marca queda (no se reintenta, ni ahora ni en el próximo barrido)
  *    y la auditoría lo dice con `enviado: false`; los conteos solo suman
  *    mensajes que Telegram aceptó (salvo cierres, que cuentan la espera cerrada).
- *  - Tope de trabajo: como mucho `MAX_ESPERAS_POR_BARRIDO` acciones por llamada;
- *    lo que quede lo recoge el siguiente barrido.
+ *  - Tope de trabajo: como mucho `MAX_ESPERAS_POR_BARRIDO` acciones por llamada
+ *    y `PRESUPUESTO_MS` de tiempo; lo que quede lo recoge el siguiente barrido.
+ *  - Llave congelada: no se recuerda (propuesta ni aprobado); el cierre sigue.
+ *  - Espera de más de `MAX_EDAD_AVISO_S`: se cierra en silencio, nunca se recuerda.
  */
 import 'server-only';
 import { z } from 'zod';
@@ -59,6 +61,14 @@ export const RECORDATORIO_S = 300;
 export const CIERRE_S = 900;
 /** Acciones (recordatorios + cierres) como máximo por llamada. */
 export const MAX_ESPERAS_POR_BARRIDO = 50;
+/**
+ * Antigüedad máxima (segundos) para escribirle a la persona. Una espera más vieja
+ * (por ejemplo, la primera vez que se enciende el disparador) se cierra en
+ * silencio y nunca se recuerda: no llegan avisos a destiempo.
+ */
+export const MAX_EDAD_AVISO_S = 3600;
+/** Presupuesto de tiempo por llamada (ms): pasado esto no se empieza otra acción (la ruta tiene 60 s). */
+export const PRESUPUESTO_MS = 45_000;
 /** Filas candidatas que se leen por tipo, para que filas sin acción no tapen a las que sí. */
 const FILAS_POR_CONSULTA = 200;
 
@@ -71,6 +81,8 @@ export interface DepsBarrido {
   telegram: Pick<TelegramTolerante, 'enviar' | 'editar'>;
   ahora: () => Date;
   log?: (mensaje: string) => void;
+  /** Reloj para el presupuesto de tiempo (ms); por defecto `Date.now`. */
+  cronometro?: () => number;
 }
 
 export interface OpcionesBarrido {
@@ -88,7 +100,7 @@ export interface ResultadoBarrido {
 }
 
 export type TipoEspera = 'propuesta' | 'aprobado' | 'valor' | 'motivo';
-export type Accion = 'recordatorio' | 'cierre';
+export type Accion = 'recordatorio' | 'cierre' | 'cierre_silencioso';
 
 export class ErrorBarrido extends Error {
   constructor(mensaje: string) {
@@ -100,12 +112,15 @@ export class ErrorBarrido extends Error {
 /**
  * Qué toca hacer con una espera (función pura). `edadS` en segundos desde el
  * inicio. `aprobado` nunca se cierra. Una espera que ya pasó el cierre sin
- * recordatorio (por ejemplo, el barrido no corrió) se cierra sin recordar.
+ * recordatorio (por ejemplo, el barrido no corrió) se cierra sin recordar. Con
+ * más de `MAX_EDAD_AVISO_S` se cierra en silencio y nunca se recuerda. Con la
+ * llave `congelada` no se recuerda (el recordatorio invita a tocar Pagar).
  */
-export function accionDe(tipo: TipoEspera, edadS: number, recordado: boolean): Accion | null {
+export function accionDe(tipo: TipoEspera, edadS: number, recordado: boolean, congelada = false): Accion | null {
   if (!Number.isFinite(edadS)) return null;
+  if (edadS > MAX_EDAD_AVISO_S) return tipo === 'aprobado' ? null : 'cierre_silencioso';
   if (tipo !== 'aprobado' && edadS >= CIERRE_S) return 'cierre';
-  if (!recordado && edadS >= RECORDATORIO_S) return 'recordatorio';
+  if (!recordado && !congelada && edadS >= RECORDATORIO_S) return 'recordatorio';
   return null;
 }
 
@@ -152,7 +167,12 @@ const SolicitudZ = z.object({
 type SolicitudFila = z.infer<typeof SolicitudZ>;
 
 const EspacioZ = z.object({ dueno_id: Uuid, expira_en: Fecha });
-const LlaveZ = z.object({ id: Uuid, dueno_id: Uuid, telegram_chat_id: Entero.nullable() });
+const LlaveZ = z.object({
+  id: Uuid,
+  dueno_id: Uuid,
+  telegram_chat_id: Entero.nullable(),
+  estado: z.enum(['invitada', 'activa', 'congelada']),
+});
 type LlaveFila = z.infer<typeof LlaveZ>;
 const VinculoZ = z.object({ llave_id: Uuid, creado_en: Fecha });
 const ContextoMotivoZ = z.object({ intentoId: Uuid });
@@ -169,6 +189,8 @@ interface Espera {
   chat: number | null;
   inicioMs: number;
   recordado: boolean;
+  /** La llave del intento está congelada: no se recuerda (sí se cierra). */
+  congelada: boolean;
   intento?: IntentoFila;
   conversacion?: ConversacionFila;
   /** Intento de la conversación `esperando_motivo`. */
@@ -254,8 +276,8 @@ async function leerEsperas(deps: DepsBarrido, ahora: Date, soloDuenos: readonly 
       ? db.from('solicitudes_excepcion').select('intento_id, estado, resuelta_en').in('intento_id', idsIntento)
       : vacio,
     db.from('espacios').select('dueno_id, expira_en').in('dueno_id', duenos),
-    idsLlave.length > 0 ? db.from('llaves').select('id, dueno_id, telegram_chat_id').in('id', idsLlave) : vacio,
-    chats.length > 0 ? db.from('llaves').select('id, dueno_id, telegram_chat_id').in('telegram_chat_id', chats) : vacio,
+    idsLlave.length > 0 ? db.from('llaves').select('id, dueno_id, telegram_chat_id, estado').in('id', idsLlave) : vacio,
+    chats.length > 0 ? db.from('llaves').select('id, dueno_id, telegram_chat_id, estado').in('telegram_chat_id', chats) : vacio,
     // Vínculos nuevos de la llave (S-113 los audita): si la llave se vinculó a un chat
     // después de la propuesta, ese chat no es el de la propuesta.
     idsLlave.length > 0
@@ -312,6 +334,7 @@ async function leerEsperas(deps: DepsBarrido, ahora: Date, soloDuenos: readonly 
       chat: vinculada ? llave.telegram_chat_id : null,
       inicioMs,
       recordado: i.recordado_en !== null,
+      congelada: llave?.estado === 'congelada',
       intento: i,
     });
   }
@@ -329,6 +352,7 @@ async function leerEsperas(deps: DepsBarrido, ahora: Date, soloDuenos: readonly 
       chat: vinculada ? c.chat_id : null,
       inicioMs: ms(c.creado_en),
       recordado: c.recordado_en !== null,
+      congelada: false,
       conversacion: c,
       ...(intentoMotivo !== undefined ? { intentoMotivo } : {}),
     });
@@ -428,7 +452,7 @@ async function recordar(cx: Contexto, e: Espera): Promise<boolean> {
 }
 
 /** `true` si esta llamada cerró la espera. */
-async function cerrar(cx: Contexto, e: Espera): Promise<boolean> {
+async function cerrar(cx: Contexto, e: Espera, silencio: boolean): Promise<boolean> {
   const db = cx.deps.db;
   if (e.tipo === 'aprobado') return false; // la aprobación del dueño no se tira por tiempo
 
@@ -445,7 +469,7 @@ async function cerrar(cx: Contexto, e: Espera): Promise<boolean> {
       .is('cerrado_por_espera_en', null);
     if (marca.error) cx.log(`[esperas] no se marcó el cierre del intento: ${marca.error.code ?? 'sin código'}`);
     let enviado = false;
-    if (e.chat !== null) {
+    if (e.chat !== null && !silencio) {
       enviado = (await cx.deps.telegram.enviar(e.chat, CIERRE_PAGO)) !== null;
       if (cancelado.telegram_message_id !== null) {
         await cx.deps.telegram.editar(e.chat, cancelado.telegram_message_id, PROPUESTA_CERRADA);
@@ -473,7 +497,13 @@ async function cerrar(cx: Contexto, e: Espera): Promise<boolean> {
   if (error) throw new ErrorBarrido(`cierre de la conversación: ${error.code ?? 'sin código'}`);
   if ((data ?? []).length === 0) return false; // la persona respondió o otro barrido ganó
   let enviado = false;
-  if (e.chat !== null) {
+  let avisar = e.chat !== null && !silencio;
+  if (avisar && e.intentoMotivo !== undefined) {
+    // Releer: si la solicitud se creó en la carrera, no se dice "no le envié la solicitud".
+    const otra = await db.from('solicitudes_excepcion').select('id').eq('intento_id', e.intentoMotivo).limit(1);
+    if (otra.error || (otra.data ?? []).length > 0) avisar = false;
+  }
+  if (avisar && e.chat !== null) {
     const texto = e.tipo === 'valor' ? CIERRE_PAGO : cierreMotivo(await nombreDueno(cx, e.duenoId));
     enviado = (await cx.deps.telegram.enviar(e.chat, texto)) !== null;
   }
@@ -492,18 +522,24 @@ export async function barrerEsperas(deps: DepsBarrido, opciones: OpcionesBarrido
   const log = deps.log ?? ((m: string) => console.error(m));
   const cx: Contexto = { deps, ahoraIso: ahora.toISOString(), log, nombres: new Map() };
 
+  const cronometro = deps.cronometro ?? Date.now;
+  const comienzo = cronometro();
   const pendientes = (await leerEsperas(deps, ahora, soloDuenos))
-    .map((e) => ({ e, accion: accionDe(e.tipo, (ahora.getTime() - e.inicioMs) / 1000, e.recordado) }))
+    .map((e) => ({ e, accion: accionDe(e.tipo, (ahora.getTime() - e.inicioMs) / 1000, e.recordado, e.congelada) }))
     .filter((x): x is { e: Espera; accion: Accion } => x.accion !== null)
     .sort((a, b) => a.e.inicioMs - b.e.inicioMs)
     .slice(0, limite);
 
   const resultado: ResultadoBarrido = { recordatorios: 0, cierres: 0 };
   for (const { e, accion } of pendientes) {
+    if (cronometro() - comienzo > PRESUPUESTO_MS) {
+      log('[esperas] presupuesto de tiempo agotado; lo pendiente queda para el próximo barrido');
+      break;
+    }
     try {
       if (accion === 'recordatorio') {
         if (await recordar(cx, e)) resultado.recordatorios += 1;
-      } else if (await cerrar(cx, e)) {
+      } else if (await cerrar(cx, e, accion === 'cierre_silencioso')) {
         resultado.cierres += 1;
       }
     } catch (err) {

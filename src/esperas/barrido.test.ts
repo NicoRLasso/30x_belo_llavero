@@ -15,7 +15,8 @@ const espias = vi.hoisted(() => ({ confirmar: vi.fn(), cancelar: vi.fn(), belo: 
 vi.mock('@/pagos/confirmar', () => ({ confirmarPago: espias.confirmar, cancelarIntento: espias.cancelar }));
 vi.mock('@/belo', () => ({ obtenerBelo: espias.belo }));
 
-const { accionDe, barrerEsperas, CIERRE_S, MAX_ESPERAS_POR_BARRIDO, RECORDATORIO_S } = await import('./barrido');
+const { accionDe, barrerEsperas, CIERRE_S, MAX_EDAD_AVISO_S, MAX_ESPERAS_POR_BARRIDO, PRESUPUESTO_MS, RECORDATORIO_S } =
+  await import('./barrido');
 const { VIGENCIA_MINUTOS } = await import('@/telegram/conversacion');
 const T = await import('@/telegram/plantillas/esperas');
 
@@ -198,7 +199,7 @@ const auditorias = (evento: string) => base.filas('auditoria').filter((a) => a.e
 function sembrarEspacio(dueno = DUENO, llave = LLAVE, chat: number | null = CHAT, expiraS = 86_400): void {
   base.sembrar('espacios', { dueno_id: dueno, expira_en: en(expiraS).toISOString() });
   base.sembrar('duenos', { id: dueno, nombre: 'Camilo' });
-  base.sembrar('llaves', { id: llave, dueno_id: dueno, telegram_chat_id: chat });
+  base.sembrar('llaves', { id: llave, dueno_id: dueno, telegram_chat_id: chat, estado: 'activa' });
 }
 
 function intento(p: Partial<Fila> = {}): Fila {
@@ -263,9 +264,19 @@ describe('accionDe (función pura)', () => {
     expect(accionDe('propuesta', 899, true)).toBeNull();
     expect(accionDe('propuesta', 900, true)).toBe('cierre');
     expect(accionDe('valor', 901, false)).toBe('cierre');
-    expect(accionDe('aprobado', 10_000, false)).toBe('recordatorio');
-    expect(accionDe('aprobado', 10_000, true)).toBeNull();
+    expect(accionDe('aprobado', 3000, false)).toBe('recordatorio');
+    expect(accionDe('aprobado', 3000, true)).toBeNull();
     expect(accionDe('motivo', Number.NaN, false)).toBeNull();
+  });
+
+  it('más de una hora: cierre en silencio y nunca recordatorio; llave congelada: sin recordatorio', () => {
+    expect(MAX_EDAD_AVISO_S).toBe(3600);
+    expect(accionDe('propuesta', 3601, false)).toBe('cierre_silencioso');
+    expect(accionDe('valor', 3601, true)).toBe('cierre_silencioso');
+    expect(accionDe('aprobado', 3601, false)).toBeNull();
+    expect(accionDe('propuesta', 301, false, true)).toBeNull();
+    expect(accionDe('aprobado', 301, false, true)).toBeNull();
+    expect(accionDe('propuesta', 901, false, true)).toBe('cierre');
   });
 
   it('la conversación sigue vigente hasta después del cierre (el barrido corre cada minuto)', () => {
@@ -562,7 +573,7 @@ describe('a quién NO se le escribe', () => {
   it('conversación de un chat que ya no tiene llave (u otra de otro dueño): se cierra sin enviar', async () => {
     conversacion('esperando_monto', {}, 990_000_555);
     const ajena = conversacion('esperando_monto', {}, 990_000_556);
-    base.sembrar('llaves', { id: crypto.randomUUID(), dueno_id: '33333333-3333-4333-8333-333333333333', telegram_chat_id: 990_000_556 });
+    base.sembrar('llaves', { id: crypto.randomUUID(), dueno_id: '33333333-3333-4333-8333-333333333333', telegram_chat_id: 990_000_556, estado: 'activa' });
     await barrer(301);
     expect(await barrer(901)).toEqual({ recordatorios: 0, cierres: 2 });
     expect(enviados).toEqual([]);
@@ -609,5 +620,88 @@ describe('tope de trabajo por llamada', () => {
     expect(await barrer(302)).toEqual({ recordatorios: 10, cierres: 0 });
     expect(await barrer(303, 5)).toEqual({ recordatorios: 0, cierres: 0 });
     expect(await barrer(901, 5)).toEqual({ recordatorios: 0, cierres: 5 });
+  });
+});
+
+describe('correcciones del verificador', () => {
+  it('llave congelada: no se recuerda (ni se reclama la marca); a los 900 s se cierra igual', async () => {
+    base.filas('llaves')[0]!.estado = 'congelada';
+    const i = intento();
+    expect(await barrer(301)).toEqual({ recordatorios: 0, cierres: 0 });
+    expect(i.recordado_en).toBeNull();
+    expect(enviados).toEqual([]);
+    expect(await barrer(901)).toEqual({ recordatorios: 0, cierres: 1 });
+    expect(i.estado).toBe('cancelado');
+    expect(enviados.map((e) => e.texto)).toEqual([T.CIERRE_PAGO]);
+  });
+
+  it('llave congelada: un aprobado no recibe recordatorio', async () => {
+    base.filas('llaves')[0]!.estado = 'congelada';
+    const i = intento({ estado: 'aprobado_excepcion' });
+    base.sembrar('solicitudes_excepcion', { id: crypto.randomUUID(), intento_id: i.id, estado: 'aprobada_una_vez', resuelta_en: T0.toISOString() });
+    for (const s of [301, 901, 3000]) expect(await barrer(s)).toEqual({ recordatorios: 0, cierres: 0 });
+    expect(i.recordado_en).toBeNull();
+    expect(i.estado).toBe('aprobado_excepcion');
+    expect(enviados).toEqual([]);
+  });
+
+  it('propuesta de hace 3 horas: se cierra sin escribir al chat (ni editar), auditoría enviado:false', async () => {
+    const i = intento({ creado_en: en(-3 * 3600).toISOString() });
+    expect(await barrer(0)).toEqual({ recordatorios: 0, cierres: 1 });
+    expect(i.estado).toBe('cancelado');
+    expect(i.recordado_en).toBeNull();
+    expect(enviados).toEqual([]);
+    expect(editados).toEqual([]);
+    expect(auditorias('espera_cierre').map((a) => a.datos)).toEqual([{ tipo: 'propuesta', enviado: false }]);
+    expect(auditorias('espera_recordatorio')).toEqual([]);
+  });
+
+  it('aprobado sin recordatorio previo, primer barrido a los 901 s: solo recordatorio, nunca cancelado', async () => {
+    const i = intento({ estado: 'aprobado_excepcion', creado_en: en(-600).toISOString() });
+    base.sembrar('solicitudes_excepcion', { id: crypto.randomUUID(), intento_id: i.id, estado: 'aprobada_una_vez', resuelta_en: T0.toISOString() });
+    expect(await barrer(901)).toEqual({ recordatorios: 1, cierres: 0 });
+    for (const s of [902, 1800, 3500, 7200]) expect(await barrer(s)).toEqual({ recordatorios: 0, cierres: 0 });
+    expect(i.estado).toBe('aprobado_excepcion');
+    expect(enviados).toHaveLength(1);
+    expect(auditorias('espera_cierre')).toEqual([]);
+  });
+
+  it('motivo: si la solicitud aparece justo después del borrado, no se dice "no le envié la solicitud"', async () => {
+    const i = intento({ estado: 'bloqueado' });
+    conversacion('esperando_motivo', { intentoId: i.id });
+    const original = base.from.bind(base);
+    let lecturas = 0;
+    base.from = (tabla: string) => {
+      // 1: lectura en lote, 2: comprobación antes de borrar, 3: relectura después de borrar.
+      if (tabla === 'solicitudes_excepcion' && ++lecturas === 3) {
+        base.sembrar('solicitudes_excepcion', { id: crypto.randomUUID(), intento_id: i.id, estado: 'pendiente', resuelta_en: null });
+      }
+      return original(tabla);
+    };
+    expect(await barrer(901)).toEqual({ recordatorios: 0, cierres: 1 });
+    expect(lecturas).toBe(3);
+    expect(enviados).toEqual([]);
+    expect(auditorias('espera_cierre').map((a) => a.datos)).toEqual([{ tipo: 'motivo', enviado: false }]);
+  });
+
+  it('presupuesto de tiempo: deja de empezar acciones pasados 45 s; el resto lo hace el siguiente barrido', async () => {
+    expect(PRESUPUESTO_MS).toBe(45_000);
+    for (let k = 0; k < 5; k++) {
+      const dueno = crypto.randomUUID();
+      const llave = crypto.randomUUID();
+      sembrarEspacio(dueno, llave, 992_000_000 + k);
+      intento({ dueno_id: dueno, llave_id: llave });
+    }
+    let t = 0;
+    ahora = en(301);
+    // Cada consulta del reloj avanza 20 s: arranque 0, antes de la 1.ª acción 20, 2.ª 40, 3.ª 60 (se corta).
+    const r = await barrerEsperas({ ...deps(), cronometro: () => {
+        const v = t;
+        t += 20_000;
+        return v;
+      },
+    });
+    expect(r).toEqual({ recordatorios: 2, cierres: 0 });
+    expect(await barrerEsperas(deps())).toEqual({ recordatorios: 3, cierres: 0 });
   });
 });

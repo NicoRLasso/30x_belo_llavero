@@ -18,6 +18,8 @@ import { telegramTolerante } from '@/telegram/procesar';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+/** El barrido deja de empezar acciones a los 45 s (`PRESUPUESTO_MS`). */
+export const maxDuration = 60;
 
 const SecretoZ = z.string().min(32).max(512);
 

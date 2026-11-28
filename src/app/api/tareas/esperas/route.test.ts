@@ -37,6 +37,7 @@ afterEach(() => {
 describe('POST /api/tareas/esperas', () => {
   it('runtime de Node', () => {
     expect(ruta.runtime).toBe('nodejs');
+    expect(ruta.maxDuration).toBe(60);
   });
 
   it('sin cabecera → 401 y no barre', async () => {
