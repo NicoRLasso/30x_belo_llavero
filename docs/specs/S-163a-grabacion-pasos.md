@@ -1,7 +1,7 @@
 ---
 id: S-163a
 titulo: Grabación de las tomas de los pasos 1 a 6 sobre la producción actual (zona útil de la pantalla, panel y Telegram Web conducidos por un agente)
-estado: aprobada
+estado: descartada   # decisión del usuario (28-nov): el pitch lo graba él y la entrada va sin video
 agente: orquestador con un agente Opus de navegador (como las pruebas en Telegram real, decisión del 28-nov)
 complejidad:
   alcance: 0

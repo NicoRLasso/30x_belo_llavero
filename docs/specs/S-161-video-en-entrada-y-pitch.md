@@ -1,7 +1,7 @@
 ---
 id: S-161
 titulo: Video "cómo funciona" en la página de entrada y enlace al video del pitch
-estado: aprobada
+estado: descartada   # decisión del usuario (28-nov): el pitch lo graba él y la entrada va sin video
 agente: constructor-web
 complejidad:
   alcance: 1

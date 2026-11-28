@@ -1,7 +1,7 @@
 ---
 id: S-164
 titulo: Edición con ffmpeg (script y receta reproducibles) y video "cómo funciona" de 45 a 60 s para la entrada
-estado: aprobada
+estado: descartada   # decisión del usuario (28-nov): el pitch lo graba él y la entrada va sin video
 agente: constructor-backend
 complejidad:
   alcance: 1

@@ -1,7 +1,7 @@
 ---
 id: S-163b
 titulo: Grabación de la toma de la página de entrada nueva y de la escena (después de desplegarlas)
-estado: aprobada
+estado: descartada   # decisión del usuario (28-nov): el pitch lo graba él y la entrada va sin video
 agente: orquestador con un agente de navegador
 complejidad:
   alcance: 0

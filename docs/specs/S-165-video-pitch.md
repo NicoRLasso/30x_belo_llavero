@@ -1,7 +1,7 @@
 ---
 id: S-165
 titulo: Video del pitch de 2:30 a 3:00 para YouTube (no listado), con el script de S-164
-estado: aprobada
+estado: descartada   # decisión del usuario (28-nov): el pitch lo graba él y la entrada va sin video
 agente: constructor-backend
 complejidad:
   alcance: 0
