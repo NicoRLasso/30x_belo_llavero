@@ -1,13 +1,32 @@
+<div align="center">
+
 # Belo Llavero
 
 **Comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.**
 
+<img src="docs/demo/capturas/escena.png" alt="Ilustración: en otro país, de noche, una persona le da una llave desde su celular; la llave viaja hasta una tienda de barrio en Colombia, donde una señora paga el mercado con su celular frente a un código QR." width="820">
+
+<img alt="Prototipo, no oficial de Belo" src="https://img.shields.io/badge/Prototipo-no%20oficial%20de%20Belo-f5a623?labelColor=2b2b3a">
+<img alt="Hackathon 30X 2026" src="https://img.shields.io/badge/Hackathon-30X%20%C2%B7%202026-5d18d1">
+<img alt="Reto Belo, Plata sin fronteras" src="https://img.shields.io/badge/Reto-Belo%20%C2%B7%20Plata%20sin%20fronteras-5d18d1">
+<img alt="Equipo Pentevark" src="https://img.shields.io/badge/Equipo-Pentevark-5d18d1">
+<a href="https://30x-belo-llavero.vercel.app"><img alt="Demo en vivo" src="https://img.shields.io/badge/Demo-en%20vivo-00e5a0?labelColor=2b2b3a&logo=vercel&logoColor=white"></a>
+<img alt="Más de 1.900 pruebas automáticas" src="https://img.shields.io/badge/Pruebas-1.900%2B-00e5a0?labelColor=2b2b3a">
+<a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/Licencia-MIT-5d18d1"></a>
+
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white">
+<img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white">
+<img alt="Supabase" src="https://img.shields.io/badge/Supabase-3ecf8e?logo=supabase&logoColor=white">
+<img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white">
+<img alt="Telegram Bot" src="https://img.shields.io/badge/Telegram_Bot-26a5e4?logo=telegram&logoColor=white">
+<img alt="Claude API" src="https://img.shields.io/badge/Claude_API-d97757?logo=anthropic&logoColor=white">
+
 *Prototipo de hackathon · datos simulados · no oficial de Belo*
+
+</div>
 
 - Demo: https://30x-belo-llavero.vercel.app
 - Video del pitch: pendiente
-
-<!-- captura: pendiente -->
 
 ## Pruébalo en dos minutos
 
@@ -75,8 +94,14 @@ Las variables están listadas, sin valores, en `.env.example`. No se suben secre
 - Cerca de 1.900 pruebas automáticas (el último `pnpm check` dio 1.903).
 - Más detalle en [`docs/`](docs/README.md): [arquitectura](docs/arquitectura.md), [cómo se construyó](docs/como-se-construyo.md) y [el recorrido de la demo](docs/specs/00-recorrido-demo.md).
 
+## Créditos
+
+Hecho por el equipo Pentevark para el Hackathon 30X (noviembre de 2026), reto «Plata sin fronteras» propuesto por Belo.
+
+<!-- logos: pendiente de archivos y permiso (Pentevark, 30X) -->
+
+*Proyecto hecho para un hackathon. No es un producto de Belo ni está respaldado por Belo.*
+
 ## Licencia
 
 MIT. Ver [`LICENSE`](LICENSE).
-
-*Proyecto hecho para un hackathon. No es un producto de Belo ni está respaldado por Belo.*
