@@ -28,7 +28,7 @@ export async function pedirInvitacion(llaveId: string): Promise<ResultadoInvitac
 }
 
 /** Enlace recién creado: copiar, abrir y, solo si se pide, el QR. "Listo" lo borra de la pantalla. */
-export function EnlaceInvitacion({ enlace, onListo }: { enlace: string; onListo: () => void }) {
+export function EnlaceInvitacion({ enlace, nombre, onListo }: { enlace: string; nombre?: string; onListo: () => void }) {
   const [copiado, setCopiado] = useState<"si" | "no" | null>(null);
   const [qr, setQr] = useState<{ estado: "oculto" } | { estado: "cargando" } | { estado: "listo"; url: string } | { estado: "error" }>({
     estado: "oculto",
@@ -116,7 +116,13 @@ export function EnlaceInvitacion({ enlace, onListo }: { enlace: string; onListo:
         <div className="flex flex-col items-center gap-2 rounded-xl bg-white p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- data URL local, no hay nada que optimizar */}
           <img src={qr.url} alt="Código QR del enlace de invitación" width={256} height={256} className="size-56" />
-          <p className="text-xs text-stone-600">Escanéalo con el celular de Gloria.</p>
+          {nombre ? (
+            <p className="text-xs text-stone-600">
+              {"Escanéalo con el celular de "}
+              <bdi>{nombre}</bdi>
+              {"."}
+            </p>
+          ) : null}
         </div>
       ) : null}
       <button
@@ -168,12 +174,12 @@ export function Invitacion({ llaveId, nombre, tieneChat }: { llaveId: string; no
           <>
             {"Crea un enlace para que "}
             <bdi>{nombre}</bdi>
-            {" abra el bot en Telegram y quede vinculada a esta llave."}
+            {" abra el bot en Telegram con esta llave."}
           </>
         )}
       </p>
       {enlace ? (
-        <EnlaceInvitacion enlace={enlace} onListo={() => setEnlace(null)} />
+        <EnlaceInvitacion enlace={enlace} nombre={nombre} onListo={() => setEnlace(null)} />
       ) : (
         <button
           type="button"

@@ -5,7 +5,7 @@ export const TEXTOS = {
   marca: 'Belo Llavero',
   frase: 'Dale a tu mamá una llave para pagar con tu plata, desde Telegram, con las reglas que tú pones.',
   paraQuien:
-    'Para quien manda plata a su familia y no quiere dar su cuenta: ella paga escaneando un QR desde el chat, sin cuenta bancaria propia, sobre la cuenta verificada del dueño. Tú apruebas lo que se salga de las reglas.',
+    'Para quien manda plata a su familia y no quiere dar su cuenta: ella paga escaneando un QR desde el chat, sin cuenta bancaria propia, sobre la cuenta del dueño. Tú apruebas lo que se salga de las reglas.',
   videoTitulo: 'Video del recorrido',
   videoProximamente: 'Video del recorrido: próximamente',
   videoProximamenteDetalle: 'Mientras tanto, puedes recorrer la demo tú mismo en tres pasos.',
