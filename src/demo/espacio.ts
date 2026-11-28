@@ -9,22 +9,16 @@
  */
 import "server-only";
 import { z } from "zod";
-import { crearClienteAdmin, type ClienteAdmin } from "@/datos/admin";
+import { crearClienteAdmin } from "@/datos/admin";
 
 const Uuid = z.uuid();
 
 /** Lo único que se usa del cliente: `rpc` de las dos funciones de S-107. */
+type RespuestaRpc = PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
 export type ClienteSiembra = {
-  rpc(
-    funcion: "sembrar_espacio" | "reiniciar_espacio",
-    args: Record<string, string | boolean>,
-  ): PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
+  rpc(funcion: "sembrar_espacio", args: { p_dueno: string }): RespuestaRpc;
+  rpc(funcion: "reiniciar_espacio", args: { p_dueno: string; p_mantener_vinculo: boolean }): RespuestaRpc;
 };
-
-/** `tipos-db.ts` (S-106) aún no declara estas funciones: se estrecha el cliente aquí. */
-function comoClienteSiembra(cliente: ClienteAdmin): ClienteSiembra {
-  return cliente as unknown as ClienteSiembra;
-}
 
 export class ErrorSiembra extends Error {
   constructor(
@@ -47,7 +41,7 @@ function traducir(error: { code?: string; message: string }, accion: string): Er
 /** Siembra el espacio (requiere la fila de `espacios`). Si ya estaba sembrado no duplica nada. */
 export async function sembrarEspacio(
   duenoId: string,
-  cliente: ClienteSiembra = comoClienteSiembra(crearClienteAdmin()),
+  cliente: ClienteSiembra = crearClienteAdmin(),
 ): Promise<void> {
   const id = Uuid.parse(duenoId);
   const { data, error } = await cliente.rpc("sembrar_espacio", { p_dueno: id });
@@ -63,7 +57,7 @@ export async function sembrarEspacio(
 export async function reiniciarEspacio(
   duenoId: string,
   opciones: { mantenerVinculo: boolean },
-  cliente: ClienteSiembra = comoClienteSiembra(crearClienteAdmin()),
+  cliente: ClienteSiembra = crearClienteAdmin(),
 ): Promise<{ vinculoConservado: boolean }> {
   const id = Uuid.parse(duenoId);
   const { data, error } = await cliente.rpc("reiniciar_espacio", {

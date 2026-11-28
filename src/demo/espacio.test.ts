@@ -8,12 +8,11 @@ const A = "a0000000-0000-4000-8000-0000000000a7";
 
 function cliente(respuesta: { data: unknown; error: { code?: string; message: string } | null }) {
   const llamadas: { funcion: string; args: Record<string, string | boolean> }[] = [];
-  const c: ClienteSiembra = {
-    rpc: async (funcion, args) => {
-      llamadas.push({ funcion, args });
-      return respuesta;
-    },
+  const rpc = async (funcion: string, args: Record<string, string | boolean>) => {
+    llamadas.push({ funcion, args });
+    return respuesta;
   };
+  const c = { rpc } as ClienteSiembra;
   return { c, llamadas };
 }
 

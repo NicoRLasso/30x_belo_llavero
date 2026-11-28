@@ -134,7 +134,7 @@ do $$
 declare
   f text;
 begin
-  foreach f in array array['public.sembrar_espacio(uuid)', 'public.reiniciar_espacio(uuid, boolean)'] loop
+  foreach f in array array['public.sembrar_espacio(uuid)', 'public.sembrar_espacio_en(uuid, timestamptz)', 'public.reiniciar_espacio(uuid, boolean)'] loop
     assert not has_function_privilege('anon', f, 'execute'), f || ' ejecutable por anon';
     assert not has_function_privilege('authenticated', f, 'execute'), f || ' ejecutable por authenticated';
     assert not has_function_privilege('public', f, 'execute'), f || ' ejecutable por public';

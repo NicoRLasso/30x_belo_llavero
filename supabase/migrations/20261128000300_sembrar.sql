@@ -13,9 +13,15 @@
 -- redondeado hacia arriba). src/demo/paridad.test.ts los recalcula y falla si
 -- se separan.
 --
--- Fechas: dentro del mes en curso (hora de Colombia), del día 4 al 25, sin pasar
--- de "ahora". En noviembre de 2026 son del 4 al 25 de noviembre; el 1 de
--- diciembre los pagos siguen contando como "gastado del mes".
+-- Fechas (hora de Colombia, UTC-5): las compras se reparten por DÍAS hacia atrás
+-- desde AYER, como mucho 2 por llave y día, con horas distintas, sin salir del
+-- inicio del periodo de su llave (mes para Gloria, semana para Tía Marta) y
+-- nunca en el futuro. Solo las que no caben en días anteriores del periodo
+-- (día 1 o 2 del mes, lunes para la semanal) caen HOY, con marcas distintas y
+-- anteriores a "ahora". Por eso Gloria tiene max_pagos_dia = 10: aun con 5
+-- pagos sembrados hoy le quedan 5 para la demo.
+-- sembrar_espacio_en(p_dueno, p_ahora) existe para probar con otra fecha;
+-- sembrar_espacio la llama con now().
 --
 -- Permisos: security definer, search_path fijo, execute SOLO para service_role.
 -- Nunca public, anon ni authenticated (cualquier visitante tiene un JWT
@@ -26,7 +32,7 @@
 
 begin;
 
-create or replace function public.sembrar_espacio(p_dueno uuid)
+create or replace function public.sembrar_espacio_en(p_dueno uuid, p_ahora timestamptz)
 returns boolean
 language plpgsql
 volatile
@@ -34,7 +40,11 @@ security definer
 set search_path = public
 as $$
 declare
-  v_ini        timestamptz := public.belo_inicio_periodo('mensual', now());
+  v_local      timestamp := (p_ahora at time zone 'UTC') - interval '5 hours';
+  v_hoy        date := v_local::date;
+  v_mes        date := date_trunc('month', v_local)::date;
+  v_sem        date := date_trunc('week', v_local)::date;
+  v_hoy_ini    timestamptz := (v_hoy::timestamp + interval '5 hours') at time zone 'UTC';
   v_gloria     uuid;
   v_marta      uuid;
   v_julian     uuid;
@@ -48,7 +58,7 @@ declare
   v_intento    uuid;
   v_filas      int;
 begin
-  if p_dueno is null then
+  if p_dueno is null or p_ahora is null then
     raise exception using errcode = 'P0001', message = 'ESPACIO_INVALIDO';
   end if;
   -- Serializa siembras y reinicios del mismo espacio.
@@ -66,18 +76,13 @@ begin
     return false;  -- ya sembrado: no duplica
   end if;
 
-  insert into public.belo_depositos (dueno_id, metodo, monto_micro, descripcion, creado_en)
-  values (p_dueno, 'ACH', 1250000000,
-          'Depósito por ACH desde su cuenta en EE. UU. (simulado)',
-          greatest(v_ini, least(v_ini + interval '2 days 15 hours', now() - interval '1 hour')));
-
   insert into public.belo_saldos (dueno_id, moneda, monto_micro)
   values (p_dueno, 'USDC', 1250000000);
 
   insert into public.llaves (dueno_id, nombre, relacion, ciudad, estado, telegram_chat_id, periodo,
                              cupo_cop, tope_pago_cop, categorias, max_pagos_dia, nota_estado)
   values (p_dueno, 'Gloria', 'mamá', 'Pereira', 'invitada', null, 'mensual', 800000, 150000,
-          array['mercado', 'salud', 'servicios', 'transporte'], 5,
+          array['mercado', 'salud', 'servicios', 'transporte'], 10,  -- 10: margen si hoy ya hay 5 pagos sembrados (pendiente de confirmar con el usuario)
           'Cambió de celular: Camilo la vuelve a invitar')
   returning id into v_gloria;
 
@@ -97,16 +102,43 @@ begin
   -- categoría, MCC, monto, USDC en micro y costo de conversión (literales; ver
   -- el test de paridad).
   for r in
-    select * from (values
-      ('gloria', 1, 4,  'DEMO0000001', 'Tienda Don José',     'Pereira', 'mercado',    '5411',  85000::bigint, 23646713::bigint,  859::bigint),
-      ('marta',  2, 8,  'DEMO0000005', 'Mercado La Alameda',  'Cali',    'mercado',    '5411',  55000::bigint, 15300815::bigint,  556::bigint),
-      ('gloria', 3, 11, 'DEMO0000001', 'Tienda Don José',     'Pereira', 'mercado',    '5411',  62000::bigint, 17248191::bigint,  626::bigint),
-      ('gloria', 4, 15, 'DEMO0000007', 'Gas del Eje',         'Pereira', 'servicios',  '4900', 120000::bigint, 33383595::bigint, 1212::bigint),
-      ('gloria', 5, 19, 'DEMO0000008', 'Taxi Pereira',        'Pereira', 'transporte', '4121',  45000::bigint, 12518848::bigint,  455::bigint),
-      ('marta',  6, 22, 'DEMO0000006', 'Taxi Cali',           'Cali',    'transporte', '4121',  35000::bigint,  9736882::bigint,  354::bigint),
-      ('gloria', 7, 25, 'DEMO0000004', 'Panadería La Espiga', 'Pereira', 'mercado',    '5462',  60000::bigint, 16691798::bigint,  606::bigint)
-    ) as t(quien, orden, dia, comercio_llave, comercio_nombre, comercio_ciudad, categoria, mcc,
-           monto_cop, usdc_micro, costo_cop)
+    with p as (
+      select * from (values
+        ('gloria', 1, 'DEMO0000001', 'Tienda Don José',     'Pereira', 'mercado',    '5411',  85000::bigint, 23646713::bigint,  859::bigint),
+        ('marta',  2, 'DEMO0000005', 'Mercado La Alameda',  'Cali',    'mercado',    '5411',  55000::bigint, 15300815::bigint,  556::bigint),
+        ('gloria', 3, 'DEMO0000001', 'Tienda Don José',     'Pereira', 'mercado',    '5411',  62000::bigint, 17248191::bigint,  626::bigint),
+        ('gloria', 4, 'DEMO0000007', 'Gas del Eje',         'Pereira', 'servicios',  '4900', 120000::bigint, 33383595::bigint, 1212::bigint),
+        ('gloria', 5, 'DEMO0000008', 'Taxi Pereira',        'Pereira', 'transporte', '4121',  45000::bigint, 12518848::bigint,  455::bigint),
+        ('marta',  6, 'DEMO0000006', 'Taxi Cali',           'Cali',    'transporte', '4121',  35000::bigint,  9736882::bigint,  354::bigint),
+        ('gloria', 7, 'DEMO0000004', 'Panadería La Espiga', 'Pereira', 'mercado',    '5462',  60000::bigint, 16691798::bigint,  606::bigint)
+      ) as t(quien, orden, comercio_llave, comercio_nombre, comercio_ciudad, categoria, mcc,
+             monto_cop, usdc_micro, costo_cop)
+    ),
+    -- k = 0 es la compra más reciente de su llave; hacia atrás: 2 compras por día.
+    q as (
+      select p.*,
+             (row_number() over (partition by quien order by orden desc) - 1)::int as k,
+             case quien when 'gloria' then v_hoy - v_mes else v_hoy - v_sem end as dias_disponibles
+      from p
+    ),
+    d as (
+      select q.*, 1 + q.k / 2 as atras, (1 + q.k / 2) > q.dias_disponibles as es_hoy
+      from q
+    ),
+    h as (
+      select d.*,
+             row_number() over (partition by es_hoy order by orden desc) as pos_hoy,
+             count(*) over (partition by es_hoy) as n_hoy
+      from d
+    )
+    select h.*,
+      case when h.es_hoy
+        then p_ahora - h.pos_hoy * greatest(
+               least(interval '7 minutes', (p_ahora - v_hoy_ini) / (h.n_hoy + 1)), interval '1 second')
+        else ((v_hoy - h.atras)::timestamp + (9 + h.orden) * interval '1 hour'
+              + h.orden * interval '7 minutes' + interval '5 hours') at time zone 'UTC'
+      end as ts
+    from h
     order by orden
   loop
     v_llave := case r.quien when 'gloria' then v_gloria else v_marta end;
@@ -115,8 +147,7 @@ begin
     v_nuevo := not exists (
       select 1 from public.belo_pagos where llave_id = v_llave and comercio_llave = r.comercio_llave
     );
-    v_ts := greatest(v_ini, least(v_ini + (r.dia - 1) * interval '1 day' + interval '15 hours',
-                                  now() - (8 - r.orden) * interval '1 minute'));
+    v_ts := r.ts;
 
     insert into public.belo_swaps (dueno_id, llave_id, monto_cop, usdc_micro, tasa_referencia,
                                    tasa_aplicada, spread, fuente_tasa, creado_en, vence_en, estado)
@@ -150,12 +181,30 @@ begin
                                'qrTrxid', null, 'montoCop', r.monto_cop),
             v_ts);
 
-    update public.belo_saldos set monto_micro = monto_micro - r.usdc_micro, actualizado_en = now()
+    update public.belo_saldos set monto_micro = monto_micro - r.usdc_micro, actualizado_en = p_ahora
     where dueno_id = p_dueno and moneda = 'USDC';
   end loop;
 
+  -- Depósito: el día anterior a la primera compra o el 3 del mes, lo que sea
+  -- anterior; nunca en el futuro (puede caer en el mes previo; no afecta cupos).
+  insert into public.belo_depositos (dueno_id, metodo, monto_micro, descripcion, creado_en)
+  select p_dueno, 'ACH', 1250000000, 'Depósito por ACH desde su cuenta en EE. UU. (simulado)',
+         least(min(creado_en) - interval '1 day',
+               ((v_mes + 2)::timestamp + interval '15 hours' + interval '5 hours') at time zone 'UTC')
+  from public.movimientos where dueno_id = p_dueno;
+
   return true;
 end
+$$;
+
+create or replace function public.sembrar_espacio(p_dueno uuid)
+returns boolean
+language sql
+volatile
+security definer
+set search_path = public
+as $$
+  select public.sembrar_espacio_en(p_dueno, now());
 $$;
 
 create or replace function public.reiniciar_espacio(p_dueno uuid, p_mantener_vinculo boolean default false)
@@ -198,8 +247,10 @@ begin
 end
 $$;
 
+revoke all on function public.sembrar_espacio_en(uuid, timestamptz) from public, anon, authenticated;
 revoke all on function public.sembrar_espacio(uuid) from public, anon, authenticated;
 revoke all on function public.reiniciar_espacio(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.sembrar_espacio_en(uuid, timestamptz) to service_role;
 grant execute on function public.sembrar_espacio(uuid) to service_role;
 grant execute on function public.reiniciar_espacio(uuid, boolean) to service_role;
 

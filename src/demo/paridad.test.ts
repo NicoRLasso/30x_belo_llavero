@@ -27,7 +27,7 @@ type PagoSql = {
 
 function leerPagos(): PagoSql[] {
   const fila =
-    /\('(gloria|marta)',\s*(\d+),\s*\d+,\s*'([^']+)',\s*'([^']+)',\s*'[^']+',\s*'([^']+)',\s*'\d+',\s*(\d+)::bigint,\s*(\d+)::bigint,\s*(\d+)::bigint\)/g;
+    /\('(gloria|marta)',\s*(\d+),\s*'([^']+)',\s*'([^']+)',\s*'[^']+',\s*'([^']+)',\s*'\d+',\s*(\d+)::bigint,\s*(\d+)::bigint,\s*(\d+)::bigint\)/g;
   return [...SQL.matchAll(fila)].map((m) => ({
     quien: m[1] ?? "",
     orden: Number(m[2]),
@@ -72,6 +72,10 @@ describe("paridad de la siembra con calculo.ts", () => {
     for (const p of pagos.filter((x) => x.quien === "gloria")) expect(p.montoCop).toBeLessThanOrEqual(150_000);
     for (const p of pagos.filter((x) => x.quien === "marta")) expect(p.montoCop).toBeLessThanOrEqual(80_000);
     expect(372_000).toBeLessThanOrEqual(800_000);
+  });
+
+  it("Gloria queda con margen en el límite diario (max_pagos_dia = 10)", () => {
+    expect(SQL).toMatch(/array\['mercado', 'salud', 'servicios', 'transporte'\], 10,/);
   });
 
   it("el saldo sembrado es 1.250 USDC menos lo convertido (cerca de 1.121 USDC)", () => {
