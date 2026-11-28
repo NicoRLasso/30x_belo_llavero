@@ -29,12 +29,13 @@ import {
   MENSAJE_YA_PAGADO,
 } from '@/telegram/plantillas/pago';
 import {
+  MENSAJE_ENLACE_REEMPLAZADO,
   mensajeVerificacion,
   TEXTO_BOTON_CANCELAR_ENLACE,
   TEXTO_BOTON_OTRO_ENLACE,
   TEXTO_BOTON_VERIFICAR,
 } from '@/telegram/plantillas/verificacion';
-import { crearEnlace, guardarMensajeDeEnlace, hayEnlaceRecien } from './tokens';
+import { cedeAOtroEnlace, crearEnlace, guardarMensajeDeEnlace, hayEnlaceRecien } from './tokens';
 
 const ESTADOS_EMITIBLES = ['propuesto', 'aprobado_excepcion'] as const;
 
@@ -92,26 +93,46 @@ async function quitarTeclado(ctx: ContextoBot, deps: DepsBot, messageId: number,
 }
 
 /**
+ * Fix S-166: el mensaje de un enlace reemplazado pasa a un texto corto, sin
+ * teclado, para no dejar dos mensajes iguales seguidos. Se llama DESPUÉS de
+ * quitarle el teclado: si editar el texto falla, al menos ya quedó sin botones.
+ * Tolerante: un fallo se registra (solo el nombre) y se sigue.
+ */
+async function retirarTexto(ctx: ContextoBot, deps: DepsBot, messageId: number): Promise<void> {
+  try {
+    const ok = await deps.telegram.editar(ctx.chatId, messageId, MENSAJE_ENLACE_REEMPLAZADO);
+    if (!ok) log('[verificacion] no se cambió el texto del enlace reemplazado; el flujo sigue');
+  } catch (e) {
+    log(`[verificacion] no se cambió el texto del enlace reemplazado (${e instanceof Error ? e.name : 'error'}); el flujo sigue`);
+  }
+}
+
+/**
  * Deja sin botones el mensaje tocado (la propuesta, o el enlace anterior si se
  * tocó "Pedir otro enlace") y los mensajes de los enlaces reemplazados, salvo
- * el del enlace nuevo. Cada mensaje, una vez.
+ * el del enlace nuevo; a los de enlaces reemplazados además les cambia el
+ * texto. Cada mensaje, una vez. `mensajeEnlace` `null`: no hay enlace nuevo
+ * (este toque cedió ante otro simultáneo) y el mensaje tocado lo atiende el otro.
  */
 async function quitarTecladosViejos(
   ctx: ContextoBot,
   deps: DepsBot,
-  mensajeEnlace: number,
+  mensajeEnlace: number | null,
   reemplazados: readonly number[],
 ): Promise<void> {
-  const hechos = new Set<number>([mensajeEnlace]);
+  const hechos = new Set<number>(mensajeEnlace === null ? [] : [mensajeEnlace]);
+  const deEnlace = new Set<number>(reemplazados);
   const origen = ctx.mensaje?.message_id;
-  if (origen !== undefined && !hechos.has(origen)) {
+  if (mensajeEnlace !== null && origen !== undefined && !hechos.has(origen)) {
     hechos.add(origen);
     await quitarTeclado(ctx, deps, origen, 'de la propuesta');
+    if (deEnlace.has(origen)) await retirarTexto(ctx, deps, origen);
   }
   for (const m of reemplazados) {
     if (hechos.has(m)) continue;
     hechos.add(m);
     await quitarTeclado(ctx, deps, m, 'del enlace reemplazado');
+    await retirarTexto(ctx, deps, m);
   }
 }
 
@@ -159,6 +180,14 @@ async function emitir(ctx: ContextoBot, intentoId: string, deps: DepsBot, sufijo
     sufijo,
     ahora: deps.ahora(),
   });
+
+  // Doble toque en paralelo: si otro toque simultáneo creó un enlace anterior
+  // (o reemplazó este), gana el otro y este no manda mensaje.
+  if (await cedeAOtroEnlace(deps.db, id, intento.id, deps.ahora())) {
+    log('[verificacion] otro toque simultáneo ya emite el enlace de este intento: no se emite otro');
+    await quitarTecladosViejos(ctx, deps, null, mensajesReemplazados);
+    return;
+  }
 
   // 5. Mensaje nuevo. Fila 1: el botón del enlace. Fila 2: "Pedir otro enlace"
   // (el mismo `pagar:` que lo emitió, con su cotización si la traía) y Cancelar.

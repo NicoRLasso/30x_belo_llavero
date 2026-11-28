@@ -14,6 +14,9 @@ export function mensajeVerificacion(montoCop: number, comercio: string): string 
   );
 }
 
+/** Texto al que pasa el mensaje de un enlace reemplazado por "Pedir otro enlace" (sin teclado). */
+export const MENSAJE_ENLACE_REEMPLAZADO = 'Este enlace ya no sirve. Usa el mensaje más reciente.';
+
 /** Botón Cancelar del mensaje del enlace (mismo callback `cancelar:<intentoId>` de la propuesta). */
 export const TEXTO_BOTON_CANCELAR_ENLACE = 'Cancelar';
 
