@@ -43,23 +43,23 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
   const lleno = variante === 'lleno';
   return (
     <div className="flex-1 bg-noche font-marca text-texto">
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-8 sm:px-6 sm:py-12 lg:gap-24 lg:py-16">
-        <header className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
-          <div className="flex flex-col items-start gap-6">
+      <main className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-2 lg:gap-x-14 lg:gap-y-24 lg:py-16">
+        <header className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <div className="flex flex-col items-start gap-5 sm:gap-6">
             <p className="max-w-full rounded-2xl bg-aviso-fondo px-3 py-1.5 text-xs font-medium leading-snug text-aviso-texto sm:text-sm">
               {ETIQUETA_PROTOTIPO}
             </p>
             <div className="flex flex-col gap-4">
-              <h1 className="text-base font-bold tracking-tight text-texto-suave">{TEXTOS.marca}</h1>
-              <p className="text-balance text-4xl font-bold leading-[1.08] tracking-tight text-titular sm:text-5xl">
+              <h1 className="text-sm font-semibold uppercase tracking-wide text-titular">{TEXTOS.marca}</h1>
+              <p className="text-balance text-3xl font-bold leading-[1.1] tracking-tight text-titular sm:text-5xl">
                 {TEXTOS.frase}
               </p>
             </div>
-            <p className="max-w-xl text-base leading-relaxed text-texto-suave sm:text-lg">{TEXTOS.paraQuien}</p>
-            <p className="max-w-xl border-l-4 border-violeta pl-4 text-base font-medium leading-relaxed text-titular sm:text-lg">
+            <p className="max-w-xl text-lg leading-7 text-texto">{TEXTOS.paraQuien}</p>
+            <p className="max-w-xl border-l-4 border-violeta pl-4 text-lg font-medium leading-7 text-titular">
               {TEXTOS.intencion}
             </p>
-            <p className="max-w-xl text-sm leading-relaxed text-texto-suave">{TEXTOS.ia}</p>
+            <p className="max-w-xl text-sm leading-6 text-texto-suave">{TEXTOS.ia}</p>
             <a
               href={lleno ? '#video' : '#pruebalo'}
               className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-white/30 px-6 text-base font-semibold text-titular hover:bg-white/10 ${FOCO}`}
@@ -70,11 +70,10 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
               </svg>
             </a>
           </div>
-          <Escena />
         </header>
 
         {lleno ? (
-          <section id="pruebalo" aria-label={TEXTOS.pruebaloTitulo} className="flex scroll-mt-6 flex-col gap-2">
+          <section id="pruebalo" aria-label={TEXTOS.pruebaloTitulo} className="flex scroll-mt-6 flex-col gap-2 lg:col-span-2">
             <Aviso>
               <p className="font-medium">{TEXTOS.lleno}</p>
               <p className="mt-1">{TEXTOS.llenoDetalle}</p>
@@ -84,19 +83,19 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
           <section
             id="pruebalo"
             aria-labelledby="titulo-pruebalo"
-            className="flex scroll-mt-6 flex-col gap-8 rounded-tarjeta bg-violeta p-5 text-white sm:p-10"
+            className="flex scroll-mt-6 flex-col gap-8 rounded-tarjeta bg-violeta p-5 text-white sm:p-10 lg:col-span-2"
           >
             <div className="flex flex-col gap-2">
               <h2 id="titulo-pruebalo" className="text-3xl font-bold tracking-tight sm:text-4xl">
                 {TEXTOS.pruebaloTitulo}
               </h2>
-              <p className="max-w-2xl text-base text-marca-100 sm:text-lg">{TEXTOS.pruebaloIntro}</p>
+              <p className="max-w-prose text-balance text-base text-marca-100 sm:text-lg">{TEXTOS.pruebaloIntro}</p>
             </div>
             {variante === 'vencido' ? <Aviso>{TEXTOS.vencido}</Aviso> : null}
             <ol className="grid gap-4 lg:grid-cols-3 lg:gap-6">
               <li className="flex gap-4 rounded-2xl bg-marca-950/60 p-5">
                 <Numero n={1} />
-                <div className="flex min-w-0 flex-1 flex-col gap-4">
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
                   <div>
                     <p className="font-semibold">{TEXTOS.paso1}</p>
                     <p className="mt-1 text-sm text-marca-100">{TEXTOS.paso1Detalle}</p>
@@ -113,7 +112,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
               </li>
               <li className="flex gap-4 rounded-2xl bg-marca-950/60 p-5">
                 <Numero n={3} />
-                <div className="flex min-w-0 flex-1 flex-col gap-4">
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
                   <div>
                     <p className="font-semibold">{TEXTOS.paso3}</p>
                     <p className="mt-1 text-sm text-marca-100">{TEXTOS.paso3Detalle}</p>
@@ -121,7 +120,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
                   <Link
                     href="/demo/qr"
                     prefetch={false}
-                    className={`inline-flex min-h-12 w-fit items-center rounded-full border border-white/60 px-6 text-sm font-semibold text-white hover:bg-white/10 ${FOCO}`}
+                    className={`inline-flex min-h-12 w-fit items-center rounded-full border border-white/60 lg:mb-7 px-6 text-sm font-semibold text-white hover:bg-white/10 ${FOCO}`}
                   >
                     {TEXTOS.enlaceQr}
                   </Link>
@@ -131,11 +130,15 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
           </section>
         )}
 
-        <div id="video" className="scroll-mt-6">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:self-center">
+          <Escena />
+        </div>
+
+        <div id="video" className="scroll-mt-6 lg:col-span-2">
           <Video />
         </div>
 
-        <section aria-labelledby="titulo-real" className="flex flex-col gap-6">
+        <section aria-labelledby="titulo-real" className="flex flex-col gap-6 lg:col-span-2">
           <h2 id="titulo-real" className="text-3xl font-bold tracking-tight text-titular sm:text-4xl">
             {TEXTOS.realTitulo}
           </h2>
@@ -169,7 +172,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
           </div>
         </section>
 
-        <footer className="flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-texto-suave">
+        <footer className="flex flex-col gap-2 border-t border-white/10 pb-10 pt-6 text-sm text-texto-suave lg:col-span-2">
           <p>{TEXTOS.pieAviso}</p>
           <a
             href={URL_REPOSITORIO}
