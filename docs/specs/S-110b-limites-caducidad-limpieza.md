@@ -1,7 +1,7 @@
 ---
 id: S-110b
 titulo: Límites de creación de espacios, caducidad a 72 h y limpieza perezosa
-estado: aprobada
+estado: verificado-auto   # falta: 21 peticiones y falsificación de cabeceras contra producción
 agente: constructor-backend
 complejidad:
   alcance: 1

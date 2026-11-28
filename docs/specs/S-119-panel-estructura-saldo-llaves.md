@@ -1,7 +1,7 @@
 ---
 id: S-119
 titulo: Panel del dueño - estructura de billetera, saldo, llaves y reinicio, por espacio
-estado: aprobada
+estado: verificado-auto   # falta: prueba humana a 640 px y botón de reinicio en navegador (Hito 1)
 agente: constructor-web
 complejidad:
   alcance: 1
