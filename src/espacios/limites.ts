@@ -1,7 +1,7 @@
 /**
  * Límites de creación de espacios (S-110b), enganchados en `antesDeCrear`.
  *
- * - 20 espacios por IP por hora y 300 por día (00:00 de Colombia) en total.
+ * - 20 espacios por red (IPv4, o bloque /64 en IPv6) por hora y 300 por día (00:00 de Colombia) en total.
  * - La IP nunca se guarda ni se registra en claro: solo `sha256(sal + ip)`.
  * - Dos capas: una comprobación previa barata (`comprobarLimites`, antes de
  *   crear el usuario anónimo, para que el rechazo no deje usuario ni fila) y
@@ -74,9 +74,47 @@ export function obtenerIp(headers: Pick<Headers, "get">): string {
   return "sin-ip";
 }
 
-/** SHA-256 hexadecimal de `sal + ip`. */
+/** Expande una IPv6 válida (con o sin cola IPv4 y zona) a sus 8 grupos de 16 bits. */
+function gruposIpv6(ip: string): number[] | null {
+  let texto = ip.split("%")[0] ?? "";
+  const cola = /^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/.exec(texto);
+  if (cola) {
+    const octetos = (cola[2] ?? "").split(".").map(Number);
+    const [a = 0, b = 0, c = 0, d = 0] = octetos;
+    texto = `${cola[1] ?? ""}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const mitades = texto.split("::");
+  if (mitades.length > 2) return null;
+  const separar = (t: string | undefined): string[] => (t ? t.split(":") : []);
+  const cabeza = separar(mitades[0]);
+  const resto = separar(mitades[1]);
+  const relleno = mitades.length === 2 ? 8 - cabeza.length - resto.length : 0;
+  if (relleno < 0 || (mitades.length === 1 && cabeza.length !== 8)) return null;
+  const grupos = [...cabeza, ...Array<string>(relleno).fill("0"), ...resto].map((g) => (/^[0-9a-f]{1,4}$/i.test(g) ? parseInt(g, 16) : NaN));
+  return grupos.length === 8 && grupos.every((g) => Number.isInteger(g)) ? grupos : null;
+}
+
+/**
+ * Clave de red que se cuenta contra el límite: IPv4 tal cual; IPv6 mapeada a
+ * IPv4 -> la IPv4; IPv6 -> su bloque /64 (`2001:db8:1:2::/64`); cualquier otra
+ * cosa (incluido `sin-ip`) -> `sin-ip`.
+ */
+export function claveDeRed(ip: string): string {
+  const version = isIP(ip.split("%")[0] ?? "");
+  if (version === 4) return ip;
+  if (version !== 6) return "sin-ip";
+  const g = gruposIpv6(ip);
+  if (!g) return "sin-ip";
+  const [g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0] = g;
+  if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0xffff) {
+    return `${g6 >> 8}.${g6 & 255}.${g7 >> 8}.${g7 & 255}`;
+  }
+  return `${[g0, g1, g2, g3].map((x) => x.toString(16)).join(":")}::/64`;
+}
+
+/** SHA-256 hexadecimal de `sal + claveDeRed(ip)`: nunca se guarda la IP ni la clave en claro. */
 export function hashIp(ip: string, sal: string): string {
-  return createHash("sha256").update(`${sal}${ip}`).digest("hex");
+  return createHash("sha256").update(`${sal}${claveDeRed(ip)}`).digest("hex");
 }
 
 /** Instante de las 00:00 de Colombia del día de `ahora`. */

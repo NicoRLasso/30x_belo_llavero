@@ -1,7 +1,7 @@
 ---
 id: S-141
 titulo: Panel y página de QR - reinicio que no desvincula por accidente, textos de invitación por llave y botón para descargar cada QR
-estado: aprobada
+estado: verificado-auto   # falta: confirmación de reinicio, QR de Julián y Tía Marta y descarga, en navegador real
 agente: constructor-web
 complejidad:
   alcance: 1

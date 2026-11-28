@@ -57,7 +57,7 @@ export function AbrirComoGloria({ llaveId }: { llaveId: string }) {
       {enlace ? (
         <>
           <p className="text-sm text-stone-700">Tu navegador no abrió la pestaña. Usa este enlace:</p>
-          <EnlaceInvitacion enlace={enlace} onListo={() => setEnlace(null)} />
+          <EnlaceInvitacion enlace={enlace} nombre="Gloria" onListo={() => setEnlace(null)} />
         </>
       ) : null}
     </div>
