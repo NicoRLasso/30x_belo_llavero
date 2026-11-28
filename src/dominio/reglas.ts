@@ -10,6 +10,24 @@ import type {
 // Límite por transacción Bre-B (técnico §1), marcado [S]: dato por confirmar.
 export const MAX_MONTO_TRANSACCION_COP = 12_110_000;
 
+function esEnteroNoNegativo(n: unknown): n is number {
+  return typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+}
+
+// Falla cerrado: cualquier dato corrupto de reglas o estado bloquea.
+function datosValidos(reglas: Reglas, estado: EstadoLlave): boolean {
+  return (
+    esEnteroNoNegativo(reglas.cupoCop) &&
+    esEnteroNoNegativo(reglas.topePagoCop) &&
+    esEnteroNoNegativo(reglas.maxPagosDia) &&
+    reglas.maxPagosDia >= 1 &&
+    Array.isArray(reglas.categorias) &&
+    esEnteroNoNegativo(estado.gastadoPeriodoCop) &&
+    esEnteroNoNegativo(estado.pagosHoy) &&
+    Array.isArray(estado.comerciosPagados)
+  );
+}
+
 /**
  * Decide si un pago está permitido, requiere excepción o está bloqueado.
  * Función pura. Los pasos 1 y 2 (llave no activa, monto inválido) nunca se
@@ -21,6 +39,11 @@ export function evaluar(
   pago: PagoPropuesto,
   opciones?: { excepcionAprobada?: boolean },
 ): Decision {
+  // 0. Datos corruptos: bloquea siempre, también con excepción aprobada
+  if (!datosValidos(reglas, estado)) {
+    return { tipo: "bloqueado", motivos: ["datos_invalidos"] };
+  }
+
   // 1. Estado de la llave
   if (estado.estado === "congelada") {
     return { tipo: "bloqueado", motivos: ["llave_congelada"] };

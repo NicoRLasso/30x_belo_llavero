@@ -55,6 +55,44 @@ const casos: Caso[] = [
   { nombre: "excepción aprobada con monto inválido", pago: { montoCop: 12_110_001 }, excepcion: true, esperado: { tipo: "bloqueado", motivos: ["monto_invalido"] } },
 ];
 
+describe("evaluar con datos corruptos (M4)", () => {
+  const malos: [string, unknown][] = [
+    ["NaN", NaN],
+    ["undefined", undefined],
+    ["-1", -1],
+    ["1.5", 1.5],
+    ["Infinity", Infinity],
+  ];
+  const campos: [string, string][] = [
+    ["reglas", "cupoCop"],
+    ["reglas", "topePagoCop"],
+    ["reglas", "maxPagosDia"],
+    ["estado", "gastadoPeriodoCop"],
+    ["estado", "pagosHoy"],
+  ];
+  const combos = campos.flatMap(([donde, campo]) =>
+    malos.flatMap(([nombre, valor]) =>
+      [false, true].map((exc) => ({ donde, campo, nombre, valor, exc })),
+    ),
+  );
+  const esperado: Decision = { tipo: "bloqueado", motivos: ["datos_invalidos"] };
+
+  it.each(combos)("$donde.$campo = $nombre (excepción $exc)", ({ donde, campo, valor, exc }) => {
+    const r = (donde === "reglas" ? { ...reglas, [campo]: valor } : reglas) as Reglas;
+    const e = (donde === "estado" ? { ...estadoBase, [campo]: valor } : estadoBase) as EstadoLlave;
+    expect(evaluar(r, e, pagoBase, { excepcionAprobada: exc })).toEqual(esperado);
+  });
+
+  it.each([false, true])("maxPagosDia 0 (excepción %s)", (exc) => {
+    expect(evaluar({ ...reglas, maxPagosDia: 0 }, estadoBase, pagoBase, { excepcionAprobada: exc })).toEqual(esperado);
+  });
+
+  it.each([false, true])("categorias ausente (excepción %s)", (exc) => {
+    const r = { ...reglas, categorias: undefined } as unknown as Reglas;
+    expect(evaluar(r, estadoBase, pagoBase, { excepcionAprobada: exc })).toEqual(esperado);
+  });
+});
+
 describe("evaluar", () => {
   it.each(casos)("$nombre", ({ estado, pago, excepcion, esperado }) => {
     const r = evaluar(

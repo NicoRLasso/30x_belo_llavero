@@ -39,7 +39,13 @@ export type MotivoExcepcion =
   | "sin_categoria"
   | "max_pagos_dia";
 
-export type MotivoBloqueo = "llave_congelada" | "llave_no_activa" | "monto_invalido";
+// `datos_invalidos` (corrección de seguridad M4): reglas o estado corruptos
+// (NaN, undefined, negativos, no enteros...) bloquean en vez de dejar pasar.
+export type MotivoBloqueo =
+  | "llave_congelada"
+  | "llave_no_activa"
+  | "monto_invalido"
+  | "datos_invalidos";
 
 export type Aviso = "comercio_nuevo";
 
