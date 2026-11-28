@@ -216,7 +216,8 @@ export async function proponerDesdeCadena(entrada: EntradaProponer, deps: DepsPr
     categoria: comercio.categoria,
     montoCop,
     qrTrxid: qr.trxid,
-    decision,
+    // Marca sin migración (como `recotizado`): la recotización la lee para mostrar el valor resaltado.
+    decision: comercio.montoEscrito ? { ...decision, montoEscrito: true } : decision,
     swapId: swap?.id ?? null,
     estado: decision.tipo === 'permitido' ? 'propuesto' : 'bloqueado',
     textoPersona,

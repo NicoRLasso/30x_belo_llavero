@@ -360,6 +360,43 @@ describe('confirmarPago: camino feliz', () => {
     expect(t.movimientos).toHaveLength(0);
     expect(t.editados[0]?.texto).toContain('Actualicé la cotización (');
   });
+
+  it('recotización de un valor escrito: sigue resaltado y en palabras; número = palabras = intento', async () => {
+    const f = sembrarIntento({ decision: { tipo: 'permitido', avisos: [], montoEscrito: true } }, 18_500);
+    const t = montar();
+    reloj = new Date(T0.getTime() + 41_000);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.ejecutar).not.toHaveBeenCalled();
+    expect(t.editados[0]?.texto).toBe(
+      [
+        'Comercio: Tienda Don Jose, Pereira (Mercado)',
+        'VALOR QUE ESCRIBISTE: $18.500',
+        '(dieciocho mil quinientos pesos)',
+        'Actualicé la cotización (10:00:41). Toca Pagar para confirmar.',
+      ].join('\n'),
+    );
+    expect(f.monto_cop).toBe(18_500);
+    // La marca sobrevive a la recotización (y se sigue marcando como recotizado).
+    expect(f.decision).toMatchObject({ montoEscrito: true, recotizado: true });
+  });
+
+  it('recotización de un QR con valor: formato "Valor"', async () => {
+    sembrarIntento();
+    const t = montar();
+    reloj = new Date(T0.getTime() + 41_000);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.editados[0]?.texto).toContain('Valor: $35.000');
+    expect(t.editados[0]?.texto).not.toContain('VALOR QUE ESCRIBISTE');
+  });
+
+  it('un intento antiguo sin la marca se trata como no escrito', async () => {
+    sembrarIntento({ decision: { tipo: 'permitido', avisos: [] } }, 18_500);
+    const t = montar();
+    reloj = new Date(T0.getTime() + 41_000);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.editados[0]?.texto).toContain('Valor: $18.500');
+    expect(t.editados[0]?.texto).not.toContain('VALOR QUE ESCRIBISTE');
+  });
 });
 
 describe('confirmarPago: doble toque', () => {

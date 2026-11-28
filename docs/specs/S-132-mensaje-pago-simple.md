@@ -107,4 +107,4 @@ Revisada el 28-nov. Corregido: S-133 en `depende_de` (mismo constructor, en orde
 
 ## Historial
 
-—
+- 28-nov (decisión del usuario): el valor escrito por la persona se ve SIEMPRE resaltado y en palabras, también en la recotización. Se guarda la marca `montoEscrito` en `intentos_pago.decision` (como `recotizado`, sin migración) y la recotización la lee; `montoEscrito` es obligatorio en `DatosComercio`. `confirmar.ts` solo cambia para pasar ese dato al armar el mensaje. Un intento antiguo sin la marca cuenta como no escrito. Reemplaza la línea de "Fuera de alcance/Comportamiento 4" que mostraba la recotización siempre con `Valor:`.

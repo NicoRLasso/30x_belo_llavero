@@ -65,7 +65,7 @@ export interface DatosComercio {
   categoria: Categoria;
   montoCop: number;
   /** El QR no traía valor y lo escribió la persona: se resalta y se escribe en palabras. */
-  montoEscrito?: boolean;
+  montoEscrito: boolean;
 }
 
 /**
@@ -75,7 +75,7 @@ export interface DatosComercio {
  */
 export function encabezadoComercio(c: DatosComercio): string {
   const comercio = `Comercio: ${nombreComercioVisible(c.nombre)}, ${nombreComercioVisible(c.ciudad)} (${nombreCategoria(c.categoria)})`;
-  if (c.montoEscrito === true) {
+  if (c.montoEscrito) {
     return [comercio, `VALOR QUE ESCRIBISTE: ${formatoCop(c.montoCop)}`, `(${pesosEnPalabras(c.montoCop)})`].join('\n');
   }
   return `${comercio}\nValor: ${formatoCop(c.montoCop)}`;
@@ -96,7 +96,7 @@ function lineaNuevo(avisos: readonly Aviso[]): string[] {
 
 export function propuesta(p: { comercio: DatosComercio; dueno: string; avisos: readonly Aviso[] }): string {
   const cierre =
-    p.comercio.montoEscrito === true
+    p.comercio.montoEscrito
       ? 'Si está bien, toca Pagar. Si no, toca Cancelar y vuelve a mandar el QR.'
       : `Se paga con la plata de ${p.dueno}. Toca Pagar para confirmar.`;
   return [encabezadoComercio(p.comercio), ...lineaNuevo(p.avisos), cierre].join('\n');
@@ -190,7 +190,7 @@ export function recotizada(p: { comercio: DatosComercio; swap: Swap }): string {
   const hora = horaColombia(p.swap.creadoEn);
   const actualice = hora === null ? 'Actualicé la cotización.' : `Actualicé la cotización (${hora}).`;
   return [
-    encabezadoComercio({ ...p.comercio, montoEscrito: false }),
+    encabezadoComercio(p.comercio),
     `${actualice} Toca Pagar para confirmar.`,
   ].join('\n');
 }

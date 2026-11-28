@@ -205,6 +205,7 @@ describe('proponerDesdeCadena: las cuatro muestras', () => {
     );
     expect(msg?.texto).not.toContain('primera vez');
     const intento = m.filas[0];
+    expect(intento?.decision).not.toHaveProperty('montoEscrito');
     expect(intento?.estado).toBe('propuesto');
     expect(intento?.swapId).toMatch(/^aaaaaaaa/);
     expect(intento?.telegramMessageId).toBe(100);
@@ -289,6 +290,7 @@ describe('proponerDesdeCadena: las cuatro muestras', () => {
       const texto = t.enviados[0]?.texto ?? '';
       expect(texto).toContain(`VALOR QUE ESCRIBISTE: ${cifra}\n${palabras}`);
       expect(m.filas[0]?.montoCop).toBe(monto);
+      expect(m.filas[0]?.decision).toMatchObject({ montoEscrito: true });
       expect(m.filas[0]?.montoCop).toBe(Number(/VALOR QUE ESCRIBISTE: \$([\d.]+)/.exec(texto)?.[1]?.replaceAll('.', '')));
     }
   });

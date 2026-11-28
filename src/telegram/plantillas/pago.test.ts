@@ -18,6 +18,7 @@ const DON_JOSE: DatosComercio = {
   llave: 'DEMO0000001',
   categoria: 'mercado',
   montoCop: 35_000,
+  montoEscrito: false,
 };
 const PANADERIA: DatosComercio = {
   nombre: 'PANADERIA LA ESPIGA',
@@ -33,6 +34,7 @@ const DROGUERIA: DatosComercio = {
   llave: 'DEMO0000002',
   categoria: 'salud',
   montoCop: 186_000,
+  montoEscrito: false,
 };
 
 function swap(creadoEn: string): Swap {
@@ -125,6 +127,17 @@ describe('recotizada', () => {
       [
         'Comercio: Drogueria San Rafael, Pereira (Salud)',
         'Valor: $186.000',
+        'Actualicé la cotización (10:42:15). Toca Pagar para confirmar.',
+      ].join('\n'),
+    );
+  });
+
+  it('recotización de un valor escrito: sigue resaltado y en palabras, con la línea de cotización', () => {
+    expect(recotizada({ comercio: { ...PANADERIA, montoCop: 1_250_000 }, swap: swap('2026-11-28T15:42:15Z') })).toBe(
+      [
+        'Comercio: Panaderia La Espiga, Pereira (Mercado)',
+        'VALOR QUE ESCRIBISTE: $1.250.000',
+        '(un millón doscientos cincuenta mil pesos)',
         'Actualicé la cotización (10:42:15). Toca Pagar para confirmar.',
       ].join('\n'),
     );

@@ -83,6 +83,7 @@ function datosComercio(i: Intento): DatosComercio {
     llave: i.comercio_llave,
     categoria: i.categoria,
     montoCop: i.monto_cop,
+    montoEscrito: esMontoEscrito(i),
   };
 }
 
@@ -126,6 +127,9 @@ function decisionRecotizada(decision: unknown): Json {
   const base = z.record(z.string(), z.json()).safeParse(decision);
   return base.success ? { ...base.data, recotizado: true } : { original: z.json().catch(null).parse(decision), recotizado: true };
 }
+
+/** El valor lo escribió la persona (marca puesta al proponer); un intento antiguo sin la marca no cuenta como escrito. */
+const esMontoEscrito = (i: Intento): boolean => z.object({ montoEscrito: z.literal(true) }).safeParse(i.decision).success;
 
 const esRecotizado = (i: Intento): boolean => z.object({ recotizado: z.literal(true) }).safeParse(i.decision).success;
 
