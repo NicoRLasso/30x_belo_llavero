@@ -127,6 +127,30 @@ export async function responderCallback(callbackId: string, texto?: string): Pro
   await llamar('answerCallbackQuery', { callback_query_id: callbackId, ...(texto !== undefined ? { text: texto } : {}) });
 }
 
+const RUTA_ARCHIVO = /^[A-Za-z0-9_\-./]+$/;
+const MAX_RUTA = 256;
+
+/** Valida `file_path` y arma la URL de descarga; lanza sin incluir token ni URL. */
+function urlArchivo(filePath: string): string {
+  const invalida = () => new ErrorTelegram('getFile', 0, 'Telegram devolvió una ruta de archivo no válida.');
+  if (
+    filePath.length === 0 ||
+    filePath.length > MAX_RUTA ||
+    !RUTA_ARCHIVO.test(filePath) ||
+    filePath.startsWith('/') ||
+    filePath.includes('//') ||
+    filePath.split('/').some((s) => s === '' || s === '.' || s === '..')
+  ) {
+    throw invalida();
+  }
+  const prefijo = `/file/bot${token()}/`;
+  const url = new URL(`${BASE}${prefijo}${filePath}`);
+  if (url.host !== 'api.telegram.org' || url.protocol !== 'https:' || !url.pathname.startsWith(prefijo)) {
+    throw invalida();
+  }
+  return url.toString();
+}
+
 export async function descargarArchivo(fileId: string, maxBytes = 5_000_000): Promise<Uint8Array> {
   const info = archivoSchema.safeParse(await llamar('getFile', { file_id: fileId }));
   if (!info.success) throw new ErrorTelegram('getFile', 0, 'Respuesta de getFile sin file_path.');
@@ -134,9 +158,10 @@ export async function descargarArchivo(fileId: string, maxBytes = 5_000_000): Pr
   if (info.data.file_size !== undefined && info.data.file_size > maxBytes) {
     throw new ErrorTelegram('getFile', 0, excede);
   }
+  const urlDescarga = urlArchivo(info.data.file_path);
   let res: Response;
   try {
-    res = await fetch(`${BASE}/file/bot${token()}/${info.data.file_path}`, { signal: AbortSignal.timeout(ESPERA_MS) });
+    res = await fetch(urlDescarga, { signal: AbortSignal.timeout(ESPERA_MS), redirect: 'error' });
   } catch {
     throw new ErrorTelegram('descarga', 0, 'No se pudo descargar el archivo de Telegram.');
   }

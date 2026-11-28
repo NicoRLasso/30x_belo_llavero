@@ -156,6 +156,37 @@ describe('descargarArchivo', () => {
     expect((fetchMock.mock.calls[1] as [string])[0]).toBe(`https://api.telegram.org/file/bot${TOKEN}/photos/a.jpg`);
   });
 
+  it.each([
+    '../../etc/passwd',
+    'a/../../x',
+    './x',
+    '//evil.example/x',
+    'https://evil.example/x',
+    '@evil.example/x',
+    'a.jpg?x=1',
+    'a.jpg#f',
+    'a b.jpg',
+    '/abs/x.jpg',
+    'a/./b',
+    'a'.repeat(257),
+    '',
+  ])('file_path %j se rechaza sin llamar a la descarga', async (ruta) => {
+    fetchMock.mockResolvedValueOnce(ok({ file_path: ruta }));
+    const e = (await descargarArchivo('fid').catch((x: unknown) => x)) as ErrorTelegram;
+    expect(e).toBeInstanceOf(ErrorTelegram);
+    expect(e.message).not.toContain(TOKEN);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('una ruta normal sigue descargando y no sigue redirecciones', async () => {
+    fetchMock.mockResolvedValueOnce(ok({ file_path: 'photos/file_12.jpg' }));
+    fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([9])));
+    expect(Array.from(await descargarArchivo('fid'))).toEqual([9]);
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe(`https://api.telegram.org/file/bot${TOKEN}/photos/file_12.jpg`);
+    expect(init.redirect).toBe('error');
+  });
+
   it('rechaza si getFile declara más que maxBytes', async () => {
     fetchMock.mockResolvedValueOnce(ok({ file_path: 'p.jpg', file_size: 11 }));
     await expect(descargarArchivo('fid', 10)).rejects.toBeInstanceOf(ErrorTelegram);
