@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Worktrees de los agentes y configuración de Claude Code: no son código del producto.
+    ".claude/**",
   ]),
 ]);
 
