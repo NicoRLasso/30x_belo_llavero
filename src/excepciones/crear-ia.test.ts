@@ -53,7 +53,8 @@ vi.mock('@/datos/llaves', () => ({
 }));
 
 const LLAVE = { id: 'l1', nombre: 'Marta', estado: 'activa' } as unknown as Llave;
-const DEPS = { db: {} as ClienteAdmin, ahora: () => new Date('2026-11-28T12:00:00Z') };
+const rpc = vi.fn();
+const DEPS = { db: { rpc } as unknown as ClienteAdmin, ahora: () => new Date('2026-11-28T12:00:00Z') };
 
 const BUENA = {
   resumen:
@@ -70,6 +71,8 @@ beforeEach(() => {
   mocks.parse.mockReset();
   mocks.insertar.mockReset();
   mocks.registrar.mockReset();
+  rpc.mockReset();
+  rpc.mockResolvedValue({ data: 1, error: null });
   mocks.insertar.mockImplementation(async (_db: unknown, n: Record<string, unknown>) => ({ id: 's1', ...n }));
   vi.stubEnv('ANTHROPIC_API_KEY', 'llave-de-prueba-no-real');
   vi.stubEnv('ANTHROPIC_MODELO_RAPIDO', 'claude-haiku-5-5');
@@ -151,5 +154,49 @@ describe('crearSolicitud con la redacción por defecto', () => {
     const evento = JSON.stringify(mocks.registrar.mock.calls[0]?.[0]);
     expect(evento).toContain('"origenBorrador":"ia"');
     expect(evento).not.toMatch(/MOTIVO-SECRETO|quiere pagar/);
+  });
+});
+
+describe('tope diario de IA por llave (S-124)', () => {
+  const eventos = (): string[] => mocks.registrar.mock.calls.map((c) => (c[0] as { evento: string }).evento);
+
+  it('la llamada número 30 todavía se permite: origen ia', async () => {
+    rpc.mockResolvedValue({ data: 30, error: null });
+    mocks.parse.mockResolvedValue({ parsed_output: BUENA });
+    expect((await crear()).tipo).toBe('creada');
+    expect(guardado().origen).toBe('ia');
+    expect(rpc).toHaveBeenCalledWith('uso_ia_consumir', expect.objectContaining({ p_llave_id: 'l1', p_dia: '2026-11-28', p_tope: 30 }));
+    expect(eventos()).not.toContain('ia_tope');
+  });
+
+  it('tope agotado (llamada 31): plantilla, 0 llamadas al modelo y una sola auditoría ia_tope', async () => {
+    rpc.mockResolvedValue({ data: 31, error: null });
+    mocks.parse.mockResolvedValue({ parsed_output: BUENA });
+    expect((await crear()).tipo).toBe('creada');
+    expect(guardado().origen).toBe('plantilla');
+    expect(mocks.parse).not.toHaveBeenCalled();
+    expect(eventos().filter((e) => e === 'ia_tope')).toHaveLength(1);
+  });
+
+  it('pasado el tope (llamada 32): plantilla y sin nueva auditoría ia_tope', async () => {
+    rpc.mockResolvedValue({ data: 32, error: null });
+    expect((await crear()).tipo).toBe('creada');
+    expect(guardado().origen).toBe('plantilla');
+    expect(mocks.parse).not.toHaveBeenCalled();
+    expect(eventos()).not.toContain('ia_tope');
+  });
+
+  it('el conteo lanza: plantilla, 0 llamadas al modelo y la solicitud se crea', async () => {
+    rpc.mockRejectedValue(new Error('caída'));
+    expect((await crear()).tipo).toBe('creada');
+    expect(guardado().origen).toBe('plantilla');
+    expect(mocks.parse).not.toHaveBeenCalled();
+  });
+
+  it('el conteo devuelve error: plantilla y 0 llamadas al modelo', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: '500' } });
+    expect((await crear()).tipo).toBe('creada');
+    expect(guardado().origen).toBe('plantilla');
+    expect(mocks.parse).not.toHaveBeenCalled();
   });
 });

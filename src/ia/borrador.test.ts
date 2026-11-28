@@ -67,7 +67,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const redactar = (ctx: ContextoSolicitud = CTX) => crear.redactarPorDefecto(ctx, { redactarBorrador: borr.redactarBorrador });
+const redactar = (ctx: ContextoSolicitud = CTX) => crear.redactarPorDefecto(ctx, { redactarBorrador: borr.redactarBorrador, reservar: async () => true });
 
 describe('redactarPorDefecto con el modelo simulado', () => {
   it('respuesta válida: origen ia y el texto del modelo', async () => {
@@ -129,7 +129,7 @@ describe('redactarPorDefecto con el modelo simulado', () => {
 
   it('el modelo no responde nunca: plantilla al vencer la espera', async () => {
     mocks.parse.mockReturnValue(new Promise(() => undefined));
-    const r = await crear.redactarPorDefecto(CTX, { redactarBorrador: borr.redactarBorrador, esperaMs: 30 });
+    const r = await crear.redactarPorDefecto(CTX, { redactarBorrador: borr.redactarBorrador, reservar: async () => true, esperaMs: 30 });
     expect(r.origen).toBe('plantilla');
   });
 
@@ -169,6 +169,7 @@ describe('redactarPorDefecto con el modelo simulado', () => {
 
   it('un redactarBorrador que lanza: plantilla', async () => {
     const r = await crear.redactarPorDefecto(CTX, {
+      reservar: async () => true,
       redactarBorrador: async () => {
         throw new Error('x');
       },

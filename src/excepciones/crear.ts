@@ -24,6 +24,8 @@ import type { Json } from '@/datos/tipos-db';
 import type { Decision, EstadoLlave, Reglas } from '@/dominio/tipos';
 import { redactarBorrador } from '@/ia/borrador';
 import { validarBorrador } from '@/ia/guardia';
+// Dependencia desde src/telegram: el contador del tope de IA (S-124) vive allí; se usa tal cual.
+import { reservarLlamadaIa } from '@/telegram/tope-ia';
 import {
   armarBorradorPlantilla,
   calcularExceso,
@@ -105,12 +107,19 @@ export async function redactarPorDefecto(
   ctx: ContextoSolicitud,
   deps: {
     redactarBorrador: (ctx: ContextoSolicitud) => Promise<Borrador | null>;
+    /** Cuenta la llamada en el tope diario de IA de la llave; `false` si está agotado o el conteo falló. */
+    reservar: () => Promise<boolean>;
     esperaMs?: number;
-  } = { redactarBorrador },
+  },
 ): Promise<{ borrador: Borrador; origen: 'ia' | 'plantilla' }> {
   const plantilla = { borrador: armarBorradorPlantilla(ctx), origen: 'plantilla' as const };
   let temporizador: ReturnType<typeof setTimeout> | undefined;
   try {
+    // Falla cerrado: sin tope disponible no se llama al modelo.
+    if (!(await deps.reservar())) {
+      console.warn('[excepciones] tope diario de IA agotado o sin conteo; se usa la plantilla');
+      return plantilla;
+    }
     const limite = new Promise<null>((resolver) => {
       temporizador = setTimeout(() => resolver(null), deps.esperaMs ?? ESPERA_IA_MS);
     });
@@ -195,7 +204,15 @@ export async function crearSolicitud(entrada: EntradaCrearSolicitud, deps: DepsD
 
   let redactado: { borrador: Borrador; origen: 'ia' | 'plantilla' };
   try {
-    const r = await (entrada.redactar ?? redactarPorDefecto)(contexto);
+    const redactar: Redactar =
+      entrada.redactar ??
+      ((c) =>
+        redactarPorDefecto(c, {
+          redactarBorrador,
+          // Cuenta en el tope diario de la llave (S-124) antes de llamar al modelo.
+          reservar: () => reservarLlamadaIa(evaluacion.llave, { db: deps.db, ahora: deps.ahora }),
+        }));
+    const r = await redactar(contexto);
     const valido = r ? BorradorZ.safeParse(r.borrador) : null;
     redactado =
       r && valido?.success && (r.origen === 'ia' || r.origen === 'plantilla')
