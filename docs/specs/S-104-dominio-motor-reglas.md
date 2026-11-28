@@ -1,7 +1,7 @@
 ---
 id: S-104
 titulo: Tipos del dominio, categorías por MCC y motor de reglas determinista
-estado: aprobada
+estado: hecho
 agente: constructor-backend
 complejidad:
   alcance: 2
