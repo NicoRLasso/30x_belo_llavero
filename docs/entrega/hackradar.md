@@ -15,6 +15,14 @@ La intención es que mandar plata a la familia deje de ser solo un giro: autonom
 Prototipo de hackathon, con datos simulados y no oficial de Belo.
 --- FIN ---
 
+## Descripción propuesta (pendiente de aprobación del usuario)
+
+Reemplazaría a la vigente solo si el usuario la aprueba. Conteo: 789 caracteres con espacios (un solo párrafo; límite del formulario: 5.000). Sin ejemplos ni personajes. Responde a qué problema resuelve, a quién sirve y qué podría ganar Belo (como hipótesis).
+
+--- INICIO ---
+Belo Llavero busca que mandar plata a la familia deje de ser solo un giro y se convierta en autonomía para quien la recibe y control para quien la envía. Quien envía da una llave con cupo y reglas; quien la recibe paga con la foto de un QR y un botón, en un chat que ya sabe usar, sin cuenta propia ni app bancaria nueva. Lo que se sale de las reglas vuelve al dueño para que decida. La intención es acercar la tecnología a personas con poco conocimiento técnico. Sirve a quien envía desde afuera, a quien recibe sin cuenta y al comercio de barrio que cobra con QR. Creemos que le abre a Belo personas que hoy no alcanza y que la plata se use dentro de Belo. La IA entiende los mensajes; el código decide; la persona confirma. Prototipo de hackathon con datos simulados, no oficial de Belo.
+--- FIN ---
+
 ## 1. Nombre del proyecto
 
 - Nombre: Belo Llavero

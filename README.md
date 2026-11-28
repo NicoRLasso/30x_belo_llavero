@@ -28,6 +28,15 @@
 - Demo: https://30x-belo-llavero.vercel.app
 - Video del pitch: pendiente
 
+## Para quién es y por qué importa
+
+- **El problema:** el reto de Belo habla de mover y usar plata entre países con comisiones altas, giros que tardan y pagos rechazados. Hoy mandar plata a la familia suele terminar en un giro: quien recibe necesita cuenta propia o ir a retirar efectivo, y quien envía pierde el control o presta su tarjeta y su clave.
+- **Lo que hace la llave:** resuelve el uso de la plata. Se paga con la foto de un QR y un botón, en un chat que la persona ya sabe usar. No exige instalar ni aprender nada nuevo.
+- **A quién sirve:** a quien manda plata desde afuera, a quien la recibe en Colombia sin cuenta propia o sin práctica con apps (sobre todo personas mayores) y al comercio de barrio que cobra con QR.
+- **El canal:** la demo usa Telegram. La visión es el chat que la gente ya tiene, como WhatsApp; hoy no existe en el producto.
+- **Qué podría ganar Belo (nuestra hipótesis):** creemos que activaría personas que hoy no alcanza, en un país donde Belo se propuso llegar a un millón de usuarios en su primer año y dice priorizar la activación de usuarios sobre las descargas. La plata de quien envía podría quedarse y usarse dentro de Belo, con más pagos con QR Bre-B. Cada beneficiario podría ser un futuro titular.
+- **Por qué podría probarse pronto:** se monta sobre piezas que Belo ya tiene (saldos, conversión, pagos). Es una función que Belo tendría que construir.
+
 ## Pruébalo en dos minutos
 
 1. Entra a la demo y toca **Probar**. Recibes tu propio espacio de prueba, sin registro. Entras al panel como Camilo, el dueño.
