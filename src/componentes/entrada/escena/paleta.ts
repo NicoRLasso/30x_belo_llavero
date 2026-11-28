@@ -10,7 +10,7 @@ export const MARCA = {
   violeta: "#5d18d1",
   violeta2: "#5300da",
   menta: "#00ffb2", // solo el visto bueno y un detalle de la pantalla del celular
-  plata: "#b4b9c2", // la línea de plata
+  plata: "#8a91a1", // la línea de plata (más oscura para leerse sobre el banner lavanda)
 } as const;
 
 export const FRIO = {

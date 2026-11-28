@@ -75,13 +75,13 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
             aria-hidden="true"
             className="pointer-events-none absolute -bottom-40 -left-24 -z-10 size-[26rem] rounded-full bg-marca-200/50 blur-3xl"
           />
-          <div className="mx-auto grid w-full max-w-6xl gap-x-12 gap-y-7 px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-12 lg:grid-cols-[0.85fr_1.15fr] lg:pb-24 lg:pt-16">
+          <div className="mx-auto grid w-full max-w-6xl gap-x-12 gap-y-7 px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-y-6 lg:pb-14 lg:pt-12">
             <div className="flex min-w-0 flex-col items-start gap-5 lg:col-start-1 lg:row-start-1">
               <p className="max-w-full rounded-2xl bg-aviso-claro-fondo px-3 py-1.5 text-xs font-medium leading-snug text-aviso-claro-texto sm:text-sm">
                 {ETIQUETA_PROTOTIPO}
               </p>
               <h1 className="text-sm font-semibold uppercase tracking-widest text-marca-800">{TEXTOS.marca}</h1>
-              <p className="text-balance text-[2rem] font-bold leading-[1.1] tracking-tight text-marca-950 sm:text-5xl lg:text-[3.25rem]">
+              <p className="text-balance text-[2rem] font-bold leading-[1.1] tracking-tight text-marca-950 sm:text-5xl">
                 {TEXTOS.frase}
               </p>
               <p className="max-w-xl text-lg leading-7 text-tinta-suave">{TEXTOS.paraQuien}</p>
@@ -99,7 +99,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
                     {botonProbar}
                     <a
                       href="#pruebalo"
-                      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-base font-semibold text-marca-800 hover:bg-white/70 ${FOCO}`}
+                      className={`inline-flex min-h-12 w-fit items-center justify-center gap-2 self-center rounded-full px-4 sm:self-auto text-base font-semibold text-marca-800 hover:bg-white/70 ${FOCO}`}
                     >
                       {TEXTOS.enlaceComoFunciona}
                       <Icono>
@@ -111,11 +111,13 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
               )}
             </div>
 
-            <div className="min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center">
-              <Escena />
+            <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+              <div className="xl:w-[120%]">
+                <Escena />
+              </div>
             </div>
 
-            <div className="flex min-w-0 flex-col items-start gap-4 lg:col-start-1 lg:row-start-3">
+            <div className="flex min-w-0 flex-col items-start gap-4 lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
               <p className="max-w-xl border-l-4 border-marca-600 pl-4 text-lg font-medium leading-7 text-marca-950">
                 {TEXTOS.intencion}
               </p>
@@ -233,8 +235,8 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
         </section>
       </main>
 
-      <footer className="px-4 pb-14 pt-12 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 text-sm text-tinta-suave">
+      <footer className="px-4 pb-16 pt-12 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 text-sm text-tinta-suave">
           <p>{TEXTOS.pieAviso}</p>
           <a
             href={URL_REPOSITORIO}

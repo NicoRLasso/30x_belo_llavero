@@ -33,7 +33,7 @@ export function Escena() {
       <p aria-hidden="true" className="absolute bottom-0 left-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-marca-950 shadow-suave">
         {TEXTOS.escenaAfuera}
       </p>
-      <p aria-hidden="true" className="absolute bottom-0 right-0 max-w-[48%] rounded-2xl bg-white px-3 py-1.5 text-right text-xs font-semibold leading-snug text-marca-950 shadow-suave">
+      <p aria-hidden="true" className="absolute bottom-0 right-0 max-w-[52%] text-balance rounded-2xl bg-white px-3 py-1.5 text-right text-xs font-semibold leading-snug text-marca-950 shadow-suave">
         {TEXTOS.escenaTienda}
       </p>
     </figure>
