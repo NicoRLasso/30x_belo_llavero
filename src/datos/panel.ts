@@ -70,7 +70,8 @@ export async function leerPanel(
   for (const r of [espacio, dueno, saldo, deposito, llaves, movimientos]) {
     if (r.error) throw new ErrorLecturaPanel(r.error.code);
   }
-  if (!espacio.data) return null;
+  // Segunda barrera: un espacio vencido nunca se pinta, aunque su fila siga en la base.
+  if (!espacio.data || !(Date.parse(espacio.data.expira_en) > ahora.getTime())) return null;
 
   const gastado = (llaveId: string, periodo: Periodo): number => {
     const inicio = inicioPeriodo(periodo, ahora).getTime();

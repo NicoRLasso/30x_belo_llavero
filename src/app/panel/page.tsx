@@ -3,6 +3,7 @@
  * por RLS con la sesión del visitante. Los huecos `#pruebalo`, `#bandeja`,
  * `#movimientos` y `#comparativa` los llenan S-120, S-121 y S-122.
  */
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { crearClienteSesion, exigirDueno, NoAutorizado } from "@/auth/servidor";
 import { BotonReinicio } from "@/componentes/panel/BotonReinicio";
@@ -25,7 +26,11 @@ export default async function Panel() {
     const { duenoId } = await exigirDueno();
     datos = await leerPanel(await crearClienteSesion(), duenoId);
   } catch (e) {
-    if (e instanceof NoAutorizado) redirect("/");
+    if (e instanceof NoAutorizado) {
+      // Con cookie de sesión pero sin espacio vigente: venció. Sin cookie: primera visita.
+      const conSesion = (await cookies()).getAll().some((c) => c.name.startsWith("sb-"));
+      redirect(conSesion ? A_ENTRADA_VENCIDO : "/");
+    }
     console.error("[panel] No se pudo leer el panel.");
     return <ErrorPanel />;
   }

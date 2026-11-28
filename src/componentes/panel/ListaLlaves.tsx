@@ -27,7 +27,12 @@ function Llave({ llave }: { llave: LlavePanel }) {
         <div className="flex items-start justify-between gap-3">
           <p className="min-w-0 text-base">
             <bdi className="font-semibold">{llave.nombre}</bdi>
-            <span className="text-stone-600">{` · ${mayuscula(llave.relacion)} · ${llave.ciudad}`}</span>
+            <span className="text-stone-600">
+              {" · "}
+              <bdi>{mayuscula(llave.relacion)}</bdi>
+              {" · "}
+              <bdi>{llave.ciudad}</bdi>
+            </span>
           </p>
           <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${estado.clase}`}>
             {estado.texto}
@@ -48,7 +53,9 @@ function Llave({ llave }: { llave: LlavePanel }) {
           />
         </div>
         <p className="mt-2 text-sm tabular-nums text-stone-800">{uso}</p>
-        {llave.notaEstado ? <p className="mt-1 text-sm text-stone-500">{llave.notaEstado}</p> : null}
+        {llave.notaEstado ? <p className="mt-1 text-sm text-stone-500">
+            <bdi>{llave.notaEstado}</bdi>
+          </p> : null}
       </Link>
     </li>
   );

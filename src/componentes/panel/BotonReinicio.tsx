@@ -24,7 +24,7 @@ export function BotonReinicio() {
         body: JSON.stringify({ mantenerVinculo: mantener }),
       });
       if (r.status === 401) {
-        window.location.assign("/");
+        router.push("/");
         return;
       }
       if (!r.ok) {
