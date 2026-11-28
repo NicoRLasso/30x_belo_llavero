@@ -99,15 +99,11 @@ Las variables están listadas, sin valores, en `.env.example`. No se suben secre
 Hecho por el equipo Pentevark para el Hackathon 30X (noviembre de 2026), reto «Plata sin fronteras» propuesto por Belo.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/pentevark-logo-oscuro.svg">
-    <img src="docs/marca/pentevark-logo.svg" alt="Pentevark" height="40">
-  </picture>
+  <img src="docs/marca/pentevark-logo.svg#gh-light-mode-only" alt="Pentevark" height="40">
+  <img src="docs/marca/pentevark-logo-oscuro.svg#gh-dark-mode-only" alt="Pentevark" height="40">
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/30x-logo-oscuro.svg">
-    <img src="docs/marca/30x-logo.svg" alt="30X" height="40">
-  </picture>
+  <img src="docs/marca/30x-logo.svg#gh-light-mode-only" alt="30X" height="40">
+  <img src="docs/marca/30x-logo-oscuro.svg#gh-dark-mode-only" alt="30X" height="40">
 </p>
 
 *Proyecto hecho para un hackathon. No es un producto de Belo ni está respaldado por Belo.*
