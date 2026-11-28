@@ -17,7 +17,7 @@ const { MENSAJE_ERROR_GENERICO, marcarUpdateNuevo, procesarUpdate, telegramToler
 const TEXTO_PRIVADO = 'mi cédula es 1234567890';
 const update: Update = {
   update_id: 900000201,
-  message: { message_id: 1, chat: { id: 990000001 }, text: TEXTO_PRIVADO },
+  message: { message_id: 1, chat: { id: 990000001, type: 'private' }, text: TEXTO_PRIVADO },
 };
 const LLAVE = { id: '11111111-1111-4111-8111-111111111111', dueno_id: '22222222-2222-4222-8222-222222222222' } as Llave;
 
@@ -87,7 +87,15 @@ describe('procesarUpdate', () => {
   it('en un callback que falla, también responde el callback', async () => {
     m.llavePorChat.mockRejectedValue(new Error('x'));
     const telegram = { enviar: vi.fn().mockResolvedValue(null), editar: vi.fn(), responderCallback: vi.fn().mockResolvedValue(true) };
-    const cb: Update = { update_id: 900000202, callback_query: { id: 'cb1', from: { id: 990000001 }, data: 'pagar:x' } };
+    const cb: Update = {
+      update_id: 900000202,
+      callback_query: {
+        id: 'cb1',
+        from: { id: 990000001 },
+        message: { message_id: 3, chat: { id: 990000001, type: 'private' } },
+        data: 'pagar:x',
+      },
+    };
     await procesarUpdate(cb, depsCon(telegram));
     expect(telegram.responderCallback).toHaveBeenCalledWith('cb1');
     expect(telegram.enviar).toHaveBeenCalledWith(990000001, MENSAJE_ERROR_GENERICO);
@@ -111,6 +119,74 @@ describe('procesarUpdate', () => {
     m.texto.mockRejectedValue(new Error('x'));
     const telegram = { enviar: vi.fn().mockRejectedValue(new Error('y')), editar: vi.fn(), responderCallback: vi.fn() };
     await expect(procesarUpdate(update, depsCon(telegram))).resolves.toBeUndefined();
+  });
+});
+
+describe('procesarUpdate: solo chats privados (S-136)', () => {
+  const telegramVacio = () => ({
+    enviar: vi.fn().mockResolvedValue(null),
+    editar: vi.fn(),
+    responderCallback: vi.fn().mockResolvedValue(true),
+  });
+  const mensajeDe = (chat: { id: number; type?: string }, text: string): Update => ({
+    update_id: 900000300,
+    message: { message_id: 1, chat, from: { id: 990000001 }, text },
+  });
+  const callbackDe = (chat: { id: number; type?: string } | null, fromId: number, data = 'pagar:abc'): Update => ({
+    update_id: 900000301,
+    callback_query: {
+      id: 'cbX',
+      from: { id: fromId },
+      ...(chat ? { message: { message_id: 4, chat } } : {}),
+      data,
+    },
+  });
+
+  it.each([
+    ['group', { id: -100, type: 'group' }],
+    ['supergroup', { id: -1001, type: 'supergroup' }],
+    ['channel', { id: -1002, type: 'channel' }],
+    ['sin type', { id: 990000001 }],
+  ])('mensaje de chat %s: se ignora (ni envía, ni lee la llave, ni enruta)', async (_n, chat) => {
+    const telegram = telegramVacio();
+    await procesarUpdate(mensajeDe(chat, '/start tok_valido_123'), depsCon(telegram));
+    expect(telegram.enviar).not.toHaveBeenCalled();
+    expect(telegram.responderCallback).not.toHaveBeenCalled();
+    expect(m.llavePorChat).not.toHaveBeenCalled();
+    expect(m.texto).not.toHaveBeenCalled();
+    expect(registros()).toContain('[telegram] update de chat no privado ignorado');
+    expect(registros()).not.toContain('tok_valido_123');
+    expect(registros()).not.toContain('990000001');
+  });
+
+  it.each([
+    ['desde un grupo', callbackDe({ id: -100, type: 'group' }, 990000001)],
+    ['desde un supergrupo', callbackDe({ id: -1001, type: 'supergroup' }, 990000001)],
+    ['con from.id distinto de chat.id', callbackDe({ id: 990000001, type: 'private' }, 555)],
+    ['sin message', callbackDe(null, 990000001)],
+    ['con chat sin type', callbackDe({ id: 990000001 }, 990000001)],
+  ])('callback pagar %s: solo responderCallback', async (_n, cb) => {
+    const telegram = telegramVacio();
+    await procesarUpdate(cb, depsCon(telegram));
+    expect(telegram.responderCallback).toHaveBeenCalledTimes(1);
+    expect(telegram.responderCallback).toHaveBeenCalledWith('cbX');
+    expect(telegram.enviar).not.toHaveBeenCalled();
+    expect(telegram.editar).not.toHaveBeenCalled();
+    expect(m.llavePorChat).not.toHaveBeenCalled();
+  });
+
+  it('regresión: el mismo mensaje en chat privado sigue llegando al manejador', async () => {
+    const telegram = telegramVacio();
+    await procesarUpdate(mensajeDe({ id: 990000001, type: 'private' }, 'hola'), depsCon(telegram));
+    expect(m.llavePorChat).toHaveBeenCalledTimes(1);
+    expect(m.texto).toHaveBeenCalledTimes(1);
+  });
+
+  it('regresión: el callback del dueño en su chat privado sigue pasando (llega a la llave)', async () => {
+    const telegram = telegramVacio();
+    await procesarUpdate(callbackDe({ id: 990000001, type: 'private' }, 990000001, 'otro:x'), depsCon(telegram));
+    expect(m.llavePorChat).toHaveBeenCalledTimes(1);
+    expect(telegram.responderCallback).toHaveBeenCalledWith('cbX');
   });
 });
 

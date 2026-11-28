@@ -96,8 +96,33 @@ export async function marcarUpdateNuevo(db: Pick<ClienteAdmin, 'from'>, updateId
   return Array.isArray(data) && data.length > 0;
 }
 
+/**
+ * S-136: el bot solo atiende chats privados. Un mensaje vale si `chat.type` es
+ * `private`; un botón vale si además lo toca la misma persona del chat
+ * (`from.id === chat.id`). Falta de `type` o cualquier otro valor: no vale.
+ */
+function esUpdateAtendible(update: Update): boolean {
+  if (update.message) return update.message.chat.type === 'private';
+  const cb = update.callback_query;
+  if (cb) {
+    const m = cb.message;
+    return m !== undefined && m.chat.type === 'private' && cb.from.id === m.chat.id;
+  }
+  return true;
+}
+
 /** Procesa un update. Nunca lanza. */
 export async function procesarUpdate(update: Update, deps: DepsBot): Promise<void> {
+  if (!esUpdateAtendible(update)) {
+    console.warn('[telegram] update de chat no privado ignorado');
+    try {
+      // Solo quita el "cargando" del botón; no se envía nada ni se lee la llave.
+      if (update.callback_query) await deps.telegram.responderCallback(update.callback_query.id);
+    } catch {
+      // `deps.telegram` es tolerante; esto solo cubre una implementación que lance.
+    }
+    return;
+  }
   try {
     await enrutar(update, deps);
   } catch (e) {

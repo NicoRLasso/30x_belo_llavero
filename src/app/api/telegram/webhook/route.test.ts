@@ -42,7 +42,7 @@ const SECRETO = 'Secreto_De_Prueba-123';
 const URL_WEBHOOK = 'http://localhost/api/telegram/webhook';
 
 function update(id: number) {
-  return { update_id: id, message: { message_id: 1, chat: { id: 990000001 }, text: 'hola' } };
+  return { update_id: id, message: { message_id: 1, chat: { id: 990000001, type: 'private' }, text: 'hola' } };
 }
 
 function peticion(cuerpo: string | null, secreto: string | null = SECRETO, cabecera = 'X-Telegram-Bot-Api-Secret-Token') {

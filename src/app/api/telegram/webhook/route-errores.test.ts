@@ -71,7 +71,7 @@ function peticion(id: number): Request {
   return new Request('http://localhost/api/telegram/webhook', {
     method: 'POST',
     headers: { 'X-Telegram-Bot-Api-Secret-Token': SECRETO },
-    body: JSON.stringify({ update_id: id, message: { message_id: 1, chat: { id: 990000001 }, text: PRIVADO } }),
+    body: JSON.stringify({ update_id: id, message: { message_id: 1, chat: { id: 990000001, type: 'private' }, text: PRIVADO } }),
   });
 }
 

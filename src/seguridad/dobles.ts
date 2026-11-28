@@ -548,7 +548,7 @@ const nuevoUpdateId = (): number => ++contadorUpdate;
 function updateTexto(chat: number, texto: string, id = nuevoUpdateId()): Update {
   return updateSchema.parse({
     update_id: id,
-    message: { message_id: id, chat: { id: chat }, from: { id: chat, first_name: 'Persona' }, text: texto },
+    message: { message_id: id, chat: { id: chat, type: 'private' }, from: { id: chat, first_name: 'Persona' }, text: texto },
   });
 }
 
@@ -557,7 +557,7 @@ function updateFoto(chat: number, pie: string | null, id = nuevoUpdateId()): Upd
     update_id: id,
     message: {
       message_id: id,
-      chat: { id: chat },
+      chat: { id: chat, type: 'private' },
       from: { id: chat, first_name: 'Persona' },
       photo: [{ file_id: 'foto-seg', file_unique_id: 'u-seg', width: 800, height: 800, file_size: 20_000 }],
       ...(pie !== null ? { caption: pie } : {}),
@@ -571,7 +571,7 @@ function updateCallback(chat: number, data: string, id = nuevoUpdateId()): Updat
     callback_query: {
       id: `cb-${id}`,
       from: { id: chat, first_name: 'Persona' },
-      message: { message_id: 7, chat: { id: chat } },
+      message: { message_id: 7, chat: { id: chat, type: 'private' } },
       data,
     },
   });
