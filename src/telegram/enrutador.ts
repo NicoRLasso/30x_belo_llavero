@@ -24,7 +24,7 @@ import { manejarMonto } from './manejadores/monto';
 import { manejarMotivo } from './manejadores/motivo';
 import { manejarStart } from './manejadores/start';
 import { manejarTexto } from './manejadores/texto';
-import { intencionBasica } from './intencion-basica';
+import { pideAyudaCerrada } from './intencion-basica';
 import { enviarMenu, responderAyuda, responderCupo, responderPagos } from './menu';
 import type { Mensaje, Update } from './tipos';
 
@@ -142,7 +142,7 @@ export async function enrutar(update: Update, deps: DepsBot): Promise<void> {
           return enviarMenu(ctx, deps, TEXTO_COMANDO_DESCONOCIDO);
       }
     }
-    if (texto.length <= MAX_AYUDA_CORTA && intencionBasica(texto) === 'ayuda') return responderAyuda(ctx, deps);
+    if (texto.length <= MAX_AYUDA_CORTA && pideAyudaCerrada(texto)) return responderAyuda(ctx, deps);
 
     // 6. Cadena de QR pegada.
     if (pareceCodigoQr(texto)) return manejarCodigo(ctx, deps);

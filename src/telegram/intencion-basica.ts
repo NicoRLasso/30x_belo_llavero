@@ -56,17 +56,45 @@ const SIN_SIGUIENTE = new Set(["limite", "tope", "restriccion", "restricciones"]
 const CUPO = new Set(["cuanto", "queda", "cupo", "saldo", "tope"]);
 const PAGOS = new Set(["pagos", "movimientos"]);
 const MENU = new Set(["hola"]);
-/** Frases de ayuda (S-134), ya normalizadas: deben aparecer completas y seguidas. */
-const FRASES_AYUDA: string[][] = [
-  ["ayuda"],
-  ["ayudame"],
-  ["no", "entiendo"],
-  ["no", "se", "como"],
-  ["como", "pago"],
-  ["como", "se", "paga"],
-  ["como", "funciona"],
-  ["que", "hago"],
-];
+/**
+ * Peticiones de ayuda (S-134): el texto ENTERO, normalizado y sin cortesías,
+ * debe ser una de estas frases. Contener la palabra no basta ("ayuda médica").
+ */
+const FRASES_AYUDA_CERRADAS = new Set([
+  "ayuda",
+  "ayudame",
+  "ayudeme",
+  "necesito ayuda",
+  "no entiendo",
+  "no entendi",
+  "como pago",
+  "como funciona",
+  "como funciona esto",
+  "que hago",
+  "no se que hacer",
+]);
+/** Solo para el texto libre sin conversación en curso. */
+const FRASES_AYUDA_EXTRA = new Set(["como se paga", "no se como"]);
+const CORTESIAS = new Set(["porfa", "porfavor", "mijo", "mija", "gracias"]);
+
+function fraseNormalizada(ps: string[]): string {
+  return ps
+    .join(" ")
+    .replace(/\bpor favor\b/g, " ")
+    .split(" ")
+    .filter((p) => p !== "" && !CORTESIAS.has(p))
+    .join(" ");
+}
+
+/** Lista cerrada: usada también con una conversación en curso (el texto podría ser el valor o el motivo). */
+export function pideAyudaCerrada(texto: string): boolean {
+  return FRASES_AYUDA_CERRADAS.has(fraseNormalizada(palabras(texto)));
+}
+
+function pideAyuda(ps: string[]): boolean {
+  const f = fraseNormalizada(ps);
+  return FRASES_AYUDA_CERRADAS.has(f) || FRASES_AYUDA_EXTRA.has(f);
+}
 
 /** Solo se miran los primeros caracteres: un texto largo no cuesta más. */
 const MAX_CARACTERES = 500;
@@ -100,17 +128,10 @@ function pideCambiarReglas(ps: string[]): boolean {
   return hayCambio;
 }
 
-function contieneFrase(ps: string[], frase: string[]): boolean {
-  for (let i = 0; i + frase.length <= ps.length; i++) {
-    if (frase.every((w, j) => ps[i + j] === w)) return true;
-  }
-  return false;
-}
-
 export function intencionBasica(texto: string): IntencionBasica {
   const ps = palabras(texto);
   if (pideCambiarReglas(ps)) return "reglas";
-  if (FRASES_AYUDA.some((f) => contieneFrase(ps, f))) return "ayuda";
+  if (pideAyuda(ps)) return "ayuda";
   if (ps.some((p) => CUPO.has(p))) return "cupo";
   if (ps.some((p) => PAGOS.has(p))) return "pagos";
   if (ps.some((p) => MENU.has(p))) return "menu";

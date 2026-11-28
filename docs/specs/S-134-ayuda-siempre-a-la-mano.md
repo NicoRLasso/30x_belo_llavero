@@ -96,4 +96,5 @@ Revisada el 28-nov. Corregido: alcance 2 (total 7, sigue `sonnet`); si pasa de 6
 
 ## Historial
 
-—
+- 28-nov: "menu" nunca estuvo en la intención básica (solo "hola"); el menú se pide con `/menu` y el botón. No se añadió para no romper "regálame el menú" → "desconocida".
+- 28-nov (verificador): la ayuda por palabra contenida secuestraba motivos y valores ("ayuda médica", "cómo pago el gas"). Ahora la frase entera, normalizada y sin cortesías, debe estar en una lista cerrada; con conversación en curso solo aplica esa lista.

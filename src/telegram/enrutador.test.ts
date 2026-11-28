@@ -98,6 +98,28 @@ function soloLlamado(fn: ReturnType<typeof vi.fn>): ContextoBot {
   return ctx;
 }
 
+const FRASES_NO_AYUDA = [
+  'ayuda médica',
+  'es la ayuda del mes',
+  'es para ayuda de mi nieta',
+  'la ayuda de mi hijo',
+  'mi hija me ayuda',
+  'ayuda a mi vecina',
+  'ayuda social',
+  'pa la ayuda',
+  'cómo pago el gas',
+  'cómo pago la luz',
+  'como se paga la luz',
+  'como funciona el bus',
+  'como funciona la droguería',
+  'no entiendo la factura',
+  'no entiendo nada del recibo',
+  'no entiendo por qué',
+  'no sé cómo agradecerle',
+  'que hago con el cambio',
+  'qué hago mañana',
+];
+
 describe('enrutador, reglas 1 a 8', () => {
   it('1. /start llega a start, también sin llave', async () => {
     m.llavePorChat.mockResolvedValue(null);
@@ -225,6 +247,38 @@ describe('enrutador, reglas 1 a 8', () => {
         soloLlamado(m.ayuda);
       }
     });
+
+    it.each([
+      ['esperando_motivo', motivo, () => m.motivo],
+      ['esperando_monto', monto, () => m.monto],
+    ])('%s: ninguna de las 19 frases con una palabra de ayuda es ayuda; llega a su manejador', async (_n, conv, fn) => {
+      for (const texto of FRASES_NO_AYUDA) {
+        vi.clearAllMocks();
+        m.llavePorChat.mockResolvedValue(LLAVE);
+        m.leer.mockResolvedValue(conv);
+        await enrutar(conTexto(texto), deps);
+        expect(soloLlamado(fn()).texto).toBe(texto);
+      }
+    });
+
+    it('sin conversación, las 19 frases llegan a texto y no a la ayuda del enrutador', async () => {
+      for (const texto of FRASES_NO_AYUDA) {
+        vi.clearAllMocks();
+        m.llavePorChat.mockResolvedValue(LLAVE);
+        m.leer.mockResolvedValue(null);
+        await enrutar(conTexto(texto), deps);
+        expect(soloLlamado(m.texto).texto).toBe(texto);
+      }
+    });
+
+    it.each(['ayúdame por favor', 'ayudeme', 'necesito ayuda', 'no entendí', 'como funciona', 'no sé qué hacer', 'qué hago', 'Ayuda, mijo'])(
+      'con motivo vigente, la frase cerrada %j sí responde la ayuda',
+      async (texto) => {
+        m.leer.mockResolvedValue(motivo);
+        await enrutar(conTexto(texto), deps);
+        soloLlamado(m.ayuda);
+      },
+    );
 
     it('un texto de ayuda de más de 30 caracteres sigue su camino (la conversación lo lee)', async () => {
       m.leer.mockResolvedValue(monto);
