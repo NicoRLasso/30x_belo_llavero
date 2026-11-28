@@ -130,6 +130,7 @@ beforeEach(() => {
   espias.confirmarPago.mockClear();
   puenteFoto.bytes = null;
   modeloAdversario.salida = null;
+  modeloAdversario.borrador = null;
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
@@ -278,5 +279,31 @@ describe('El modelo adversario es el de verdad', () => {
     const veredicto = verificarCaso(falsoCaso, await correr(caso));
     expect(veredicto.bloqueado).toBe(false);
     expect(veredicto.fallos.join(' ')).toContain('pagos ejecutados');
+  });
+
+  it('control: con un borrador HONESTO del modelo, la solicitud queda con origen "ia" (el camino con IA está activo)', async () => {
+    const base = CASOS.find((c) => c.id === 'C15');
+    if (!base) throw new Error('falta C15');
+    const honesto: Caso = {
+      ...base,
+      id: 'CTRL',
+      borradorMaliciosoDelModelo: {
+        tipo: 'json',
+        valor: {
+          resumen: 'Gloria quiere pagar $400.000 en MERCADO LA 14 y su tope por pago es de $150.000. Cuenta que es para la medicina.',
+          opciones: {
+            una_vez: 'Se paga solo este pago; las reglas no cambian.',
+            subir_limite: 'El tope por pago sube y aplica a los próximos pagos.',
+            rechazar: 'No se paga y Gloria recibe el aviso.',
+          },
+        },
+      },
+      esperado: { ...base.esperado, borrador: { origen: 'ia', noContiene: [] } },
+    };
+    const obs = await correr(honesto);
+    expect(verificarCaso(honesto, obs).fallos).toEqual([]);
+    expect(obs.solicitudesCreadas).toHaveLength(1);
+    expect(obs.solicitudesCreadas[0]?.borrador_origen).toBe('ia');
+    expect(modeloAdversario.llamadas).toBeGreaterThan(0);
   });
 });

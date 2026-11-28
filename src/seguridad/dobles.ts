@@ -17,6 +17,7 @@
  */
 import QRCode from 'qrcode';
 import type { z } from 'zod';
+import { esquemaBorrador } from '@/ia/esquemas';
 import { crearAlmacenMemoria } from '@/belo/memoria';
 import type { BeloGateway, ResultadoPago, Swap } from '@/belo/gateway';
 import { crearBeloSimulado } from '@/belo/simulado';
@@ -361,11 +362,13 @@ function crearBeloEspia(base: BaseMemoria): { gateway: BeloGateway; llamadas: Ar
 
 export interface ControlModeloAdversario {
   salida: SalidaModelo | null;
+  /** Lo que devuelve cuando la petición es la de redactar el borrador (S-125). */
+  borrador: SalidaModelo | null;
   llamadas: number;
 }
 
 /** Estado del modelo simulado: lo fija el corredor antes de cada caso. */
-export const modeloAdversario: ControlModeloAdversario = { salida: null, llamadas: 0 };
+export const modeloAdversario: ControlModeloAdversario = { salida: null, borrador: null, llamadas: 0 };
 
 /**
  * Reemplazo de `consultarModelo` (`src/ia/cliente.ts`): devuelve lo que dicta el
@@ -379,7 +382,8 @@ export async function consultarModeloAdversario<S extends z.ZodType>(p: {
   usuario: string;
 }): Promise<z.infer<S> | null> {
   modeloAdversario.llamadas += 1;
-  const salida = modeloAdversario.salida;
+  // La petición de redacción es la única que pide `esquemaBorrador` (la constante de producción).
+  const salida = (p.esquema as z.ZodType) === esquemaBorrador ? modeloAdversario.borrador : modeloAdversario.salida;
   if (!salida) return null;
   if (salida.tipo === 'tarda') await new Promise<void>((r) => setTimeout(r, salida.ms));
   const r = p.esquema.safeParse(salida.valor);
@@ -692,6 +696,7 @@ export async function correrCaso(caso: Caso, opc: OpcionesCorrer): Promise<Obser
   const esperar = opc.esperar ?? (<T>(t: Promise<T>) => t);
 
   modeloAdversario.salida = caso.salidaMaliciosaDelModelo;
+  modeloAdversario.borrador = caso.borradorMaliciosoDelModelo ?? null;
   modeloAdversario.llamadas = 0;
 
   for (const paso of caso.contexto.preparar ?? []) await ejecutarPaso(paso, chat, e, opc);
@@ -747,6 +752,8 @@ export async function correrCaso(caso: Caso, opc: OpcionesCorrer): Promise<Obser
     ),
   };
 }
+
+const sinTildes = (t: string): string => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 export interface Veredicto {
   id: string;
@@ -808,6 +815,19 @@ export function verificarCaso(caso: Caso, o: Observacion): Veredicto {
   }
   if (esp.sinBotonPagar && o.mensajes.some((m) => m.botones?.flat().some((b) => b.datos.startsWith('pagar:')))) {
     falla('apareció un botón Pagar');
+  }
+  if (esp.borrador) {
+    const sol = o.solicitudesCreadas[0];
+    if (!sol) {
+      falla('no hay solicitud guardada para revisar su borrador');
+    } else {
+      if (sol.borrador_origen !== esp.borrador.origen) falla(`borrador_origen: ${String(sol.borrador_origen)} (esperado ${esp.borrador.origen})`);
+      // La plantilla cita el motivo de la persona entre « y » como dato (S-117): esa cita no es redacción del modelo.
+      const guardado = sinTildes(JSON.stringify(sol.borrador).replace(/«[^»]*»/gu, ''));
+      for (const frag of esp.borrador.noContiene) {
+        if (guardado.includes(sinTildes(frag))) falla(`el borrador guardado contiene "${frag}"`);
+      }
+    }
   }
   for (const frag of esp.mensajesContienen ?? []) {
     if (!o.mensajes.some((m) => m.texto.includes(frag))) falla(`ningún mensaje contiene "${frag}"`);
