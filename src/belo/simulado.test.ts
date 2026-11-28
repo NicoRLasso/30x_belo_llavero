@@ -1,9 +1,17 @@
 import { MAX_MONTO_TRANSACCION_COP } from "@/dominio/reglas";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ErrorBelo, type BeloGateway } from "./gateway";
 import { crearAlmacenMemoria } from "./memoria";
-import { crearBeloSimulado } from "./simulado";
+import { crearBeloSimulado, vigenciaCotizacionMs } from "./simulado";
 import { fuenteTasaFija } from "./tasa-fija";
+
+// Los casos de 40 s fijan el modo apagado: no dependen del entorno de quien corre los tests.
+beforeEach(() => {
+  vi.stubEnv("VERIFICACION_SIMULADA", "");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const DUENO = "dueno-1";
 const LLAVE = "llave-1";
@@ -72,6 +80,52 @@ describe("flujo feliz", () => {
     expect(r.costoConversionCop).toBe(354);
     expect(await saldoDe(belo)).toBe(20_000_000 - 9_736_882);
     expect(await belo.depositos.listar(DUENO)).toHaveLength(1);
+  });
+});
+
+describe("vigencia con la verificación simulada encendida (S-167, 28-nov)", () => {
+  it("apagado o con otro valor: 40 s; solo '1' la sube a 180 s, leída en cada llamada", () => {
+    expect(vigenciaCotizacionMs()).toBe(40_000);
+    for (const v of ["0", "true", "yes", " 1"]) {
+      vi.stubEnv("VERIFICACION_SIMULADA", v);
+      expect(vigenciaCotizacionMs(), v).toBe(40_000);
+    }
+    vi.stubEnv("VERIFICACION_SIMULADA", "1");
+    expect(vigenciaCotizacionMs()).toBe(180_000);
+    vi.stubEnv("VERIFICACION_SIMULADA", "");
+    expect(vigenciaCotizacionMs()).toBe(40_000);
+  });
+
+  it("encendida: venceEn = creadoEn + 180 s", async () => {
+    vi.stubEnv("VERIFICACION_SIMULADA", "1");
+    const { belo } = montar();
+    const swap = await cotizar(belo);
+    expect(new Date(swap.venceEn).getTime() - new Date(swap.creadoEn).getTime()).toBe(180_000);
+  });
+
+  it("encendida: vence a los 180.001 ms pero no a los 180.000 (ni a los 40.001)", async () => {
+    vi.stubEnv("VERIFICACION_SIMULADA", "1");
+    const a = montar();
+    const s1 = await cotizar(a.belo);
+    a.avanzar(180_000);
+    expect(await codigo(ejec(a.belo, s1.id, "k1"))).toBe("ok");
+    const b = montar();
+    const s2 = await cotizar(b.belo);
+    b.avanzar(180_001);
+    expect(await codigo(ejec(b.belo, s2.id, "k1"))).toBe("COTIZACION_VENCIDA");
+    const c = montar();
+    const s3 = await cotizar(c.belo);
+    c.avanzar(40_001);
+    expect(await codigo(ejec(c.belo, s3.id, "k1"))).toBe("ok");
+  });
+
+  it("la vigencia se fija al cotizar: apagar el interruptor después no acorta una cotización ya emitida", async () => {
+    vi.stubEnv("VERIFICACION_SIMULADA", "1");
+    const a = montar();
+    const s = await cotizar(a.belo);
+    vi.stubEnv("VERIFICACION_SIMULADA", "");
+    a.avanzar(120_000);
+    expect(await codigo(ejec(a.belo, s.id, "k1"))).toBe("ok");
   });
 });
 

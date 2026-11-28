@@ -30,8 +30,8 @@ import type { RespuestaConfirmar, RespuestaEstado } from './contrato';
 import { verificacionActiva } from './interruptor';
 import { FORMATO_TOKEN, hashDeToken } from './tokens';
 
-/** Duración de la reserva del canje: cubre una confirmación completa contra la base remota. */
-export const RESERVA_S = 20;
+/** Duración de la reserva del canje: cubre una confirmación completa contra la base remota (la ruta tiene `maxDuration = 60`). */
+export const RESERVA_S = 60;
 
 const ESTADOS_PAGABLES = ['propuesto', 'aprobado_excepcion'] as const;
 const esPagable = (i: Intento): boolean => ESTADOS_PAGABLES.some((e) => e === i.estado);
