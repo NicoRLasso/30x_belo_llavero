@@ -61,7 +61,8 @@ describe("manejarStart", () => {
     expect(enviar).toHaveBeenCalledTimes(1);
     expect(enviar).toHaveBeenCalledWith(
       990000001,
-      "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio.",
+      "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio.\n\nElige una opción:",
+      expect.any(Array),
     );
     expect(JSON.stringify(enviar.mock.calls)).not.toContain(TOKEN);
   });
@@ -75,6 +76,8 @@ describe("manejarStart", () => {
     expect(texto.split("\n")).toEqual([
       "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio.",
       "Este chat estaba vinculado a otro espacio de prueba; ahora quedó en este.",
+      "",
+      "Elige una opción:",
     ]);
   });
 
@@ -109,7 +112,7 @@ describe("manejarStart", () => {
   it("/start sin token con llave activa: ya la tiene", async () => {
     const { d, enviar } = deps();
     await manejarStart(ctx("/start", LLAVE), d);
-    expect(enviar).toHaveBeenCalledWith(990000001, "Ya tienes tu llave activa.");
+    expect(enviar).toHaveBeenCalledWith(990000001, "Ya tienes tu llave activa.\n\nElige una opción:", expect.any(Array));
   });
 
   it("/start sin token con llave congelada: no dice que está activa", async () => {
@@ -118,10 +121,10 @@ describe("manejarStart", () => {
     expect(enviar).toHaveBeenCalledWith(990000001, "Tu llave no está activa por ahora. Habla con quien te la dio.");
   });
 
-  it("los envíos no llevan parse_mode (solo chat y texto)", async () => {
+  it("los envíos no llevan parse_mode (solo chat, texto y botones)", async () => {
     m.aceptar.mockResolvedValue(OK);
     const { d, enviar } = deps();
     await manejarStart(ctx(`/start ${TOKEN}`), d);
-    expect((enviar.mock.calls[0] as unknown[]).length).toBe(2);
+    expect((enviar.mock.calls[0] as unknown[]).length).toBe(3);
   });
 });
