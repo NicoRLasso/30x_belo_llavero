@@ -1,7 +1,7 @@
 ---
 id: S-146
 titulo: Cuando el dueño no responde - aviso a la persona de que su solicitud sigue en espera
-estado: aprobada   # tiempo decidido por el usuario: 5 min (28-nov)
+estado: verificado-auto   # el aviso incluye valor y comercio (pedido del orquestador); no corre hasta activar S-147; falta revisor de seguridad del lote
 agente: constructor-backend
 complejidad:
   alcance: 1
