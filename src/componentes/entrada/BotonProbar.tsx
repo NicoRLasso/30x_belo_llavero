@@ -28,7 +28,7 @@ export function BotonProbar({ accion }: { accion: AccionProbar }) {
         type="submit"
         disabled={pendiente}
         aria-busy={pendiente}
-        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-marca-600 px-8 py-3 text-base font-semibold text-white shadow-boton transition-colors hover:bg-marca-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600 disabled:cursor-wait disabled:opacity-70 sm:w-fit"
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-noche px-8 py-3 text-base font-semibold text-white shadow-boton transition-colors hover:bg-marca-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600 disabled:cursor-wait disabled:opacity-70 sm:w-fit"
       >
         {pendiente ? (
           <span

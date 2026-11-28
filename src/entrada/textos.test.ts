@@ -32,15 +32,16 @@ describe('página de entrada (S-128)', () => {
   });
 
   it('todos los textos fijos y los de los QR pasan el filtro', () => {
-    const todos = [...Object.values(TEXTOS).flat(), ...Object.values(DEMUESTRA_QR), ETIQUETA_PROTOTIPO];
+    const todos = [...Object.values(TEXTOS).flat(2).flatMap((t) => (typeof t === 'string' ? [t] : Object.values(t))), ...Object.values(DEMUESTRA_QR), ETIQUETA_PROTOTIPO];
     expect(buscarPalabrasProhibidas(todos.join(' \n '))).toEqual([]);
   });
 
-  it.each(VARIANTES)('la variante %s lleva la etiqueta de prototipo, un solo h1 y el repositorio', (v) => {
+  it.each(VARIANTES)('la variante %s lleva un solo h1, el aviso único en el pie y el repositorio', (v) => {
     const h = html(v);
-    expect(h).toContain('Prototipo de hackathon · datos simulados · no oficial de Belo');
+    expect(h).toContain(TEXTOS.pieAviso);
+    expect(h).not.toContain(ETIQUETA_PROTOTIPO);
     expect(h.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(h).toContain('Qué es real y qué es simulado');
+    expect(h).toContain(TEXTOS.construidoTitulo);
     expect(h).toContain('https://github.com/NicoRLasso/30x_belo_llavero');
     expect(h).toContain('rel="noopener noreferrer"');
     expect(h).not.toContain('dangerouslySetInnerHTML');
@@ -79,11 +80,10 @@ describe('página de entrada (S-128)', () => {
     expect(varianteDe({ lleno: ['1', '1'] })).toBe('normal');
   });
 
-  it('las listas de real y simulado dicen solo lo que es cierto', () => {
-    expect(TEXTOS.real).toContain('La comprensión de mensajes con IA: solo interpreta; no decide ni paga');
-    expect(TEXTOS.real).toContain('La actualización en vivo del panel');
-    expect(TEXTOS.simulado).toContain('La verificación de identidad del dueño: no se hace en el prototipo; se da por hecha.');
-    expect(html('normal')).not.toContain('barandas');
+  it('la lista de lo que funciona describe lo real y la IA solo interpreta', () => {
+    expect(TEXTOS.construido).toContain('Confirmación con un botón antes de cada pago.');
+    expect(TEXTOS.construido.some((t) => /no paga, no aprueba ni cambia reglas/.test(t))).toBe(true);
+    expect(TEXTOS.construido.some((t) => /Bre-B/.test(t))).toBe(true);
     expect(DEMUESTRA_QR.licorera).toBe('Categoría no permitida: no pasa sin el permiso del dueño.');
   });
 
@@ -102,23 +102,21 @@ describe('página de entrada nueva (S-150)', () => {
     expect(TEXTOS.frase).toBe('Comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.');
   });
 
-  it('real y simulado son idénticos a los de S-128', () => {
-    expect(TEXTOS.real).toEqual([
-      'El bot de Telegram',
-      'La lectura del QR con el formato público de Bre-B',
-      'Las reglas de la llave',
-      'La aprobación del dueño',
-      'La comprensión de mensajes con IA: solo interpreta; no decide ni paga',
-      'La actualización en vivo del panel',
-    ]);
-    expect(TEXTOS.simulado).toEqual([
-      'La cuenta Belo',
-      'Los dólares digitales',
-      'La conversión y el pago al comercio',
-      'Los QR: son de muestra',
-      'El costo de conversión (1 %): es ilustrativo',
-      'La verificación de identidad del dueño: no se hace en el prototipo; se da por hecha.',
-    ]);
+  it('el único aviso de que es una demo está en el pie, sin columna de carencias', () => {
+    for (const v of VARIANTES) {
+      const t = texto(v);
+      expect(t).not.toMatch(/simulad|prototipo|no oficial/i);
+      expect(t.match(/datos de prueba/g)).toHaveLength(1);
+      expect(t.match(/producto oficial de Belo/g)).toHaveLength(1);
+      expect(t).not.toMatch(/rendimiento|ganancia|Superfinanciera|agente|QR verificado|más barato|Belo ofrece|cuenta verificada/i);
+    }
+    expect('construido' in TEXTOS && !('simulado' in TEXTOS)).toBe(true);
+  });
+
+  it('la sección de la llave explica cupo, reglas, destinatarios y qué pasa si algo se sale', () => {
+    const t = TEXTOS.llaveIdeas.map((i) => `${i.titulo} ${i.texto}`).join(' ');
+    expect(TEXTOS.llaveIdeas).toHaveLength(4);
+    for (const palabra of ['cupo', 'tope por pago', 'otro país', 'botón', 'dueño']) expect(t).toContain(palabra);
   });
 
   it('la portada lleva intención, línea de IA, escena y los enlaces de ancla según la variante', () => {

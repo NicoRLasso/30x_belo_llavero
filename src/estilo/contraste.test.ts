@@ -33,6 +33,11 @@ const pares: Par[] = [
   { textos: ["aviso-claro-texto"], fondos: ["aviso-claro-fondo"], minimo: 4.5 },
   { textos: ["marca-950"], fondos: ["menta", "aviso-claro-fondo"], minimo: 4.5 },
   { textos: ["marca-600"], fondos: ["marca-100", "aviso-claro-fondo"], minimo: 3 },
+  // S-150 (ronda negro/blanco/violeta): negro de Belo y blanco
+  { textos: ["noche"], fondos: [BLANCO, "marca-50", "marca-100", "menta"], minimo: 4.5 },
+  { textos: [BLANCO], fondos: ["noche", "carbon"], minimo: 4.5 },
+  { textos: ["menta"], fondos: ["noche", "carbon"], minimo: 3 },
+  { textos: ["marca-800", "tinta-suave"], fondos: [BLANCO, "marca-50"], minimo: 4.5 },
   // S-153 panel: texto sobre el hover de los botones teal-900 -> marca-800
   { textos: ["marca-100", BLANCO], fondos: ["marca-800"], minimo: 4.5 },
   // S-153 /demo/qr (claro): texto de cuerpo sobre lavanda-2, lavanda y blanco; boton primario marca-600 con texto blanco; secundario marca-800 sobre blanco y marca-50
