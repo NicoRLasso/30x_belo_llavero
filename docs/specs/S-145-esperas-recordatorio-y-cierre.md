@@ -104,4 +104,6 @@ Revisada el 28-nov. Corregido: tiempos 5 y 15 min (decisión del usuario); el ci
 
 ## Historial
 
-—
+- 28-nov, construcción: la vigencia por defecto de `conversacion.fijar` pasa de 10 a 20 minutos (`VIGENCIA_MINUTOS`); con 10 la conversación vencía antes del cierre de los 15 y el cierre de valor y motivo nunca ocurría. Aceptado por el orquestador.
+- 28-nov, construcción: la espera de un intento cuenta desde `resuelta_en` de su solicitud si es posterior a `creado_en` (subir límite y aprobado); la revinculación de la llave a otro chat se detecta con la auditoría `llave_vinculada`; en un chat desvinculado el recordatorio se marca sin enviar; la auditoría lleva `{ tipo, enviado }`.
+- 28-nov, correcciones del verificador: llave `congelada` → sin recordatorio de propuesta ni de aprobado (sin reclamar la marca), el cierre a los 900 s se mantiene; espera de más de `MAX_EDAD_AVISO_S = 3600` → cierre en silencio (`enviado: false`) y nunca recordatorio, para no mandar avisos a destiempo al encender el disparador; tras borrar una conversación de motivo se relee la solicitud y, si apareció, no se avisa; presupuesto de tiempo `PRESUPUESTO_MS = 45_000` por barrido y `maxDuration = 60` en la ruta. Migración aplicada por el orquestador; integración contra la base real en verde (3 corridas).

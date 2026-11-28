@@ -19,6 +19,14 @@ export class ErrorConversacion extends Error {
 
 const ESTADOS = ['esperando_monto', 'esperando_motivo'] as const satisfies readonly EstadoConversacion[];
 
+/**
+ * Vigencia por defecto (minutos). S-145 cierra la espera a los 15 minutos con un
+ * barrido que corre cada minuto y solo mira conversaciones vigentes: la
+ * conversación tiene que seguir viva hasta entonces (antes eran 10 minutos y
+ * vencía en silencio antes del cierre). Lo comprueba `src/esperas/barrido.test.ts`.
+ */
+export const VIGENCIA_MINUTOS = 20;
+
 const ChatId = z.number().int().refine(Number.isSafeInteger);
 const Minutos = z.number().int().min(1).max(24 * 60);
 const ContextoZ = z.record(z.string(), z.json());
@@ -56,12 +64,16 @@ export function conversaciones(deps: Pick<DepsBot, 'db' | 'ahora'>) {
       return { estado: fila.data.estado, contexto: fila.data.contexto, expiraEn };
     },
 
-    /** Crea o reemplaza la conversación del chat; vence en `minutos` (1 a 1440). */
+    /**
+     * Crea o reemplaza la conversación del chat; vence en `minutos` (1 a 1440).
+     * Cada llamada reinicia la espera (S-145): `creado_en` pasa a ahora y
+     * `recordado_en` a null, así que el barrido cuenta 5 y 15 minutos desde aquí.
+     */
     async fijar(
       chatId: number,
       estado: EstadoConversacion,
       contexto: Conversacion['contexto'],
-      minutos = 10,
+      minutos = VIGENCIA_MINUTOS,
     ): Promise<void> {
       const p = z
         .object({ chatId: ChatId, estado: z.enum(ESTADOS), contexto: ContextoZ, minutos: Minutos })
@@ -69,7 +81,8 @@ export function conversaciones(deps: Pick<DepsBot, 'db' | 'ahora'>) {
       if (!p.success) throw new ErrorConversacion('Datos de conversación inválidos.');
       const llave = await llavePorChat(chatId, { cliente: () => deps.db, log: (m) => console.error(m) });
       if (!llave) throw new ErrorConversacion('El chat no tiene una llave.');
-      const expira = new Date(deps.ahora().getTime() + p.data.minutos * 60_000).toISOString();
+      const ahora = deps.ahora();
+      const expira = new Date(ahora.getTime() + p.data.minutos * 60_000).toISOString();
       const { error } = await deps.db.from('conversaciones').upsert(
         {
           chat_id: chatId,
@@ -77,6 +90,8 @@ export function conversaciones(deps: Pick<DepsBot, 'db' | 'ahora'>) {
           estado: p.data.estado,
           contexto: p.data.contexto,
           expira_en: expira,
+          creado_en: ahora.toISOString(),
+          recordado_en: null,
         },
         { onConflict: 'chat_id' },
       );

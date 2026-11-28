@@ -18,7 +18,8 @@
     "demo:invitacion": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/crear-invitacion.ts",
     "espacio:crear": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/crear-espacio.ts",
     "ia:calentar": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/calentar-ia.ts",
-    "eval:bateria": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/eval-bateria.ts"
+    "eval:bateria": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/eval-bateria.ts",
+    "tareas:esperas": "tsx --env-file-if-exists=.env.local scripts/tareas-esperas.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

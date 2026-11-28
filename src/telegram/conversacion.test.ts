@@ -49,11 +49,32 @@ describe('conversaciones', () => {
     await expect(conversaciones({ db, ahora: () => AHORA }).leer(1)).resolves.toBeNull();
   });
 
-  it('fijar guarda con el dueño de la llave y vence en 10 minutos por defecto', async () => {
+  it('fijar guarda con el dueño de la llave, vence en 20 minutos por defecto y reinicia la espera (S-145)', async () => {
     const { db, upsert } = dbFalsa(null);
     await conversaciones({ db, ahora: () => AHORA }).fijar(7, 'esperando_monto', { intento: 'b' });
     expect(upsert).toHaveBeenCalledWith(
-      { chat_id: 7, dueno_id: DUENO, estado: 'esperando_monto', contexto: { intento: 'b' }, expira_en: '2026-11-28T12:10:00.000Z' },
+      {
+        chat_id: 7,
+        dueno_id: DUENO,
+        estado: 'esperando_monto',
+        contexto: { intento: 'b' },
+        expira_en: '2026-11-28T12:20:00.000Z',
+        creado_en: '2026-11-28T12:00:00.000Z',
+        recordado_en: null,
+      },
+      { onConflict: 'chat_id' },
+    );
+  });
+
+  it('fijar otra vez (por ejemplo tras un valor inválido) reinicia creado_en y borra recordado_en', async () => {
+    const { db, upsert } = dbFalsa(null);
+    let ahora = AHORA;
+    const c = conversaciones({ db, ahora: () => ahora });
+    await c.fijar(7, 'esperando_monto', { fallos: 0 });
+    ahora = new Date(AHORA.getTime() + 400_000);
+    await c.fijar(7, 'esperando_monto', { fallos: 1 });
+    expect(upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ creado_en: '2026-11-28T12:06:40.000Z', recordado_en: null }),
       { onConflict: 'chat_id' },
     );
   });
