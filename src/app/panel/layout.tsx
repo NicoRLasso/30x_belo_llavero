@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Encabezado } from "@/componentes/panel/Encabezado";
 import { TiempoReal } from "@/componentes/panel/TiempoReal";
+import { TEXTOS } from "@/entrada/textos";
 
 export const metadata: Metadata = {
   title: "Panel · Belo Llavero (demo)",
@@ -17,6 +18,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         <Encabezado />
         <TiempoReal />
         {children}
+        <footer className="pb-2 pt-2 text-center text-xs leading-5 text-gris-violeta">{TEXTOS.pieAviso}</footer>
       </div>
     </div>
   );

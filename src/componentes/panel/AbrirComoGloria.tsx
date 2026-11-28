@@ -45,7 +45,7 @@ export function AbrirComoGloria({ llaveId }: { llaveId: string }) {
         type="button"
         onClick={abrir}
         disabled={trabajando}
-        className="w-full rounded-xl bg-teal-900 px-4 py-3 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-wait disabled:opacity-60"
+        className="min-h-11 w-full rounded-full bg-marca-600 px-4 py-3 text-sm font-semibold text-white shadow-boton transition-colors hover:bg-marca-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600 disabled:cursor-wait disabled:opacity-60"
       >
         {trabajando ? "Preparando el bot…" : "Abrir el bot como Gloria"}
       </button>
