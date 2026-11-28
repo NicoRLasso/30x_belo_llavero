@@ -25,6 +25,8 @@ import { registrar } from '@/datos/auditoria';
 import { intentoPorId, nombreDeDueno, type Intento } from '@/datos/intentos';
 import { llavePorId, type Llave } from '@/datos/llaves';
 import { confirmarPago, sufijoDeSwap, type DepsConfirmar } from '@/pagos/confirmar';
+import type { Boton } from '@/telegram/cliente';
+import { PREFIJOS_CALLBACK, type TelegramTolerante } from '@/telegram/contexto';
 import { nombreComercioVisible } from '@/telegram/plantillas/comercio';
 import type { RespuestaConfirmar, RespuestaEstado } from './contrato';
 import { verificacionActiva } from './interruptor';
@@ -214,6 +216,80 @@ async function auditar(deps: DepsCanje, fila: Fila, resultado: RespuestaConfirma
   );
 }
 
+/**
+ * Fix S-167 (prueba real, 28-nov). Un pago que requirió excepción no tiene
+ * cotización: `proponer.ts` solo cotiza si está permitido y `resolver.ts`
+ * (aprobar "esta vez" o subir el límite) no cotiza. Así, `confirmarPago`
+ * (`swap_id === null`) siempre recotizaba en el primer Confirmar y pedía otro.
+ * `true` si el intento vino de excepción y nunca tuvo cotización: la que cree
+ * `confirmarPago` es la primera, no un cambio sobre una que la persona viera.
+ */
+function primeraCotizacion(i: Intento): boolean {
+  if (i.swap_id !== null) return false;
+  const deExcepcion = z.object({ tipo: z.literal('requiere_excepcion') }).safeParse(i.decision).success;
+  return i.estado === 'aprobado_excepcion' || deExcepcion;
+}
+
+/**
+ * Tras el primer `confirmarPago`: quedó una cotización nueva, el intento sigue
+ * en el MISMO estado pagable y con el MISMO valor en pesos (el que la página
+ * mostró y la persona confirmó).
+ */
+function esPrimeraCotizacionHecha(antes: Intento, despues: Intento): despues is Intento & { swap_id: string } {
+  return (
+    despues.swap_id !== null &&
+    despues.estado === antes.estado &&
+    esPagable(despues) &&
+    despues.monto_cop === antes.monto_cop &&
+    despues.comercio_llave === antes.comercio_llave
+  );
+}
+
+/**
+ * Telegram que retiene las ediciones con botón `pagar:` (solo las hace la
+ * recotización de `confirmarPago`: "Actualicé la cotización… Toca Pagar") y deja
+ * pasar todo lo demás. `descartar` las olvida (el reintento paga y el
+ * comprobante reemplaza ese mensaje); `soltar` las hace como se habrían hecho,
+ * con el mismo respaldo que `mostrar` de `confirmar.ts` (si no se puede editar,
+ * se envía). No toca `confirmar.ts`.
+ */
+function retenerRecotizacion(deps: DepsCanje): { deps: DepsCanje; descartar: () => void; soltar: () => Promise<void> } {
+  const real = deps.telegram;
+  type Pendiente = { chatId: number; messageId: number | null; texto: string; botones: Boton[][] | undefined };
+  let pendientes: Pendiente[] = [];
+  const conPagar = (botones: Boton[][] | undefined): boolean =>
+    (botones ?? []).flat().some((b) => b.datos?.startsWith(PREFIJOS_CALLBACK.pagar) === true);
+  const telegram: TelegramTolerante = {
+    async enviar(chatId, texto, botones) {
+      if (!conPagar(botones)) return real.enviar(chatId, texto, botones);
+      pendientes.push({ chatId, messageId: null, texto, botones });
+      return { messageId: 0 }; // `confirmarPago` no usa este valor
+    },
+    async editar(chatId, messageId, texto, botones) {
+      if (!conPagar(botones)) return real.editar(chatId, messageId, texto, botones);
+      pendientes.push({ chatId, messageId, texto, botones });
+      return true;
+    },
+    responderCallback: (id, texto) => real.responderCallback(id, texto),
+  };
+  const quitar = real.quitarTeclado;
+  if (quitar) telegram.quitarTeclado = (chatId, messageId) => quitar.call(real, chatId, messageId);
+  return {
+    deps: { ...deps, telegram },
+    descartar: () => {
+      pendientes = [];
+    },
+    soltar: async () => {
+      const lista = pendientes;
+      pendientes = [];
+      for (const p of lista) {
+        if (p.messageId !== null && (await real.editar(p.chatId, p.messageId, p.texto, p.botones))) continue;
+        await real.enviar(p.chatId, p.texto, p.botones);
+      }
+    },
+  };
+}
+
 /** `POST /api/verificacion/confirmar`. Paga a lo sumo una vez, por `confirmarPago`. */
 export async function confirmarEnlace(token: unknown, deps: DepsCanje): Promise<RespuestaConfirmar> {
   if (!verificacionActiva()) return DESACTIVADO;
@@ -259,19 +335,33 @@ export async function confirmarEnlace(token: unknown, deps: DepsCanje): Promise<
     if (antes.estado === 'cancelado') return terminar({ estado: 'cancelado' }, 'cancelado');
     if (!esPagable(antes)) return terminar(INVALIDO, null);
 
-    await confirmarPago(
-      {
-        chatId: fila.chat_id,
-        llave: p.llave,
-        mensaje: fila.telegram_message_id !== null ? { message_id: fila.telegram_message_id } : null,
-      },
-      fila.intento_id,
-      deps,
-      fila.sufijo,
-    );
-
-    // Foto de después: el resultado se deduce comparando.
-    const despues = await intentoPorId(deps.db, fila.intento_id, p.llave.id);
+    const origen = {
+      chatId: fila.chat_id,
+      llave: p.llave,
+      mensaje: fila.telegram_message_id !== null ? { message_id: fila.telegram_message_id } : null,
+    };
+    // Primera cotización de un pago que vino de excepción: se retiene el aviso
+    // "Toca Pagar" del chat por si el reintento de abajo lo vuelve innecesario.
+    let retenido = primeraCotizacion(antes) ? retenerRecotizacion(deps) : null;
+    let sufijo = fila.sufijo;
+    let despues: Intento | null = null;
+    // A lo sumo dos vueltas: la segunda solo tras la primera cotización de un pago de excepción.
+    for (let vuelta = 1; vuelta <= 2; vuelta++) {
+      await confirmarPago(origen, fila.intento_id, retenido?.deps ?? deps, sufijo);
+      // Foto de después: el resultado se deduce comparando.
+      despues = await intentoPorId(deps.db, fila.intento_id, p.llave.id);
+      if (vuelta === 1 && retenido !== null && despues !== null && esPrimeraCotizacionHecha(antes, despues)) {
+        // La persona ya confirmó en la página ese mismo valor en pesos y no
+        // había visto otra cotización: se paga con la que se acaba de crear,
+        // en el mismo canje y UNA sola vez más (misma clave de idempotencia).
+        retenido.descartar();
+        retenido = null;
+        sufijo = sufijoDeSwap(despues.swap_id);
+        continue;
+      }
+      break;
+    }
+    if (retenido !== null) await retenido.soltar();
     if (despues?.estado === 'pagado') {
       return terminar({ estado: 'pagado', comercio: comercioDe(despues), montoCop: despues.monto_cop }, 'pagado');
     }
