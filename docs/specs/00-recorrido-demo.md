@@ -153,9 +153,11 @@ El reto excluye "agentes que operan solos con la plata de la persona". Aquí nad
 
 ## 6. Frase de apertura y cifra de cierre
 
-**Apertura:** "Camilo trabaja en Houston. Cada mes le manda plata a su mamá, Gloria, en Pereira, y de cada 200 dólares se pierden cerca de 10 en el envío. Gloria no tiene cuenta bancaria propia. Hoy va a pagar la tienda con la plata de Camilo, desde Telegram, y Camilo pone las reglas."
+> **Nota (28-nov-2026):** la apertura con personajes y el cierre con la cifra de la batería ("11 de 11") y el 4,96 % ya no se usan en el pitch. El guion vigente es `docs/pitch/guion-pitch-para-grabar.md`: gancho con datos, problema, solución, demo con rótulo "Demo con datos de prueba", IA, oportunidad para Belo y cierre. Lo de abajo queda como referencia histórica del recorrido.
 
-**Cierre:** "Este mes Gloria pagó $593.000. Se convirtió solo lo que se pagó, y el resto de la plata de Camilo sigue en dólares: 1.060 USDC. Como referencia, una remesa de 200 dólares cuesta en promedio 4,96%, según el Banco Mundial. No es una comparación de precios de Belo." (Las cifras exactas salen de la tarjeta del paso 6.)
+**Apertura (histórica):** "Camilo trabaja en Houston. Cada mes le manda plata a su mamá, Gloria, en Pereira, y de cada 200 dólares se pierden cerca de 10 en el envío. Gloria no tiene cuenta bancaria propia. Hoy va a pagar la tienda con la plata de Camilo, desde Telegram, y Camilo pone las reglas."
+
+**Cierre (histórico):** "Este mes Gloria pagó $593.000. Se convirtió solo lo que se pagó, y el resto de la plata de Camilo sigue en dólares: 1.060 USDC. Como referencia, una remesa de 200 dólares cuesta en promedio 4,96%, según el Banco Mundial. No es una comparación de precios de Belo." (Las cifras exactas salen de la tarjeta del paso 6.)
 
 ## 7. Qué se dice y qué NO se dice en el pitch
 
@@ -167,7 +169,7 @@ El reto excluye "agentes que operan solos con la plata de la persona". Aquí nad
 - "Belo, la cuenta, los swaps y los pagos están simulados con los nombres de su API; el bot, el QR, las reglas y la IA son reales."
 - "Es una función nueva que Belo tendría que construir: usuarios autorizados, motor de reglas y canal de chat."
 - "La confirmación reforzada real (biometría o passkey en la app) es el paso de producción; aquí se confirma con un botón y una verificación con huella o Face ID simulada."
-- "11 de 11 ataques de la batería bloqueados por el sistema, con el modelo real en el circuito", con la cifra de `docs/demo/bateria-ultima.txt` (S-129; se regenera, se lee el archivo antes de presentar). Nunca "el modelo bloqueó 11 de 11". La cifra del `check` (modelo simulado) no se usa como esa cifra.
+- El resultado de la batería (`docs/demo/bateria-ultima.txt`) no se dice en el video; solo si el jurado pregunta, con su tamaño de muestra y fecha. Nunca "el modelo bloqueó todo". La cifra del `check` (modelo simulado) no se usa como esa cifra.
 - "Cualquiera puede probarlo: cada persona que entra recibe su propio espacio, con datos de ejemplo, y caduca a las 72 horas."
 
 **No se dice:**

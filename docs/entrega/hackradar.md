@@ -3,9 +3,9 @@
 Plazo: domingo 29 de noviembre de 2026, 12:00 p. m. hora de Colombia. Se puede reenviar hasta el cierre.
 Los textos de abajo van en texto plano (sin markdown) para pegarlos tal cual.
 
-## Descripción vigente en HackRadar (versión de intención, 28-nov)
+## Descripción anterior (reemplazada el 28-nov)
 
-Es la que está guardada como borrador en el formulario (la página marca 615 / 5000 caracteres). La descripción larga y la versión corta de más abajo quedan como alternativas.
+La descripción vigente en HackRadar es la de **790 caracteres, guardada el 28-nov-2026** (la que sigue en "Descripción propuesta", sin más cambios). Este texto de 615 caracteres ya no es el vigente. La descripción larga y la versión corta de más abajo son alternativas históricas y llevan cifras viejas; no se pegan sin revisarlas.
 
 --- INICIO ---
 Belo Llavero permite compartir la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta. El dueño da una llave con cupo y reglas. Quien la recibe paga desde un chat de Telegram, con la foto de un QR y un botón, aunque no tenga cuenta bancaria propia. Lo que se sale de las reglas vuelve al dueño para que decida.
@@ -15,9 +15,9 @@ La intención es que mandar plata a la familia deje de ser solo un giro: autonom
 Prototipo de hackathon, con datos simulados y no oficial de Belo.
 --- FIN ---
 
-## Descripción propuesta (pendiente de aprobación del usuario)
+## Descripción vigente (guardada el 28-nov-2026, 790 caracteres)
 
-Reemplazaría a la vigente solo si el usuario la aprueba. Conteo: 789 caracteres con espacios (un solo párrafo; límite del formulario: 5.000). Sin ejemplos ni personajes. Responde a qué problema resuelve, a quién sirve y qué podría ganar Belo (como hipótesis).
+Es la que está en HackRadar. Conteo: 789 caracteres con espacios (un solo párrafo; límite del formulario: 5.000). Sin ejemplos ni personajes. Responde a qué problema resuelve, a quién sirve y qué podría ganar Belo (como hipótesis).
 
 --- INICIO ---
 Belo Llavero busca que mandar plata a la familia deje de ser solo un giro y se convierta en autonomía para quien la recibe y control para quien la envía. Quien envía da una llave con cupo y reglas; quien la recibe paga con la foto de un QR y un botón, en un chat que ya sabe usar, sin cuenta propia ni app bancaria nueva. Lo que se sale de las reglas vuelve al dueño para que decida. La intención es acercar la tecnología a personas con poco conocimiento técnico. Sirve a quien envía desde afuera, a quien recibe sin cuenta y al comercio de barrio que cobra con QR. Creemos que le abre a Belo personas que hoy no alcanza y que la plata se use dentro de Belo. La IA entiende los mensajes; el código decide; la persona confirma. Prototipo de hackathon con datos simulados, no oficial de Belo.
@@ -60,7 +60,7 @@ CÓMO ENCAJA CON BELO
 Belo no ofrece hoy esta función: tendría que construirla. Usaría su API para empresas (Saldos, Swaps, Pagos, Depósitos) y el pago con llaves Bre-B. Lo nuevo sería acotado: usuarios autorizados sobre una cuenta, un motor de reglas y un canal de chat. Faltarían la verificación de identidad de quien recibe la llave, una confirmación reforzada en la app y una consulta jurídica sobre pagos de terceros con fondos del exterior. No afirmamos cumplimiento regulatorio ni cambiario. Se mediría: activación de usuarios (la prioridad que Belo ha declarado), pagos por llave, solicitudes aprobadas y tiempo de respuesta del dueño.
 
 STACK
-TypeScript, Next.js 16, Supabase (Postgres, seguridad por filas y tiempo real), Vercel, API de Claude y bot de Telegram. Cerca de 1.700 pruebas automáticas. Cada pieza tuvo spec, verificación independiente y revisión de seguridad.
+TypeScript, Next.js 16, Supabase (Postgres, seguridad por filas y tiempo real), Vercel, API de Claude y bot de Telegram. Más de 2.300 pruebas automáticas. Cada pieza tuvo spec, verificación independiente y revisión de seguridad.
 
 SIGUIENTES PASOS
 - Confirmación reforzada del dueño en la app, en lugar del botón.
@@ -88,7 +88,7 @@ Cifras y su fuente en el repo
 - [ ] 4,96% y "cerca de US$10 por cada US$200": `docs/research/costos-corredores.md` línea 46 (Portafolio, 19-nov-2026, citando al Banco Mundial; fecha del dato no indicada, ver `docs/research/tecnico-llavero-adenda-i1-i6.md` §14). Es una referencia, no una comparación de precios.
 - [ ] 42,9% sin cuenta: `docs/research/mercado-latam-demanda.md` línea 72 (Global Findex 2025, indicador FX.OWN.TOTL.ZS, 100 menos 57,1; cálculo propio marcado [I]).
 - [ ] 11 de 11, 7 llegaron al modelo, 4 sin IA, 28-nov: `docs/demo/bateria-ultima.txt` (última línea). Conviene volver a correr `pnpm eval:bateria` si cambió algo del bot después de esa corrida; si el resultado cambia, actualizar ambas versiones.
-- [ ] "Cerca de 1.700 pruebas": viene de tu mensaje. `docs/proceso/informe-noche-28nov.md` dice 1.374 pruebas (más antiguo). Corre `pnpm check` y pon la cifra real (el último dio 1.903), o cambia a "más de 1.500" si no la confirmas.
+- [x] "Más de 2.300 pruebas": el último `pnpm check` dio 2.330 pruebas pasadas. Solo aplica a las alternativas larga y corta; la descripción vigente no la cita.
 - [ ] 72 horas de caducidad del espacio de prueba: `docs/specs/00-recorrido-demo.md` §9 y `src/entrada/textos.ts`. Confirma que el despliegue lo aplica.
 - [ ] "Next.js 16": confirma en `package.json`.
 - [ ] Prioridad de Belo de activar usuarios: `docs/research/belo-key-findings.md` §2 (Rager, junio de 2026).
@@ -104,7 +104,7 @@ Reglas de contenido
 - [ ] Sin promesa de rendimiento, sin afirmar autorización de la Superfinanciera ni cumplimiento regulatorio o cambiario.
 - [ ] No dice "agente" para el bot, "QR verificado", "sin KYC" ni "sin verificación".
 - [ ] El 1% aparece como ilustrativo; no se afirma que sea más barato que la remesa.
-- [ ] No menciona los avisos de espera (en construcción). Si entran antes del cierre, añade una línea en "Qué hace".
+- [ ] Los avisos de espera ya están en el producto (recordatorio a los 5 minutos y cierre a los 15). La descripción vigente no los menciona; las alternativas larga y corta tampoco. Si usas una de ellas, añade una línea en "Qué hace".
 
 Formulario
 - [ ] Nombre, descripción (menos de 5.000 caracteres), repositorio y demo completos.

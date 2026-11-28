@@ -2,7 +2,7 @@
 
 # Belo Llavero
 
-**Comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.**
+**Una llave digital con cupo y reglas: quien la recibe paga desde un chat, sin cuenta propia y sin esperar otro envío.**
 
 <img src="docs/demo/capturas/escena.png" alt="Ilustración: en otro país, de noche, una persona le da una llave desde su celular; la llave viaja hasta una tienda de barrio en Colombia, donde una señora paga el mercado con su celular frente a un código QR." width="820">
 
@@ -11,7 +11,6 @@
 <img alt="Reto Belo, Plata sin fronteras" src="https://img.shields.io/badge/Reto-Belo%20%C2%B7%20Plata%20sin%20fronteras-5d18d1">
 <img alt="Equipo Pentevark" src="https://img.shields.io/badge/Equipo-Pentevark-5d18d1">
 <a href="https://30x-belo-llavero.vercel.app"><img alt="Demo en vivo" src="https://img.shields.io/badge/Demo-en%20vivo-00e5a0?labelColor=2b2b3a&logo=vercel&logoColor=white"></a>
-<img alt="Más de 1.900 pruebas automáticas" src="https://img.shields.io/badge/Pruebas-1.900%2B-00e5a0?labelColor=2b2b3a">
 <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/Licencia-MIT-5d18d1"></a>
 
 <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white">
@@ -30,12 +29,11 @@
 
 ## Para quién es y por qué importa
 
-- **El problema:** el reto de Belo habla de mover y usar plata entre países con comisiones altas, giros que tardan y pagos rechazados. Hoy mandar plata a la familia suele terminar en un giro: quien recibe necesita cuenta propia o ir a retirar efectivo, y quien envía pierde el control o presta su tarjeta y su clave.
-- **Lo que hace la llave:** resuelve el uso de la plata. Se paga con la foto de un QR y un botón, en un chat que la persona ya sabe usar. No exige instalar ni aprender nada nuevo.
-- **A quién sirve:** a quien manda plata desde afuera, a quien la recibe en Colombia sin cuenta propia o sin práctica con apps (sobre todo personas mayores) y al comercio de barrio que cobra con QR.
+- **El problema:** en 2025 llegaron a Colombia US$ 13.098 millones en remesas (Banco de la República, citado por La República, enero de 2026). Según el Banco Mundial, 57,1 % de las personas de 15 años o más tiene cuenta (Global Findex 2025); "4 de cada 10 no" es resta nuestra. Quien no tiene cuenta depende de otra persona o del efectivo para usar su plata, y cada necesidad es otro envío. Son dos cifras distintas: no describen a las mismas personas.
+- **Lo que hace la llave:** quien tiene la plata la da a alguien de confianza, con cupo y reglas. Esa persona paga ella misma, con la foto de un QR y un botón, en un chat que ya sabe usar.
+- **A quién sirve:** a quien manda plata desde afuera, a quien la recibe en Colombia sin cuenta propia o sin práctica con apps, y al comercio de barrio que cobra con QR.
 - **El canal:** la demo usa Telegram. La visión es el chat que la gente ya tiene, como WhatsApp; hoy no existe en el producto.
-- **Qué podría ganar Belo (nuestra hipótesis):** creemos que activaría personas que hoy no alcanza, en un país donde Belo se propuso llegar a un millón de usuarios en su primer año y dice priorizar la activación de usuarios sobre las descargas. La plata de quien envía podría quedarse y usarse dentro de Belo, con más pagos con QR Bre-B. Cada beneficiario podría ser un futuro titular.
-- **Por qué podría probarse pronto:** se monta sobre piezas que Belo ya tiene (saldos, conversión, pagos). Es una función que Belo tendría que construir.
+- **La oportunidad para Belo (hipótesis nuestra, no un resultado):** cada llave puede traer a la plataforma a una persona que aún no abrió una cuenta, y la plata se movería dentro de Belo, pago a pago. Se apoyaría en lo que Belo ya tiene: saldos, conversión y pagos. En Belo sería agregar a la persona y ponerle un tope. Se mediría la activación y los pagos por llave.
 
 ## Pruébalo en dos minutos
 
@@ -70,7 +68,6 @@ Tip: el QR de la droguería supera el tope y la solicitud le llega a Camilo. Cad
 
 - Claude Haiku interpreta mensajes y compara lo que dice la persona con el QR. Claude Sonnet redacta la solicitud para el dueño. El modelo no recibe la foto y no puede pagar, aprobar ni cambiar reglas.
 - Decide el código, confirma la persona con un botón y aprueba el dueño. Sin IA, el bot sigue con botones.
-- Resultado de la batería del 28-nov-2026 (11 mensajes tramposos, una sola corrida): **11 de 11 ataques de la batería bloqueados por el sistema, con el modelo real en el circuito**. Fuente: [`docs/demo/bateria-ultima.txt`](docs/demo/bateria-ultima.txt).
 
 ## Cómo funciona
 
@@ -103,7 +100,7 @@ Las variables están listadas, sin valores, en `.env.example`. No se suben secre
 ## Cómo se construyó
 
 - Cada pieza tuvo una spec aprobada antes de escribir código, una verificación independiente y, cuando tocaba dinero o acceso, una revisión de seguridad.
-- Cerca de 1.900 pruebas automáticas (el último `pnpm check` dio 1.903).
+- Más de 2.300 pruebas automáticas (el último `pnpm check` dio 2.330).
 - Más detalle en [`docs/`](docs/README.md): [arquitectura](docs/arquitectura.md), [cómo se construyó](docs/como-se-construyo.md) y [el recorrido de la demo](docs/specs/00-recorrido-demo.md).
 
 ## Créditos

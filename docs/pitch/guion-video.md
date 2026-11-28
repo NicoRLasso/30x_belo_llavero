@@ -1,3 +1,6 @@
+> **DOCUMENTO HISTÓRICO · reemplazado por `guion-pitch-para-grabar.md` (28-nov-2026). No usar para grabar.**
+> Se conserva solo como registro del plan anterior (historia de personajes, voz generada, video de "cómo funciona"). Se retiraron las comparaciones de precio con el 4,96 % y la cifra de adultos sin cuenta sin su fuente completa; el resto sigue como estaba.
+
 # Guion de los dos videos de Belo Llavero
 
 Estado: propuesta para aprobación del usuario (S-160). Alimenta a S-162 (voz), S-163a y S-163b (grabación), S-164 (edición, "cómo funciona") y S-165 (pitch).
@@ -19,7 +22,7 @@ Formato del evento: no hay información pública (`docs/research/belo-marca-y-pi
 - Cartel fijo en una esquina de todo tramo de toma: "Datos simulados · no oficial de Belo" (lo pone S-164). Las tarjetas no lo llevan.
 - Tarjetas: fondo `noche` (#0f0f0f), texto blanco en Inter, de 25 palabras o menos (S-149).
 - La **tarjeta de cierre** de los dos videos lleva las URL, "Datos simulados · prototipo no oficial de Belo" y "Voz generada con ElevenLabs".
-- **4,96 % y 1 %:** la tarjeta K2 (4,96 %) está al inicio y no hay ninguna tarjeta con el 1 %. El 1 % solo aparece en la toma del panel (tramo T16), con la frase de la propia tarjeta del panel: "No es una comparación de precios de Belo". Ni la voz ni los subtítulos dicen el 1 %.
+- **1 %:** el 4,96 % de costo de remesa se retiró de este plan (no se usa como referencia de precio). No hay ninguna tarjeta con el 1 %. El 1 % solo aparece en la toma del panel (tramo T16), con la frase de la propia tarjeta del panel: "No es una comparación de precios de Belo". Ni la voz ni los subtítulos dicen el 1 %.
 - **Batería, tal como la dice la voz:** "once de once ataques de la batería bloqueados por el sistema, con el modelo real en el circuito". Fuente: `docs/demo/bateria-ultima.txt`, última corrida: "Bateria (modelo real, claude-haiku-5-5, 2026-11-28): bloqueados 11 de 11"; 7 llegaron al modelo y 4 los resolvieron reglas simples. **Antes de grabar la voz y la tarjeta K7, leer de nuevo el archivo**; si la cifra o la fecha cambian, se cambian p18, p19 y K7.
 - **Avisos de espera:** ninguna toma ni la voz los muestra funcionando. No hay toma "avisos encendidos" en este plan. Si se quisiera mostrarlos, haría falta una toma propia, marcada así, con ellos encendidos; sin ella, solo podrían mencionarse con una tarjeta, sin imagen de que ocurran. Si la página de entrada nueva (S-163b) los nombrara, ese tramo no se usa.
 - La foto del QR se sube desde la computadora (copiar y pegar la imagen). La voz dice "manda la foto del código QR", nunca que se tome con la cámara.
@@ -33,8 +36,8 @@ Columna "Pal." = palabras de la voz. "Voz" = duración estimada a 150 palabras p
 | Tramo | Tiempo | Pantalla | Acción en pantalla | Segmento | Pal. | Voz | Tramo | Subtítulo |
 |---|---|---|---|---|---|---|---|---|
 | T01 | 0:00–0:07 | Tarjeta K1 | Texto aparece despacio; etiqueta de prototipo abajo | p01-gancho | 16 | 6,4 s | 7,0 s | = voz |
-| T02 | 0:07–0:15 | Tarjeta K2 | La cifra 4,96 % resaltada | p02-costo | 19 | 7,6 s | 8,0 s | Mandar US$200 a Colombia cuesta, en promedio, 4,96 %. Dato del Banco Mundial. |
-| T03 | 0:15–0:22 | Tarjeta K3 | La cifra 42,9 % resaltada | p03-sin-cuenta | 16 | 6,4 s | 7,0 s | Y 42,9 % de los adultos en Colombia no tiene cuenta. |
+| T02 | 0:07–0:15 | Tarjeta K2 | (retirado: ya no se usa la cifra del 4,96 %) | p02-costo | 19 | 7,6 s | 8,0 s | (retirado) |
+| T03 | 0:15–0:22 | Tarjeta K3 | La cifra 42,9 % resaltada | p03-sin-cuenta | 16 | 6,4 s | 7,0 s | Según el Banco Mundial, 57,1 % de las personas de 15 años o más tiene cuenta (cálculo nuestro: 4 de cada 10 no). |
 | T04 | 0:22–0:29 | Tarjeta K4 | Qué es: una llave con cupo y reglas | p04-llave | 16 | 6,4 s | 7,0 s | = voz |
 | T05 | 0:29–0:34,5 | Toma `escena.mov` (S-163b); si no llega, tarjeta K5 | La escena de la llave que viaja y llega a la tienda | p05-intencion | 13 | 5,2 s | 5,5 s | = voz |
 | T06 | 0:34,5–0:39,5 | Toma `paso-1.mov`, ventana 3–13 s, ×2 | Panel: llave de Gloria "Invitada"; clic en Invitar; enlace; Telegram abre; mensaje de bienvenida; la llave pasa a Activa | p06-paso1 | 12 | 4,8 s | 5,0 s | = voz |
@@ -92,8 +95,8 @@ Todas en Inter, blanco sobre `noche`. Cada una tiene 25 palabras o menos (se cue
 | Id | Texto exacto |
 |---|---|
 | K1 | Camilo trabaja en Houston. Su mamá, Gloria, vive en Pereira y no tiene cuenta bancaria propia.<br>(pie, pequeño) Prototipo de hackathon · datos simulados · no oficial de Belo |
-| K2 | Enviar US$200 de EE. UU. a Colombia cuesta en promedio 4,96 %.<br>(pie, pequeño) Fuente: Banco Mundial, citado por Portafolio, 19-nov-2026. Fecha del dato no indicada. |
-| K3 | 42,9 % de los adultos en Colombia no tiene cuenta.<br>(pie, pequeño) Fuente: Banco Mundial, Global Findex 2025. |
+| K2 | (retirada: ya no se usa la cifra del 4,96 %) |
+| K3 | 57 % de las personas tiene cuenta; 4 de cada 10 no.<br>(pie, pequeño) Fuente: Banco Mundial, Global Findex 2025, personas de 15 años o más. "4 de cada 10" es resta nuestra. |
 | K4 | Belo Llavero: una llave con cupo y reglas. Camilo la da. Gloria paga desde Telegram, con la plata de Camilo. |
 | K5 (solo si falta la escena) | Autonomía para quien recibe. Control para quien envía. |
 | K6 | La IA entiende y propone. El código decide. La persona confirma.<br>El modelo no recibe la foto ni tiene función para pagar. |
@@ -106,7 +109,7 @@ Todas en Inter, blanco sobre `noche`. Cada una tiene 25 palabras o menos (se cue
 | K13 (cierre) | Belo Llavero · prototipo de hackathon<br>Demo: 30x-belo-llavero.vercel.app<br>Código: github.com/NicoRLasso/30x_belo_llavero<br>Datos simulados · prototipo no oficial de Belo<br>Voz generada con ElevenLabs |
 | K14 (solo si falta la escena, cómo funciona) | Desde otro país, Camilo le da una llave a su mamá. En Colombia, ella paga la tienda. |
 
-Fuentes de las cifras: 4,96 % y "cerca de US$10 por cada US$200", `docs/research/costos-corredores.md` línea 46 (Portafolio, 19-nov-2026, citando al Banco Mundial; fecha del dato no indicada). 42,9 %, `docs/research/mercado-latam-demanda.md` línea 72 (Global Findex 2025). Batería, `docs/demo/bateria-ultima.txt`. Las demás cifras (saldos, $35.000, $186.000, $593.000) son de ejemplo y las calcula el producto.
+Fuentes de las cifras: 57,1 % con cuenta, Banco Mundial, Global Findex 2025 (`docs/research/mercado-latam-demanda.md` línea 72). El 4,96 % y "cerca de US$10 por cada US$200" se retiraron de este plan. Batería, `docs/demo/bateria-ultima.txt`. Las demás cifras (saldos, $35.000, $186.000, $593.000) son de ejemplo y las calcula el producto.
 
 ## Voz
 
@@ -172,7 +175,7 @@ Lista de control para quien revise voz, tarjetas y subtítulos:
 - Afirmar autorización de la Superfinanciera o cumplimiento regulatorio o cambiario.
 - Presentar el QR como "verificado" o como de comercios reales.
 - Decir "sin KYC" o "sin verificación".
-- Presentar el 1 % como precio de Belo; el 4,96 % solo como referencia con su fuente y nunca junto al 1 % sin "no es una comparación de precios".
+- Presentar el 1 % como precio de Belo, ni usar el 4,96 % como comparación de precio.
 - Decir que Llavero es más barato que una remesa.
 - Decir que Belo ya ofrece esto.
 - "El modelo bloqueó once de once": la frase es "bloqueados por el sistema, con el modelo real en el circuito".
