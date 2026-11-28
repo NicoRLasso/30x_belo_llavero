@@ -1,4 +1,4 @@
-/** Encabezado del panel: marca propia (sin logo de Belo; paleta según S-149) y etiqueta de prototipo siempre visible. */
+/** Encabezado del panel: marca propia (sin logo de Belo; paleta según S-149). El aviso de demo vive solo en el pie del marco (layout). */
 export function Encabezado() {
   return (
     <header className="flex flex-col gap-2">
@@ -14,9 +14,6 @@ export function Encabezado() {
         </span>
         <h1 className="text-xl font-semibold tracking-tight">Belo Llavero</h1>
       </div>
-      <p className="w-fit rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900">
-        Prototipo · datos simulados · no oficial de Belo
-      </p>
     </header>
   );
 }

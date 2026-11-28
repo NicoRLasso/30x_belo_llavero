@@ -26,28 +26,29 @@ export async function PruebaloTu() {
   if (!llaveId) return null;
 
   return (
-    <section aria-labelledby="titulo-pruebalo" className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
-      <h2 id="titulo-pruebalo" className="text-base font-semibold text-amber-950">
+    <section aria-labelledby="titulo-pruebalo" className="rounded-2xl border border-marca-200 bg-marca-50 p-5 shadow-suave">
+      <span aria-hidden="true" className="mb-2 block h-1 w-10 rounded-full bg-menta" />
+      <h2 id="titulo-pruebalo" className="text-base font-semibold text-marca-950">
         Pruébalo tú en tres pasos
       </h2>
-      <p className="mt-1 text-sm text-amber-900">Este es el panel de Camilo, el dueño. Tú haces de Gloria, su mamá.</p>
+      <p className="mt-1 text-sm text-gris-violeta">Este es el panel de Camilo, el dueño. Tú haces de Gloria, su mamá.</p>
       <ol className="mt-4 flex flex-col gap-4">
         <li className="flex gap-3">
           <Numero n={1} />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <p className="text-sm text-stone-900">Abre el bot como Gloria.</p>
+            <p className="text-sm text-marca-950">Abre el bot como Gloria.</p>
             <AbrirComoGloria llaveId={llaveId} />
           </div>
         </li>
         <li className="flex gap-3">
           <Numero n={2} />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <p className="text-sm text-stone-900">Mándale la foto de un QR de muestra, o copia su código y pégalo.</p>
+            <p className="text-sm text-marca-950">Mándale la foto de un QR de muestra, o copia su código y pégalo.</p>
             <Link
               href="/demo/qr"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 w-fit items-center rounded-xl border border-amber-400 bg-white px-4 py-2 text-sm font-medium text-amber-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="inline-flex min-h-11 w-fit items-center rounded-full border border-marca-600 bg-white px-4 py-2 text-sm font-semibold text-marca-800 hover:bg-marca-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600"
             >
               Ver QR de muestra
             </Link>
@@ -55,7 +56,7 @@ export async function PruebaloTu() {
         </li>
         <li className="flex gap-3">
           <Numero n={3} />
-          <p className="min-w-0 flex-1 text-sm text-stone-900">
+          <p className="min-w-0 flex-1 text-sm text-marca-950">
             Confirma el pago en el chat y mira cómo aparece aquí, en el panel de Camilo.
           </p>
         </li>
@@ -68,7 +69,7 @@ function Numero({ n }: { n: number }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-900 text-sm font-semibold text-amber-50"
+      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-marca-600 text-sm font-semibold text-white"
     >
       {n}
     </span>
