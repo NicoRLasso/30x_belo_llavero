@@ -1,7 +1,7 @@
 ---
 id: S-153
 titulo: Panel y /demo/qr con la paleta y la tipografía nuevas (solo tokens)
-estado: aprobada
+estado: verificado-auto   # verificada en navegador local: panel violeta en claro, /demo/qr en claro, sin depender del modo oscuro del sistema
 agente: constructor-web
 complejidad:
   alcance: 1
