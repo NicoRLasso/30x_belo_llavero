@@ -9,6 +9,7 @@
  */
 import 'server-only';
 import { crearClienteAdmin, type ClienteAdmin } from '@/datos/admin';
+import { compararConQr, interpretar } from '@/ia';
 import { editarMensaje, enviarMensaje, ErrorTelegram, responderCallback } from './cliente';
 import type { DepsBot, TelegramTolerante } from './contexto';
 import { chatDeUpdate, enrutar, tipoDeUpdate } from './enrutador';
@@ -73,6 +74,7 @@ export function depsReales(): DepsBot {
     telegram: telegramTolerante(),
     ahora: () => new Date(),
     db: crearClienteAdmin(),
+    ia: { interpretar, compararConQr },
   };
 }
 
