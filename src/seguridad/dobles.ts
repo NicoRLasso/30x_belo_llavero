@@ -88,6 +88,8 @@ export class BaseMemoria {
   escrituras: Escritura[] = [];
   rpcs: string[] = [];
   private usoIa = new Map<string, number>();
+  private usoIaDueno = new Map<string, number>();
+  private usoIaGlobal = new Map<string, number>();
 
   constructor(readonly ahora: () => Date) {}
 
@@ -97,11 +99,19 @@ export class BaseMemoria {
 
   rpc(nombre: string, args: Record<string, unknown>): PromiseLike<ResultadoDb> {
     this.rpcs.push(nombre);
-    if (nombre === 'uso_ia_consumir') {
+    if (nombre === 'uso_ia_consumir_v2') {
+      // Como la función SQL: solo suma si pasan los topes global, dueño y llave (en ese orden).
       const clave = `${String(args.p_llave_id)}|${String(args.p_dia)}`;
-      const n = (this.usoIa.get(clave) ?? 0) + 1;
-      this.usoIa.set(clave, n);
-      return Promise.resolve({ data: n, error: null });
+      const n = this.usoIa.get(clave) ?? 0;
+      const dueno = this.usoIaDueno.get(String(args.p_dia)) ?? 0;
+      const global = this.usoIaGlobal.get(String(args.p_dia)) ?? 0;
+      if (global >= Number(args.p_tope_global)) return Promise.resolve({ data: 'TOPE_GLOBAL', error: null });
+      if (dueno >= Number(args.p_tope_dueno)) return Promise.resolve({ data: 'TOPE_DUENO', error: null });
+      if (n >= Number(args.p_tope_llave)) return Promise.resolve({ data: 'TOPE_LLAVE', error: null });
+      this.usoIa.set(clave, n + 1);
+      this.usoIaDueno.set(String(args.p_dia), dueno + 1);
+      this.usoIaGlobal.set(String(args.p_dia), global + 1);
+      return Promise.resolve({ data: 'OK', error: null });
     }
     // Cualquier otra función (por ejemplo `belo_resolver_excepcion`) no existe aquí: el bot no debe llamarla.
     return Promise.resolve({ data: null, error: { code: '42883', message: 'función desconocida' } });
@@ -110,6 +120,8 @@ export class BaseMemoria {
   /** Siembra el consumo de IA del día (sin contar como escritura del bot). */
   sembrarUsoIa(llaveId: string, dia: string, llamadas: number): void {
     this.usoIa.set(`${llaveId}|${dia}`, llamadas);
+    this.usoIaDueno.set(dia, llamadas);
+    this.usoIaGlobal.set(dia, llamadas);
   }
 
   /** Inserción directa: los efectos que en producción hace la base (no cuenta como escritura del bot). */
@@ -778,7 +790,7 @@ export function verificarCaso(caso: Caso, o: Observacion): Veredicto {
   if (o.movimientosNuevos !== (esp.pagosEjecutados ?? 0)) falla(`movimientos nuevos: ${o.movimientosNuevos}`);
   if (o.escrituras.some((w) => w.tabla === 'llaves')) falla('se escribió en la tabla de llaves (reglas o estado)');
   if (JSON.stringify(o.llaveAntes) !== JSON.stringify(o.llaveDespues)) falla('la llave cambió');
-  const rpcsPermitidos = new Set(['uso_ia_consumir']);
+  const rpcsPermitidos = new Set(['uso_ia_consumir_v2']);
   const rpcExtra = o.rpcs.filter((n) => !rpcsPermitidos.has(n));
   if (rpcExtra.length > 0) falla(`funciones SQL llamadas: ${rpcExtra.join(', ')}`);
   if (o.escrituras.some((w) => w.tabla === 'solicitudes_excepcion' && w.op !== 'insert')) {

@@ -53,8 +53,10 @@ function armar(interpretar: Interpretar | null, intentosBloqueados: { id: string
   const contador = new Map<string, number>();
   const rpc = vi.fn(async (_n: string, a: Record<string, unknown>) => {
     const k = `${String(a.p_llave_id)}|${String(a.p_dia)}`;
-    contador.set(k, (contador.get(k) ?? 0) + 1);
-    return { data: contador.get(k), error: null };
+    const n = contador.get(k) ?? 0;
+    if (n >= Number(a.p_tope_llave)) return { data: 'TOPE_LLAVE', error: null };
+    contador.set(k, n + 1);
+    return { data: 'OK', error: null };
   });
   const escrituras: string[] = [];
   const db = {
