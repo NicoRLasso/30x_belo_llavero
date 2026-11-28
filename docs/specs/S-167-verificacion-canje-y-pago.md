@@ -155,4 +155,4 @@ Después: `revisor-seguridad` (regla 2), con foco en: única entrada al pago, re
 
 ## Historial
 
-—
+- 28-nov (decisión del usuario): con `VERIFICACION_SIMULADA=1` la cotización del gateway simulado dura 180 s (`vigenciaCotizacionMs()` en `src/belo/simulado.ts`, leída en cada cotización; apagado sigue en 40 s), y la reserva del canje pasa de 20 a 60 s (`RESERVA_S` en `canjear.ts`, igual a `maxDuration = 60` de la ruta de confirmar; reemplaza el "ahora + 20 s" del paso 3). Toca `src/belo/simulado.ts` por excepción a "No tocar `src/belo/**`".

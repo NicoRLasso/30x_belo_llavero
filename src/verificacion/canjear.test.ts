@@ -230,6 +230,25 @@ describe('interruptor apagado', () => {
 });
 
 describe('reserva', () => {
+  it('dura 60 s (la ruta de confirmar tiene maxDuration = 60): mientras corre confirmarPago, en_uso_hasta = ahora + 60 s', async () => {
+    expect(RESERVA_S).toBe(60);
+    const e = await preparar();
+    let durante: unknown;
+    m.confirmarPago.mockImplementation(async (_o: unknown, intentoId: string) => {
+      durante = e.fila().en_uso_hasta;
+      for (const f of e.db.filas('intentos_pago')) if (f.id === intentoId) Object.assign(f, { estado: 'pagado' });
+    });
+    expect((await confirmarEnlace(e.token, e.deps)).estado).toBe('pagado');
+    expect(durante).toBe(MS(60));
+  });
+
+  it('una reserva tomada hace 59 s todavía bloquea', async () => {
+    const e = await preparar();
+    Object.assign(e.fila(), { en_uso_hasta: MS(RESERVA_S - 59) });
+    expect(await confirmarEnlace(e.token, e.deps)).toEqual({ estado: 'error' });
+    expect(m.confirmarPago).not.toHaveBeenCalled();
+  });
+
   it('con la reserva tomada → error sin llamar a confirmarPago', async () => {
     const e = await preparar();
     Object.assign(e.fila(), { en_uso_hasta: MS(RESERVA_S) });

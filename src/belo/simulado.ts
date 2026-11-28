@@ -1,4 +1,5 @@
 import { MAX_MONTO_TRANSACCION_COP } from "@/dominio/reglas";
+import { verificacionActiva } from "@/verificacion/interruptor";
 import { calcularConversion, resolverSpread } from "./calculo";
 import {
   ErrorBelo,
@@ -9,7 +10,15 @@ import {
   type Swap,
 } from "./gateway";
 
-export const VIGENCIA_COTIZACION_MS = 40_000;
+/**
+ * Vigencia de la cotización: 40 s como Belo (`belo-key-findings.md` §4); 180 s
+ * con la verificación simulada encendida, porque Pagar pasa por abrir el enlace
+ * y confirmar en la página (decisión del usuario, 28-nov). Se lee en cada
+ * cotización, nunca al cargar el módulo.
+ */
+export function vigenciaCotizacionMs(): number {
+  return verificacionActiva() ? 180_000 : 40_000;
+}
 
 export interface DepositoBelo {
   id: string;
@@ -109,7 +118,7 @@ export function crearBeloSimulado(opc: OpcionesBeloSimulado): BeloGateway {
             spread,
             fuenteTasa: fuente,
             creadoEn: creado.toISOString(),
-            venceEn: new Date(creado.getTime() + VIGENCIA_COTIZACION_MS).toISOString(),
+            venceEn: new Date(creado.getTime() + vigenciaCotizacionMs()).toISOString(),
             estado: "cotizado",
           };
           await tx.guardarSwap(swap);
