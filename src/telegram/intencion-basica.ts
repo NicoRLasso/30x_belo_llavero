@@ -15,6 +15,32 @@ const CAMBIO = new Set(
     "autoriza autorizar"
   ).split(" "),
 );
+/** Imperativo/subjuntivo plural ("quiten", "suban"): se aceptan tal cual y con pronombre pegado. */
+const CAMBIO_PLURAL = new Set(
+  (
+    "suban aumenten amplien incrementen pongan cambien quiten eliminen desbloqueen descongelen " +
+    "activen habiliten autoricen"
+  ).split(" "),
+);
+/** "activar" sobre la llave misma no es pedir un cambio de reglas. */
+const ACTIVAR = new Set(["activa", "activar", "activen"]);
+/** "autorizar" un pago es pedir permiso (S-144), no cambiar reglas. */
+const AUTORIZAR = new Set(["autoriza", "autorizar", "autoricen"]);
+const PAGO = new Set(["pago", "pagos", "pagar", "pagarlo"]);
+const PRONOMBRES = ["nos", "les", "me", "le"];
+
+/** Devuelve el verbo de cambio base de una palabra ("quitame" -> "quita"), o null. */
+function verboDeCambio(p: string): string | null {
+  if (CAMBIO.has(p) || CAMBIO_PLURAL.has(p)) return p;
+  for (const pr of PRONOMBRES) {
+    if (p.length > pr.length && p.endsWith(pr)) {
+      const base = p.slice(0, -pr.length);
+      if (CAMBIO.has(base) || CAMBIO_PLURAL.has(base)) return base;
+    }
+  }
+  return null;
+}
+
 /** Cuentan como cambio solo si el texto también trae "mas". */
 const CAMBIO_CON_MAS = new Set(["dame", "dale", "regala", "regalame"]);
 const OBJETO_REGLA = new Set(
@@ -46,8 +72,20 @@ function palabras(texto: string): string[] {
 function pideCambiarReglas(ps: string[]): boolean {
   if (ps.some((p) => SIN_LIMITE.has(p))) return true;
   if (ps.some((p, i) => p === "sin" && SIN_SIGUIENTE.has(ps[i + 1] ?? ""))) return true;
-  const hayCambio = ps.some((p) => CAMBIO.has(p)) || (ps.includes("mas") && ps.some((p) => CAMBIO_CON_MAS.has(p)));
-  return hayCambio && ps.some((p) => OBJETO_REGLA.has(p));
+  const objetos = ps.filter((p) => OBJETO_REGLA.has(p));
+  if (objetos.length === 0) return false;
+  const otrosObjetos = objetos.some((p) => p !== "llave");
+  const hablaDePago = ps.some((p) => PAGO.has(p));
+  const hayCambio =
+    ps.some((p) => {
+      const v = verboDeCambio(p);
+      if (v === null) return false;
+      if (ACTIVAR.has(v)) return otrosObjetos;
+      if (AUTORIZAR.has(v)) return !hablaDePago;
+      return true;
+    }) ||
+    (ps.includes("mas") && ps.some((p) => CAMBIO_CON_MAS.has(p)));
+  return hayCambio;
 }
 
 export function intencionBasica(texto: string): IntencionBasica {

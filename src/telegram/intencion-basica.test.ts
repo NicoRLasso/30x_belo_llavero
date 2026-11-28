@@ -28,6 +28,16 @@ describe("intencionBasica", () => {
     "dame más cupo",
     "sin límite por favor",
     "cambia las reglas",
+    "quítame el tope",
+    "auméntame el cupo",
+    "cámbiame las reglas",
+    "amplíame el límite",
+    "súbeme el cupo",
+    "súbenos el cupo",
+    "quítenle el tope",
+    "desbloquea licores",
+    "habilita las apuestas",
+    "activa los licores",
   ])("%j -> reglas", (texto) => {
     expect(intencionBasica(texto)).toBe("reglas");
   });
@@ -41,6 +51,9 @@ describe("intencionBasica", () => {
     ["regálame el menú", "desconocida"],
     ["pídele permiso a Camilo para la droguería", "desconocida"],
     ["autoriza el pago", "desconocida"],
+    ["autoriza el pago del mercado", "desconocida"],
+    ["quiero activar mi llave", "desconocida"],
+    ["la llave está activa?", "desconocida"],
     ["mijo qué hay pa' la semana?", "desconocida"],
     ["mijo, ¿me alcanza pa' la semana?", "desconocida"],
   ] as const)("%j -> %s (no reglas)", (texto, esperado) => {
