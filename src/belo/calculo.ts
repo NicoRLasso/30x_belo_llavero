@@ -44,7 +44,9 @@ export function calcularConversion(
     throw new RangeError("montoCop debe ser un entero positivo");
   }
   const refCent = Math.round(tasaReferencia * 100);
-  const aplicadaCent = Math.round(refCent * (1 - spread));
+  const spreadBps = Math.round(spread * 10_000); // spread en puntos base (entero)
+  // Redondeo del centavo: mitades hacia arriba, con enteros.
+  const aplicadaCent = Math.floor((refCent * (10_000 - spreadBps) + 5_000) / 10_000);
   if (refCent <= 0 || aplicadaCent <= 0) throw new RangeError("tasa inválida");
 
   const monto = BigInt(montoCop);

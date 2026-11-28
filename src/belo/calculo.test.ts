@@ -12,6 +12,9 @@ describe("calcularConversion", () => {
   it("186.000 COP", () => {
     expect(calcularConversion(186_000, 3630.89, 0.01).usdcMicro).toBe(51_744_571);
   });
+  it("medio centavo en la tasa aplicada se redondea hacia arriba (100,50 × 0,99 = 99,495 → 99,50)", () => {
+    expect(calcularConversion(1_000, 100.5, 0.01).tasaAplicada).toBe(99.5);
+  });
   it("rechaza montos no enteros o no positivos", () => {
     expect(() => calcularConversion(10.5, 3630.89, 0.01)).toThrow();
     expect(() => calcularConversion(0, 3630.89, 0.01)).toThrow();
