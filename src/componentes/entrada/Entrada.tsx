@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { URL_REPOSITORIO } from '@/entrada/config';
 import { ETIQUETA_PROTOTIPO, TEXTOS } from '@/entrada/textos';
+import { Escena } from './escena/Escena';
 import { Video } from './Video';
 
 export type VarianteEntrada = 'normal' | 'vencido' | 'lleno';
@@ -13,11 +14,13 @@ export function varianteDe(params: { vencido?: string | string[]; lleno?: string
   return 'normal';
 }
 
+const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-menta';
+
 function Numero({ n }: { n: number }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-teal-900 text-sm font-semibold text-white"
+      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-titular text-sm font-bold text-black"
     >
       {n}
     </span>
@@ -26,7 +29,7 @@ function Numero({ n }: { n: number }) {
 
 function Aviso({ children }: { children: ReactNode }) {
   return (
-    <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+    <div role="status" className="rounded-2xl bg-aviso-fondo px-4 py-3 text-sm text-aviso-texto">
       {children}
     </div>
   );
@@ -37,75 +40,88 @@ function Aviso({ children }: { children: ReactNode }) {
  * El botón que crea el espacio llega como `botonProbar` (lo arma la página).
  */
 export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; botonProbar: ReactNode }) {
+  const lleno = variante === 'lleno';
   return (
-    <div className="flex-1 bg-stone-100 text-stone-900">
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8 sm:px-6 sm:py-12">
-        <header className="flex flex-col gap-4">
-          <p className="w-fit max-w-full rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900 sm:text-sm">
-            {ETIQUETA_PROTOTIPO}
-          </p>
-          <div className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-xl bg-teal-900 text-teal-50">
-              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="8" cy="12" r="3.5" />
-                <path d="M11.5 12H21M17 12v3M20 12v2" />
+    <div className="flex-1 bg-noche font-marca text-texto">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-8 sm:px-6 sm:py-12 lg:gap-24 lg:py-16">
+        <header className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+          <div className="flex flex-col items-start gap-6">
+            <p className="max-w-full rounded-2xl bg-aviso-fondo px-3 py-1.5 text-xs font-medium leading-snug text-aviso-texto sm:text-sm">
+              {ETIQUETA_PROTOTIPO}
+            </p>
+            <div className="flex flex-col gap-4">
+              <h1 className="text-base font-bold tracking-tight text-texto-suave">{TEXTOS.marca}</h1>
+              <p className="text-balance text-4xl font-bold leading-[1.08] tracking-tight text-titular sm:text-5xl">
+                {TEXTOS.frase}
+              </p>
+            </div>
+            <p className="max-w-xl text-base leading-relaxed text-texto-suave sm:text-lg">{TEXTOS.paraQuien}</p>
+            <p className="max-w-xl border-l-4 border-violeta pl-4 text-base font-medium leading-relaxed text-titular sm:text-lg">
+              {TEXTOS.intencion}
+            </p>
+            <p className="max-w-xl text-sm leading-relaxed text-texto-suave">{TEXTOS.ia}</p>
+            <a
+              href={lleno ? '#video' : '#pruebalo'}
+              className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-white/30 px-6 text-base font-semibold text-titular hover:bg-white/10 ${FOCO}`}
+            >
+              {lleno ? TEXTOS.enlaceVideo : TEXTOS.enlacePruebalo}
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 5v14M6 13l6 6 6-6" />
               </svg>
-            </span>
-            <h1 className="text-xl font-semibold tracking-tight">{TEXTOS.marca}</h1>
+            </a>
           </div>
-          <p className="max-w-3xl text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-            {TEXTOS.frase}
-          </p>
-          <p className="max-w-2xl text-base leading-relaxed text-stone-700">{TEXTOS.paraQuien}</p>
+          <Escena />
         </header>
 
-        <Video />
-
-        {variante === 'lleno' ? (
-          <section aria-label={TEXTOS.pruebaloTitulo} className="flex flex-col gap-2">
+        {lleno ? (
+          <section id="pruebalo" aria-label={TEXTOS.pruebaloTitulo} className="flex scroll-mt-6 flex-col gap-2">
             <Aviso>
               <p className="font-medium">{TEXTOS.lleno}</p>
               <p className="mt-1">{TEXTOS.llenoDetalle}</p>
             </Aviso>
           </section>
         ) : (
-          <section aria-labelledby="titulo-pruebalo" className="flex flex-col gap-5 rounded-2xl border border-stone-300 bg-white p-5 shadow-sm sm:p-8">
-            <div className="flex flex-col gap-1">
-              <h2 id="titulo-pruebalo" className="text-2xl font-semibold tracking-tight">
+          <section
+            id="pruebalo"
+            aria-labelledby="titulo-pruebalo"
+            className="flex scroll-mt-6 flex-col gap-8 rounded-tarjeta bg-violeta p-5 text-white sm:p-10"
+          >
+            <div className="flex flex-col gap-2">
+              <h2 id="titulo-pruebalo" className="text-3xl font-bold tracking-tight sm:text-4xl">
                 {TEXTOS.pruebaloTitulo}
               </h2>
-              <p className="text-stone-700">{TEXTOS.pruebaloIntro}</p>
+              <p className="max-w-2xl text-base text-marca-100 sm:text-lg">{TEXTOS.pruebaloIntro}</p>
             </div>
             {variante === 'vencido' ? <Aviso>{TEXTOS.vencido}</Aviso> : null}
-            <ol className="flex flex-col gap-6">
-              <li className="flex gap-4">
+            <ol className="grid gap-4 lg:grid-cols-3 lg:gap-6">
+              <li className="flex gap-4 rounded-2xl bg-marca-950/60 p-5">
                 <Numero n={1} />
-                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-4">
                   <div>
-                    <p className="font-medium">{TEXTOS.paso1}</p>
-                    <p className="text-sm text-stone-700">{TEXTOS.paso1Detalle}</p>
+                    <p className="font-semibold">{TEXTOS.paso1}</p>
+                    <p className="mt-1 text-sm text-marca-100">{TEXTOS.paso1Detalle}</p>
                   </div>
                   {botonProbar}
                 </div>
               </li>
-              <li className="flex gap-4">
+              <li className="flex gap-4 rounded-2xl bg-marca-950/60 p-5">
                 <Numero n={2} />
                 <div>
-                  <p className="font-medium">{TEXTOS.paso2}</p>
-                  <p className="text-sm text-stone-700">{TEXTOS.paso2Detalle}</p>
+                  <p className="font-semibold">{TEXTOS.paso2}</p>
+                  <p className="mt-1 text-sm text-marca-100">{TEXTOS.paso2Detalle}</p>
                 </div>
               </li>
-              <li className="flex gap-4">
+              <li className="flex gap-4 rounded-2xl bg-marca-950/60 p-5">
                 <Numero n={3} />
-                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-4">
                   <div>
-                    <p className="font-medium">{TEXTOS.paso3}</p>
-                    <p className="text-sm text-stone-700">{TEXTOS.paso3Detalle}</p>
+                    <p className="font-semibold">{TEXTOS.paso3}</p>
+                    <p className="mt-1 text-sm text-marca-100">{TEXTOS.paso3Detalle}</p>
                   </div>
                   <Link
                     href="/demo/qr"
                     prefetch={false}
-                    className="inline-flex min-h-11 w-fit items-center rounded-xl border border-teal-900 bg-white px-4 py-2 text-sm font-semibold text-teal-950 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                    className={`inline-flex min-h-12 w-fit items-center rounded-full border border-white/60 px-6 text-sm font-semibold text-white hover:bg-white/10 ${FOCO}`}
                   >
                     {TEXTOS.enlaceQr}
                   </Link>
@@ -115,17 +131,21 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
           </section>
         )}
 
-        <section aria-labelledby="titulo-real" className="flex flex-col gap-4">
-          <h2 id="titulo-real" className="text-2xl font-semibold tracking-tight">
+        <div id="video" className="scroll-mt-6">
+          <Video />
+        </div>
+
+        <section aria-labelledby="titulo-real" className="flex flex-col gap-6">
+          <h2 id="titulo-real" className="text-3xl font-bold tracking-tight text-titular sm:text-4xl">
             {TEXTOS.realTitulo}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-teal-200 bg-teal-50 p-5">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-teal-900">{TEXTOS.realColumna}</h3>
-              <ul className="mt-3 flex flex-col gap-2 text-sm text-stone-900">
+            <div className="rounded-tarjeta bg-carbon p-6 sm:p-8">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-titular">{TEXTOS.realColumna}</h3>
+              <ul className="mt-4 flex flex-col gap-3 text-base text-texto">
                 {TEXTOS.real.map((t) => (
-                  <li key={t} className="flex gap-2">
-                    <span aria-hidden="true" className="text-teal-800">
+                  <li key={t} className="flex gap-3">
+                    <span aria-hidden="true" className="text-menta">
                       ✓
                     </span>
                     {t}
@@ -133,12 +153,12 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-amber-900">{TEXTOS.simuladoColumna}</h3>
-              <ul className="mt-3 flex flex-col gap-2 text-sm text-stone-900">
+            <div className="rounded-tarjeta bg-carbon p-6 sm:p-8">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-aviso-texto">{TEXTOS.simuladoColumna}</h3>
+              <ul className="mt-4 flex flex-col gap-3 text-base text-texto">
                 {TEXTOS.simulado.map((t) => (
-                  <li key={t} className="flex gap-2">
-                    <span aria-hidden="true" className="text-amber-800">
+                  <li key={t} className="flex gap-3">
+                    <span aria-hidden="true" className="text-aviso-texto">
                       ○
                     </span>
                     {t}
@@ -149,13 +169,13 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
           </div>
         </section>
 
-        <footer className="flex flex-col gap-1 border-t border-stone-300 pt-6 text-sm text-stone-700">
+        <footer className="flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-texto-suave">
           <p>{TEXTOS.pieAviso}</p>
           <a
             href={URL_REPOSITORIO}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-fit font-medium text-teal-900 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className={`inline-flex min-h-11 w-fit items-center font-medium text-texto underline underline-offset-2 ${FOCO}`}
           >
             {TEXTOS.pie}
           </a>

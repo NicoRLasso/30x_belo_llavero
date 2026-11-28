@@ -3,9 +3,18 @@ export const ETIQUETA_PROTOTIPO = 'Prototipo de hackathon · datos simulados · 
 
 export const TEXTOS = {
   marca: 'Belo Llavero',
-  frase: 'Dale a tu mamá una llave para pagar con tu plata, desde Telegram, con las reglas que tú pones.',
+  frase: 'Comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.',
   paraQuien:
-    'Para quien manda plata a su familia y no quiere dar su cuenta: ella paga escaneando un QR desde el chat, sin cuenta bancaria propia, sobre la cuenta del dueño. Tú apruebas lo que se salga de las reglas.',
+    'El dueño da una llave con cupo y reglas. Quien la recibe paga desde un chat de Telegram, con la foto de un QR y un botón, sobre la cuenta del dueño, aunque no tenga cuenta bancaria propia. Lo que se sale de las reglas vuelve al dueño para que decida.',
+  intencion:
+    'Que mandar plata a la familia deje de ser solo un giro: autonomía para quien la recibe y control para quien la envía.',
+  ia: 'La inteligencia artificial ayuda a entender los mensajes, pero nunca paga ni decide.',
+  enlacePruebalo: 'Pruébalo tú en tres pasos',
+  enlaceVideo: 'Ver el recorrido en video',
+  escenaAlt:
+    'Ilustración: en otro país, de noche, una persona le da una llave desde su celular. La llave viaja por una línea de plata hasta una tienda de barrio en Colombia, donde una señora paga el mercado al tendero con su celular frente a un código QR. Aparece un visto bueno.',
+  escenaAfuera: 'Desde otro país',
+  escenaTienda: 'En una tienda de barrio, en Colombia',
   videoTitulo: 'Video del recorrido',
   videoProximamente: 'Video del recorrido: próximamente',
   videoProximamenteDetalle: 'Mientras tanto, puedes recorrer la demo tú mismo en tres pasos.',
@@ -48,7 +57,7 @@ export const TEXTOS = {
   pieAviso: 'Proyecto hecho para un hackathon. No es un producto de Belo ni está respaldado por Belo.',
   metaTitulo: 'Belo Llavero · prototipo de hackathon',
   metaDescripcion:
-    'Prototipo de hackathon con datos simulados: una llave para que tu mamá pague desde Telegram con las reglas que tú pones. No oficial de Belo.',
+    'Prototipo de hackathon con datos simulados, no oficial de Belo: comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.',
   qrTitulo: 'QR de muestra para la demo',
   qrIntro:
     'Fotografía el QR desde esta pantalla y mándaselo al bot. Si la foto no se lee, usa el botón de copiar y pega el texto en el chat.',

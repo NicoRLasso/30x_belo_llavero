@@ -28,17 +28,17 @@ export function BotonProbar({ accion }: { accion: AccionProbar }) {
         type="submit"
         disabled={pendiente}
         aria-busy={pendiente}
-        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-teal-900 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-wait disabled:opacity-70 sm:w-fit"
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-titular px-8 py-3 text-base font-semibold text-black hover:bg-marca-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-menta disabled:cursor-wait disabled:opacity-70 sm:w-fit"
       >
         {pendiente ? (
           <span
             aria-hidden="true"
-            className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
+            className="size-4 animate-spin rounded-full border-2 border-black/30 border-t-black motion-reduce:animate-none"
           />
         ) : null}
         {pendiente ? TEXTOS.botonProbarEspera : TEXTOS.botonProbar}
       </button>
-      <p role="status" className="min-h-5 text-sm text-red-800">
+      <p role="status" className="min-h-5 text-sm text-red-200">
         {resultado && !resultado.ok ? TEXTOS.errorProbar : ''}
       </p>
     </form>
