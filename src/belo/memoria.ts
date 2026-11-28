@@ -1,5 +1,11 @@
-import type { ResultadoPago, Swap } from "./gateway";
-import type { AlmacenBelo, DepositoBelo, PagoGuardado, TxBelo } from "./simulado";
+import type { Swap } from "./gateway";
+import type {
+  AlmacenBelo,
+  DepositoBelo,
+  PagoGuardado,
+  ResultadoGuardado,
+  TxBelo,
+} from "./simulado";
 
 export interface SemillaMemoria {
   /** Saldo USDC en micro-unidades por dueño. */
@@ -16,7 +22,8 @@ export function crearAlmacenMemoria(semilla: SemillaMemoria = {}): AlmacenBelo {
   );
   const swaps = new Map<string, Swap>();
   const pagos: PagoGuardado[] = [];
-  const resultados = new Map<string, ResultadoPago>();
+  const resultados = new Map<string, ResultadoGuardado>();
+  const llave = (duenoId: string, clave: string) => JSON.stringify([duenoId, clave]);
 
   const tx: TxBelo = {
     async obtenerSaldo(duenoId) {
@@ -42,12 +49,17 @@ export function crearAlmacenMemoria(semilla: SemillaMemoria = {}): AlmacenBelo {
     async guardarPago(pago) {
       pagos.push({ ...pago });
     },
-    async obtenerResultado(clave) {
-      const r = resultados.get(clave);
-      return r ? { ...r, pago: { ...r.pago } } : null;
+    async obtenerResultado(duenoId, clave) {
+      const r = resultados.get(llave(duenoId, clave));
+      return r
+        ? { huella: { ...r.huella }, resultado: { ...r.resultado, pago: { ...r.resultado.pago } } }
+        : null;
     },
-    async guardarResultado(clave, resultado) {
-      resultados.set(clave, { ...resultado, pago: { ...resultado.pago } });
+    async guardarResultado(duenoId, clave, huella, resultado) {
+      resultados.set(llave(duenoId, clave), {
+        huella: { ...huella },
+        resultado: { ...resultado, pago: { ...resultado.pago } },
+      });
     },
   };
 
