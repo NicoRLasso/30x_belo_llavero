@@ -1,7 +1,7 @@
 /**
  * Panel del dueño (S-119). Server Component: `exigirDueno()` primero y lectura
- * por RLS con la sesión del visitante. Los huecos `#pruebalo`, `#bandeja`,
- * `#movimientos` y `#comparativa` los llenan S-120, S-121 y S-122.
+ * por RLS con la sesión del visitante. Los huecos `#pruebalo`, `#bandeja` y
+ * `#movimientos` los llenan S-120 y S-121.
  */
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -12,10 +12,7 @@ import { fechaHora } from "@/componentes/panel/fechas";
 import { ListaLlaves } from "@/componentes/panel/ListaLlaves";
 import { Movimientos } from "@/componentes/panel/Movimientos";
 import { PruebaloTu } from "@/componentes/panel/PruebaloTu";
-import { TarjetaRemesa, type DatosTarjetaRemesa } from "@/componentes/panel/TarjetaRemesa";
 import { TarjetaSaldo } from "@/componentes/panel/TarjetaSaldo";
-import { resolverSpread } from "@/belo/calculo";
-import { calcularComparativaRemesa } from "@/comparativa/calculo";
 import { leerPanel, type DatosPanel } from "@/datos/panel";
 
 export const dynamic = "force-dynamic";
@@ -51,28 +48,12 @@ export default async function Panel() {
       <section id="movimientos" className="empty:hidden">
         <Movimientos />
       </section>
-      <section id="comparativa" className="empty:hidden">
-        <TarjetaRemesa datos={datosRemesa(datos)} />
-      </section>
       <footer className="flex flex-col gap-3 border-t border-stone-300 pt-5">
         <BotonReinicio />
         <p className="text-xs text-stone-500">{`Tu espacio de prueba vence el ${fechaHora(datos.venceEn)}`}</p>
       </footer>
     </main>
   );
-}
-
-/** Llave de la historia de S-122: la primera con movimientos en su periodo. */
-function datosRemesa(datos: DatosPanel): DatosTarjetaRemesa | null {
-  const llave = datos.llaves.find((l) => l.movimientosPeriodo.length > 0) ?? datos.llaves[0];
-  if (!llave) return null;
-  return {
-    nombreDueno: datos.dueno.nombre,
-    nombreLlave: llave.nombre,
-    periodo: llave.periodo,
-    comparativa: calcularComparativaRemesa(llave.movimientosPeriodo, datos.saldoMicro),
-    spread: resolverSpread(process.env.BELO_SPREAD_ILUSTRATIVO).spread,
-  };
 }
 
 function ErrorPanel() {
