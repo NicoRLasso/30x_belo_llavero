@@ -93,11 +93,25 @@ describe('POST /api/panel/excepciones/[id]', () => {
     expect((await llamar('{"accion":"rechazar"}')).status).toBe(409);
   });
 
-  it('límite o acción no permitidos: 400', async () => {
-    resolverExcepcion.mockResolvedValue({ tipo: 'invalido', motivo: 'LIMITE_INVALIDO' });
+  it('límite inválido: 400 con el mínimo y el máximo', async () => {
+    resolverExcepcion.mockResolvedValue({ tipo: 'invalido', motivo: 'LIMITE_INVALIDO', minimoCop: 186_000, maximoCop: 5_000_000 });
     const r = await llamar('{"accion":"subir_limite","nuevoLimiteCop":100}');
     expect(r.status).toBe(400);
-    expect(await r.json()).toEqual({ ok: false, motivo: 'LIMITE_INVALIDO' });
+    expect(await r.json()).toEqual({ ok: false, motivo: 'LIMITE_INVALIDO', minimoCop: 186_000, maximoCop: 5_000_000 });
+  });
+
+  it('el pago no cabe aunque se suba el límite: 400 NO_ALCANZA con el mínimo', async () => {
+    resolverExcepcion.mockResolvedValue({ tipo: 'invalido', motivo: 'NO_ALCANZA', minimoCop: 186_000 });
+    const r = await llamar('{"accion":"subir_limite","nuevoLimiteCop":200000}');
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ ok: false, motivo: 'NO_ALCANZA', minimoCop: 186_000 });
+  });
+
+  it('acción no permitida: 400 sin cifras', async () => {
+    resolverExcepcion.mockResolvedValue({ tipo: 'invalido', motivo: 'ACCION_NO_PERMITIDA' });
+    const r = await llamar('{"accion":"subir_limite","nuevoLimiteCop":200000}');
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ ok: false, motivo: 'ACCION_NO_PERMITIDA' });
   });
 
   it('error inesperado: 500 sin detalles', async () => {

@@ -6,7 +6,8 @@
  * busca dentro de ese espacio (otro espacio: 404, igual que si no existiera).
  * No ejecuta ningún pago: aprobar solo le habilita el botón Pagar a la persona.
  *
- * Respuestas: 200 `{ ok, estado, aviso }` · 400 cuerpo o límite inválido ·
+ * Respuestas: 200 `{ ok, estado, aviso }` · 400 cuerpo inválido, `ACCION_NO_PERMITIDA`,
+ * `LIMITE_INVALIDO` (+ minimoCop, maximoCop) o `NO_ALCANZA` (+ minimoCop) ·
  * 401 sin sesión · 403 origen ajeno · 404 no es del dueño o no existe ·
  * 409 ya resuelta.
  */
@@ -71,6 +72,10 @@ export async function POST(request: Request, contexto: { params: Promise<{ id: s
       case 'ya_resuelta':
         return responder({ ok: false, motivo: 'YA_RESUELTA' }, 409);
       case 'invalido':
+        if (r.motivo === 'NO_ALCANZA') return responder({ ok: false, motivo: r.motivo, minimoCop: r.minimoCop }, 400);
+        if (r.motivo === 'LIMITE_INVALIDO') {
+          return responder({ ok: false, motivo: r.motivo, minimoCop: r.minimoCop, maximoCop: r.maximoCop }, 400);
+        }
         return responder({ ok: false, motivo: r.motivo }, 400);
     }
   } catch (e) {
