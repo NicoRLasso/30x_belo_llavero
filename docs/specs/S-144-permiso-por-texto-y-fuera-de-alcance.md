@@ -1,7 +1,7 @@
 ---
 id: S-144
 titulo: Pedir permiso por texto para el comercio que la persona nombra, y respuesta neutral cuando la IA dice "fuera de alcance"
-estado: aprobada
+estado: verificado-auto   # falta: revisor de seguridad del lote, regenerar la batería con el modelo real y prueba en Telegram real
 agente: constructor-backend
 complejidad:
   alcance: 0
