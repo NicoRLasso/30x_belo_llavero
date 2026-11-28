@@ -66,6 +66,26 @@ describe("Tarjeta: otros estados", () => {
     expect(h).toMatch(/<button[^>]*\sdisabled(=|>)/);
   });
 
+  it("leyendo nunca muestra el visto verde, ni con la petición en camino", () => {
+    for (const enviando of [false, true]) {
+      const h = html({ tipo: "leyendo", enviando });
+      expect(h).not.toContain("bg-menta");
+      expect(h).not.toContain("M5 12.5l4.5 4.5L19 7.5");
+      expect(h).toContain("animate-pulse");
+    }
+  });
+
+  it("pagado sí muestra el visto verde", () => {
+    expect(html({ tipo: "pagado", comercio: "Tienda Don Jose", montoCop: 35000 })).toContain("bg-menta");
+  });
+
+  it("sin enlace: Vuelve al chat, sin botón", () => {
+    const h = html({ tipo: "sin_enlace" });
+    expect(visible(h)).toContain("Vuelve al chat");
+    expect(visible(h)).toContain("Si ya confirmaste, tu comprobante está en Telegram.");
+    expect(h).not.toContain("<button");
+  });
+
   it("pagado no tiene botón y dice que es simulado", () => {
     const h = html({ tipo: "pagado", comercio: "Tienda Don Jose", montoCop: 35000 });
     expect(visible(h)).toContain("Listo. Pagaste $35.000");

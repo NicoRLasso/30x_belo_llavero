@@ -5,7 +5,9 @@
 import type { RespuestaConfirmar, RespuestaEstado } from "./contrato-provisional";
 
 /** Estados que solo existen en el navegador, ademas de los que manda el servidor. */
-export type EstadoVista = RespuestaEstado | RespuestaConfirmar | { estado: "cargando" } | { estado: "leyendo" };
+export type EstadoVista = RespuestaEstado | RespuestaConfirmar | { estado: "cargando" } | { estado: "leyendo"; confirmando?: boolean }
+  /** Pagina abierta sin fragmento (p. ej. al recargar): mensaje neutro, sin invitar a pagar otra vez. */
+  | { estado: "sin_enlace" };
 
 export type AccionVista = "confirmar" | "reintentar" | "leyendo" | null;
 
@@ -17,6 +19,8 @@ export type Vista = {
 };
 
 export const TEXTO_BOTON = "Confirmar con huella o Face ID";
+/** Tras ~1,5 s de espera el titulo cambia: la respuesta real tarda varios segundos. */
+export const TITULO_CONFIRMANDO = "Confirmando el pago…";
 export const TEXTO_REINTENTAR = "Intentar de nuevo";
 export const LINEA_DEMO =
   "Demo: la huella y el Face ID son simulados; no se lee ningún dato de tu celular. Prototipo, no oficial de Belo.";
@@ -41,7 +45,13 @@ export function vistaDe(respuesta: EstadoVista): Vista {
         accion: "confirmar",
       };
     case "leyendo":
-      return { titulo: "Leyendo…", cuerpo: [], accion: "leyendo" };
+      return { titulo: respuesta.confirmando === true ? TITULO_CONFIRMANDO : "Leyendo…", cuerpo: [], accion: "leyendo" };
+    case "sin_enlace":
+      return {
+        titulo: "Vuelve al chat",
+        cuerpo: ["Si ya confirmaste, tu comprobante está en Telegram. Si no, toca Pagar en el chat para recibir un enlace nuevo."],
+        accion: null,
+      };
     case "pagado":
       return {
         titulo: `Listo. Pagaste ${pesos(respuesta.montoCop)}`,

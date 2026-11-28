@@ -16,7 +16,10 @@ function iconoDe(p: Pantalla): { variante: VarianteIcono; leyendo: boolean } {
     case "listo":
       return { variante: "huella", leyendo: false };
     case "leyendo":
-      return p.enviando ? { variante: "visto", leyendo: false } : { variante: "huella", leyendo: true };
+      // Huella con pulso mientras no haya respuesta; el visto verde solo existe con `pagado`.
+      return { variante: "huella", leyendo: true };
+    case "sin_enlace":
+      return { variante: "aviso", leyendo: false };
     case "pagado":
       return { variante: "visto", leyendo: false };
     case "final":
@@ -60,13 +63,16 @@ export function Tarjeta({
   tituloRef,
   alConfirmar,
   alReintentar,
+  confirmando = false,
 }: {
   pantalla: Pantalla;
   tituloRef?: Ref<HTMLHeadingElement>;
   alConfirmar?: () => void;
   alReintentar?: () => void;
+  /** Pasaron ~1,5 s en `leyendo`: el titulo dice "Confirmando el pago…". */
+  confirmando?: boolean;
 }) {
-  const vista = vistaDe(estadoVistaDe(pantalla));
+  const vista = vistaDe(estadoVistaDe(pantalla, confirmando));
   const icono = iconoDe(pantalla);
   const ocupado = pantalla.tipo === "leyendo";
   return (
