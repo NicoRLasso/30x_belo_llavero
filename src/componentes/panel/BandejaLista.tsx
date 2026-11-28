@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatoCop, leerMontoCop } from "@/dominio/dinero";
 import type { Categoria, MotivoExcepcion, Periodo } from "@/dominio/tipos";
 import { fechaHora } from "./fechas";
+import { nombreParaMostrar } from "./nombre-comercio";
 import {
   minutosEnEspera,
   NOMBRES_CATEGORIA,
@@ -137,7 +138,7 @@ function Confirmacion({ cerrada, onDescartar }: { cerrada: Cerrada; onDescartar:
   return (
     <div role="status" className={`flex flex-col gap-2 rounded-2xl border p-4 ${colores}`}>
       <p className="text-sm font-medium">
-        <bdi>{cerrada.solicitud.comercio}</bdi>
+        <bdi>{nombreParaMostrar(cerrada.solicitud.comercio)}</bdi>
         {": "}
         {cerrada.mensaje}
       </p>
@@ -292,10 +293,10 @@ function TarjetaSolicitud({
           {" quiere pagar "}
           {monto ? <span className="whitespace-nowrap tabular-nums">{monto}</span> : "un pago"}
           {" en "}
-          <bdi>{s.comercio}</bdi>
+          <bdi>{nombreParaMostrar(s.comercio)}</bdi>
         </h3>
         <p className="text-sm text-stone-700">
-          <bdi>{s.ciudad}</bdi>
+          <bdi>{nombreParaMostrar(s.ciudad)}</bdi>
           {s.categoria ? ` · ${NOMBRES_CATEGORIA[s.categoria]}` : ""}
         </p>
       </div>
