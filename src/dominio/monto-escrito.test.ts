@@ -119,6 +119,27 @@ describe('leerMontoEscrito: se pide de nuevo, nunca se adivina', () => {
   });
 });
 
+describe('leerMontoEscrito: largo máximo de 100 caracteres, sin truncar', () => {
+  it('130 caracteres con una cifra distinta al final: se pide de nuevo, no se lee 18.000', () => {
+    const largo = `18 mil ${'es '.repeat(40)}500`;
+    expect(largo.length).toBeGreaterThan(100);
+    expect(leerMontoEscrito(largo)).toEqual({ tipo: 'pedir_de_nuevo', motivo: 'texto_extra' });
+  });
+
+  it('exactamente 100 caracteres se analiza; 101 se pide de nuevo', () => {
+    const t100 = `18 mil ${' es'.repeat(31)}`;
+    expect(t100).toHaveLength(100);
+    expect(leerMontoEscrito(t100)).toEqual({ tipo: 'ok', cop: 18_000 });
+    const t101 = `18 mil  ${' es'.repeat(31)}`;
+    expect(t101).toHaveLength(101);
+    expect(leerMontoEscrito(t101)).toEqual({ tipo: 'pedir_de_nuevo', motivo: 'texto_extra' });
+  });
+
+  it('los espacios de los extremos no cuentan para el largo', () => {
+    expect(leerMontoEscrito(`${' '.repeat(50)}18 mil${' '.repeat(50)}`)).toEqual({ tipo: 'ok', cop: 18_000 });
+  });
+});
+
 describe('leerMontoEscrito: propiedad', () => {
   it('2.000 enteros al azar entre mínimo y máximo se leen igual de tres formas', () => {
     // Generador determinista (mulberry32) para que un fallo se pueda repetir.

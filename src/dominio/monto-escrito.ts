@@ -94,11 +94,13 @@ function clasificarCifra(f: string): Cifra {
 type Expresion = { valor: number } | { decimales: true };
 
 export function leerMontoEscrito(texto: string): ResultadoMonto {
+  // Nunca se trunca: lo que sigue a un recorte podría cambiar el valor ("18 mil ... 500").
+  if (texto.trim().length > LONGITUD_MAXIMA) return pedir('texto_extra');
   const t = texto
+    .trim()
     .toLowerCase()
     .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .slice(0, LONGITUD_MAXIMA);
+    .replace(/\p{M}/gu, '');
 
   const expresiones: Expresion[] = [];
   // Texto para los detectores de palabras: sin los multiplicadores que pertenecen a una cifra.
