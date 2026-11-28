@@ -1,7 +1,7 @@
 ---
 id: S-151
 titulo: Escena isométrica en pixel art, versión quieta (dos cuartos y la línea de plata)
-estado: aprobada
+estado: verificado-auto   # verificada en navegador local con la ilustración; sin video por decisión del usuario; falta probar Probar en producción tras desplegar
 agente: constructor-web
 complejidad:
   alcance: 1

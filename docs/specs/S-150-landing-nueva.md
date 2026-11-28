@@ -1,7 +1,7 @@
 ---
 id: S-150
 titulo: Página de entrada nueva - jerarquía, textos de intención y hueco reservado para la escena
-estado: aprobada
+estado: verificado-auto   # verificada en navegador local con la ilustración; sin video por decisión del usuario; falta probar Probar en producción tras desplegar
 agente: constructor-web
 complejidad:
   alcance: 1
