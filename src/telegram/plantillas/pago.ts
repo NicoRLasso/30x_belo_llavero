@@ -37,10 +37,6 @@ export const MENSAJE_CRC_INVALIDO =
 export const MENSAJE_MONEDA_NO_COP = 'Ese QR no es en pesos colombianos.';
 export const MENSAJE_PIDE_MONTO =
   'Este QR no trae el valor. Escribe cuánto vas a pagar, por ejemplo 18500 o 18 mil.';
-export const MENSAJE_MONTO_INVALIDO =
-  'No entendí el monto. Escríbelo solo con números, por ejemplo 12500 o 12.500.';
-export const MENSAJE_MONTO_ABANDONADO =
-  'No pude entender el monto. Manda de nuevo la foto o el código del QR para empezar otra vez.';
 /** Al leer un QR dinámico (con `trxid`) que esta llave ya pagó: aviso, no seguridad. */
 export const MENSAJE_QR_YA_PAGADO_AL_LEER =
   'Ese QR ya se pagó. Si es un cobro nuevo, pídele al comercio un QR nuevo.';

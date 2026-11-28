@@ -4,9 +4,7 @@
  */
 import type { MotivoMontoEscrito } from '@/dominio/monto-escrito';
 
-// Copia del mismo texto que `plantillas/pago.ts`: S-132 borra allá estas dos constantes.
-export const MENSAJE_MONTO_INVALIDO =
-  'No entendí el monto. Escríbelo solo con números, por ejemplo 12500 o 12.500.';
+/** Tercera respuesta inválida: se borra la conversación (mismo texto de siempre). */
 export const MENSAJE_MONTO_ABANDONADO =
   'No pude entender el monto. Manda de nuevo la foto o el código del QR para empezar otra vez.';
 
