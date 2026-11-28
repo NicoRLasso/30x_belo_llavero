@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Bloquea commits con secretos. El repo es público.
+# Usa gitleaks si está instalado (brew install gitleaks); si no, un escaneo básico por patrones.
+
+set -u
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --no-banner || {
+    echo "pre-commit: gitleaks encontró posibles secretos. Commit cancelado." >&2
+    exit 1
+  }
+  exit 0
+fi
+
+# Archivos .env con valores no se suben (se permite .env.example).
+malos="$(git diff --cached --name-only --diff-filter=ACM | grep -E '(^|/)\.env($|\.)' | grep -vE '\.env\.example$' || true)"
+if [ -n "$malos" ]; then
+  echo "pre-commit: no se suben archivos .env:" >&2
+  echo "$malos" >&2
+  exit 1
+fi
+
+patron='(sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sb_secret_[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})'
+if git diff --cached -U0 --diff-filter=ACM | grep -E '^\+' | grep -vE '^\+\+\+' | grep -qE "$patron"; then
+  echo "pre-commit: posible secreto en los cambios preparados. Commit cancelado." >&2
+  echo "Revisa con: git diff --cached | grep -nE '<patrón>'  (instala gitleaks para un escaneo completo)" >&2
+  exit 1
+fi
+
+exit 0

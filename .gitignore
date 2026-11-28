@@ -1,0 +1,34 @@
+# Dependencias y builds
+node_modules/
+.next/
+out/
+dist/
+build/
+.turbo/
+.vercel/
+.wrangler/
+.expo/
+coverage/
+*.tsbuildinfo
+
+# Secretos y entorno (solo .env.example va al repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Claude Code: configuración personal y worktrees
+.claude/settings.local.json
+.claude/worktrees/
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
+# Sistema y editores
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
