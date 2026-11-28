@@ -1,7 +1,7 @@
 ---
 id: S-112
 titulo: Webhook de Telegram con token secreto, idempotencia por update_id, enrutador y simulador de updates
-estado: aprobada
+estado: verificado-auto   # falta: prueba humana con Telegram real (Hito 0)
 agente: constructor-backend
 complejidad:
   alcance: 1
