@@ -25,9 +25,11 @@ export function mensajeBienvenida(p: {
 }): string {
   const dueno = p.nombreDueno.trim().split(/\s+/)[0] || "Quien te invitó";
   const lineas = [
-    `Hola, ${p.nombreLlave}. ${dueno} te volvió a dar tu llave en este celular. ` +
-      `Tienes ${formatoCop(p.disponibleCop)} disponibles este mes. ` +
-      "Para pagar, mándame la foto del QR del comercio. Si no trae el valor, te pregunto cuánto es.",
+    `Hola, ${p.nombreLlave}. Te damos la bienvenida a Belo Llavero.`,
+    `${dueno} te dio una llave: puedes pagar en tiendas con su plata, sin tener cuenta ni tarjeta.`,
+    `Tienes ${formatoCop(p.disponibleCop)} disponibles este mes.`,
+    "Para pagar, mándame la foto del código QR de la tienda. Yo leo cuánto es y tú confirmas.",
+    `${dueno} ve cada pago y decide lo que se salga de las reglas.`,
   ];
   if (p.movidoDesdeOtroEspacio) lineas.push(MENSAJE_CHAT_MOVIDO);
   return lineas.join("\n");
