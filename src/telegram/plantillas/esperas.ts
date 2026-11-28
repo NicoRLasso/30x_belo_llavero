@@ -35,3 +35,11 @@ export const PROPUESTA_CERRADA = 'Pago cancelado por falta de respuesta. No se m
 export function cierreMotivo(dueno: string): string {
   return `No recibí respuesta, así que no le envié la solicitud a ${dueno}. No se movió plata. Si la necesitas, manda otra vez la foto del QR.`;
 }
+
+/**
+ * Aviso único a la persona cuando el dueño todavía no responde su solicitud de
+ * excepción (S-146). No promete plazos ni dice qué decidirá el dueño.
+ */
+export function avisoEsperaDueno(p: { dueno: string; montoCop: number; comercio: string }): string {
+  return `${p.dueno} todavía no responde. Tu solicitud de ${formatoCop(p.montoCop)} en ${nombreComercioVisible(p.comercio)} sigue en espera; te aviso apenas decida.`;
+}

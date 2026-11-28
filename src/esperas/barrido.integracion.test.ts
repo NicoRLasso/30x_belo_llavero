@@ -118,17 +118,18 @@ describe.skipIf(!activa)('S-145 contra la base real: barridos simultáneos', () 
     const rs = await Promise.all(
       Array.from({ length: 5 }, () => barrerEsperas({ db, telegram, ahora: () => ahora, log: () => undefined }, { soloDuenos: [dueno] })),
     );
-    return rs.reduce((a, r) => ({ recordatorios: a.recordatorios + r.recordatorios, cierres: a.cierres + r.cierres }), {
+    return rs.reduce((a, r) => ({ recordatorios: a.recordatorios + r.recordatorios, cierres: a.cierres + r.cierres, avisos: a.avisos + r.avisos }), {
       recordatorios: 0,
       cierres: 0,
+      avisos: 0,
     });
   };
 
   it('5 barridos simultáneos: un recordatorio y un cierre por espera en total', async (ctx) => {
     if (!migracion) ctx.skip();
-    expect(await cincoALaVez(301)).toEqual({ recordatorios: 2, cierres: 0 });
-    expect(await cincoALaVez(901)).toEqual({ recordatorios: 0, cierres: 2 });
-    expect(await cincoALaVez(960)).toEqual({ recordatorios: 0, cierres: 0 });
+    expect(await cincoALaVez(301)).toEqual({ recordatorios: 2, cierres: 0, avisos: 0 });
+    expect(await cincoALaVez(901)).toEqual({ recordatorios: 0, cierres: 2, avisos: 0 });
+    expect(await cincoALaVez(960)).toEqual({ recordatorios: 0, cierres: 0, avisos: 0 });
     expect(enviados.filter((e) => e.chatId === chat)).toHaveLength(4);
     expect(editados).toEqual([777]);
 
