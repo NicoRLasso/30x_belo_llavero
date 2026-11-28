@@ -1,7 +1,7 @@
 ---
 id: S-114
 titulo: Propuesta de pago desde la foto o el código del QR, con reglas y cotización
-estado: aprobada
+estado: verificado-auto   # falta: foto real en Telegram (Hito 1); hallazgo menor: un QR con monto no borra una conversación esperando_monto previa
 agente: constructor-backend
 complejidad:
   alcance: 1

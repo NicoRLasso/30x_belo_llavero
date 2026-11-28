@@ -41,6 +41,8 @@ const mensajeSchema = z.object({
   chat: z.object({ id: z.number().int(), type: z.string().optional() }),
   from: usuarioSchema.optional(),
   text: z.string().optional(),
+  /** Pie de foto o de documento (S-114: texto que acompaña al QR). */
+  caption: z.string().optional(),
   photo: z.array(fotoSchema).optional(),
   document: z
     .object({
