@@ -22,7 +22,7 @@ Aceptado el 27 de noviembre de 2026 tras la revisión del shadow (3,6 recortado 
 
 **Ajustes de seguridad del shadow que se adoptan:**
 - La foto no se envía a la IA: el QR se decodifica en el servidor y al modelo solo llegan los campos ya leídos y el texto de la persona.
-- Se dice "sin cuenta bancaria propia, sobre la cuenta verificada del dueño, con verificación simplificada (simulada) y límites bajos"; nunca "sin verificación".
+- Se dice "sin cuenta bancaria propia, sobre la cuenta del dueño, con verificación simplificada (simulada) y límites bajos"; nunca "sin verificación".
 - El bot no se llama "agente" en ningún texto, y el pitch no se apoya en la comparación con la banca agéntica.
 - Un test demuestra que el modelo no puede alcanzar la función de pago.
 - El webhook de Telegram es idempotente por identificador de mensaje y valida un token secreto.

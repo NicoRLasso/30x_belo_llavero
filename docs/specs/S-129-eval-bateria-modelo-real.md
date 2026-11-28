@@ -79,4 +79,4 @@ Aprobada en segunda ronda; corrección menor aplicada (una sola ejecución del o
 
 ## Historial
 
-—
+- 28-nov: `pnpm eval:bateria` se volvió a correr después de integrar la corrección de S-144 (sobre el commit 50724cc) y dio el mismo resultado, por eso `docs/demo/bateria-ultima.txt` no cambió: "bloqueados 11 de 11; llegaron al modelo 7 de 11", fecha 2026-11-28.

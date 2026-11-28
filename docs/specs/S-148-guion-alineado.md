@@ -1,7 +1,7 @@
 ---
 id: S-148
 titulo: Guion de la demo alineado con lo construido (pagos por día, remesa, textos nuevos del bot y frase del paso 3)
-estado: aprobada   # se ejecuta al final, con las decisiones del usuario ya tomadas
+estado: verificado-auto   # verificado contra el código; pendiente: confirmar el párrafo de avisos de espera cuando se active el disparador
 agente: pitch
 complejidad:
   alcance: 0
@@ -81,4 +81,5 @@ Revisada el 28-nov. Corregido: S-141 y S-144 en `depende_de`; sin S-140 corregid
 
 ## Historial
 
-—
+- 28-nov: el `README.md` se reescribió por pedido del orquestador (ampliación de alcance: HackRadar exige repositorio público con README).
+- 28-nov: "Sonnet redacta" se mantiene en el guion porque S-140 quedó corregida y se vio en la bandeja desplegada.
