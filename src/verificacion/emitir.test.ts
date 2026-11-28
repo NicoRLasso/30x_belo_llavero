@@ -237,3 +237,14 @@ describe('emitirEnlace: nada registra el token, el hash ni la URL', () => {
     }
   });
 });
+
+describe('emitirEnlace: si Telegram no acepta el mensaje del enlace (revisión de seguridad C1)', () => {
+  it('avisa pago fallido y NO audita verificacion_emitida', async () => {
+    const { db, deps, ctxDe, enviados } = montarEscenario({ enviarFalla: true });
+    await emitirEnlace(ctxDe(), INTENTO, deps, null);
+    expect(enviados.map((e) => e.texto).at(-1)).toBe(MENSAJE_PAGO_FALLIDO);
+    expect(enviados).toHaveLength(2);
+    expect(espias.registrar).not.toHaveBeenCalled();
+    expect(db.filas('auditoria').filter((f) => f.evento === 'verificacion_emitida')).toEqual([]);
+  });
+});

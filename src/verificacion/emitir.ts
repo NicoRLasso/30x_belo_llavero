@@ -115,8 +115,12 @@ async function emitir(ctx: ContextoBot, intentoId: string, deps: DepsBot, sufijo
     mensajeVerificacion(intento.monto_cop, intento.comercio_nombre),
     [[{ texto: TEXTO_BOTON_VERIFICAR, url: `${origen}/verificar#${token}` }]],
   );
-  if (enviado) await guardarMensajeDeEnlace(deps.db, id, enviado.messageId);
-  else log('[verificacion] Telegram no aceptó el mensaje del enlace');
+  if (!enviado) {
+    // La persona no recibió el enlace: se le avisa y no se audita como emitido.
+    log('[verificacion] Telegram no aceptó el mensaje del enlace');
+    return avisar(MENSAJE_PAGO_FALLIDO);
+  }
+  await guardarMensajeDeEnlace(deps.db, id, enviado.messageId);
 
   // 6. Auditoría sin token, hash ni URL.
   await registrar(
