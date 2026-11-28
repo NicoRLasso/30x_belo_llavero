@@ -19,6 +19,51 @@
   }
 }
 
+/*
+ * S-149 - Sistema visual inspirado en Belo (tema oscuro para la entrada y la escena).
+ * Fuente de los valores: docs/research/belo-marca-y-pitch.md, Tema 1 (leidos de belo.app el 28-nov-2026).
+ * Prototipo no oficial: sin logo ni "sonrisa" de Belo. Los hex se leen en src/estilo/contraste.test.ts:
+ * mantenerlos en hex, un token por linea. Los tokens no cambian el aspecto del panel hasta S-153.
+ */
+@theme {
+  /* Entrada (oscuro) */
+  --color-noche: #0f0f0f; /* fondo de la entrada */
+  --color-carbon: #1a1a1a; /* tarjetas (radio-tarjeta) */
+  --color-carbon-2: #121212; /* secciones y tarjetas secundarias */
+  --color-titular: #ffffff; /* titulares y fondo del boton primario (texto negro) */
+  --color-texto: #e8e8e8; /* texto principal sobre oscuro */
+  --color-texto-suave: #999999; /* cuerpo y texto secundario */
+  --color-violeta: #5d18d1; /* marca: tarjetas destacadas y botones secundarios; nunca texto sobre oscuro */
+  --color-violeta-2: #5300da; /* variante */
+  --color-menta: #00ffb2; /* acento escaso: foco, visto bueno de la escena */
+  --color-menta-2: #00e5a0; /* variante */
+  --color-lavanda: #ede7fb; /* fondos claros (panel en S-153) */
+  --color-lavanda-2: #f6f3fa;
+
+  /* Escala violeta que S-153 asigna a teal. 50, 100, 600, 700, 800, 900 y 950 salen de la investigacion; el resto se interpola. */
+  --color-marca-50: #f6f3fa;
+  --color-marca-100: #ede7fb;
+  --color-marca-200: #d9ccf6; /* interpolado */
+  --color-marca-300: #b79ced; /* interpolado */
+  --color-marca-400: #8f62e0; /* interpolado */
+  --color-marca-500: #7539d8; /* interpolado */
+  --color-marca-600: #5d18d1;
+  --color-marca-700: #5300da;
+  --color-marca-800: #4d00ae;
+  --color-marca-900: #461699;
+  --color-marca-950: #170b4d;
+
+  /* Propios del prototipo (no son de Belo) */
+  --color-plata: #b4b9c2; /* gris metalico: la linea de plata de la escena */
+  --color-aviso-fondo: #2b1d00; /* etiqueta "Prototipo - datos simulados": ambar, distinto del acento menta y del violeta */
+  --color-aviso-texto: #ffc857;
+
+  --radius-tarjeta: 20px;
+
+  /* Inter se carga con next/font en layout.tsx (variable --font-inter) */
+  --font-marca: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
