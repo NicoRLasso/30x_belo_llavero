@@ -133,6 +133,9 @@ const PAGO = 'pagos/confirmar.ts';
 const RESOLVER = 'excepciones/resolver.ts';
 const REGLAS = 'panel/reglas.ts';
 const MANEJADOR_BOTON = 'telegram/manejadores/callback-pago.ts';
+/** S-167: el canje del enlace de verificación, la otra entrada a `confirmarPago`. */
+const CANJEAR = 'verificacion/canjear.ts';
+const RUTAS_VERIFICACION = ['app/api/verificacion/confirmar/route.ts', 'app/api/verificacion/estado/route.ts'];
 
 /** Describe el camino que llega a un destino prohibido, para que el fallo diga cómo. */
 function violaciones(grafo: Grafo, origenes: readonly string[], prohibido: (a: string) => boolean): string[] {
@@ -234,13 +237,13 @@ describe('los módulos por donde pasa la salida del modelo no llegan a la funci�
     'telegram/manejadores/motivo.ts',
     'pagos/proponer.ts',
   ];
-  const prohibido = (a: string) => a === PAGO || a === RESOLVER || a === REGLAS;
+  const prohibido = (a: string) => a === PAGO || a === RESOLVER || a === REGLAS || a === CANJEAR;
 
   it('los módulos de la lista existen', () => {
     for (const a of SALIDA_DEL_MODELO) expect(FUENTES.has(a), a).toBe(true);
   });
 
-  it('ninguno alcanza pagos/confirmar.ts, excepciones/resolver.ts ni panel/reglas.ts (grafo completo)', () => {
+  it('ninguno alcanza pagos/confirmar.ts, verificacion/canjear.ts, excepciones/resolver.ts ni panel/reglas.ts (grafo completo)', () => {
     expect(violaciones(GRAFO, SALIDA_DEL_MODELO, prohibido)).toEqual([]);
   });
 
@@ -261,8 +264,13 @@ describe('quién puede pagar, aprobar y escribir reglas', () => {
   const importadoresDe = (destino: string): string[] =>
     PRODUCTO.filter((a) => GRAFO.locales.get(a)?.has(destino)).sort();
 
-  it('pagos/confirmar.ts solo lo importa el manejador del botón (los tests aparte)', () => {
-    expect(importadoresDe(PAGO)).toEqual([MANEJADOR_BOTON]);
+  it('pagos/confirmar.ts solo lo importan el manejador del botón y el canje del enlace (los tests aparte)', () => {
+    expect(importadoresDe(PAGO)).toEqual([MANEJADOR_BOTON, CANJEAR].sort());
+  });
+
+  it('S-167: verificacion/canjear.ts solo lo importan las dos rutas de verificación', () => {
+    expect(FUENTES.has(CANJEAR)).toBe(true);
+    expect(importadoresDe(CANJEAR)).toEqual([...RUTAS_VERIFICACION].sort());
   });
 
   it('la única llamada a `pagos.ejecutar` del producto está en pagos/confirmar.ts', () => {
@@ -275,9 +283,16 @@ describe('quién puede pagar, aprobar y escribir reglas', () => {
     expect(nombran.sort()).toEqual(['belo/index.ts', 'belo/supabase.ts', 'datos/tipos-db.ts']);
   });
 
-  it('confirmarPago solo se invoca desde el manejador del botón', () => {
+  it('confirmarPago solo se invoca desde el manejador del botón y el canje del enlace', () => {
     const llamadas = PRODUCTO.filter((a) => a !== PAGO && /\bconfirmarPago\s*\(/.test(sinComentarios(FUENTES.get(a) ?? '')));
-    expect(llamadas).toEqual([MANEJADOR_BOTON]);
+    expect(llamadas.sort()).toEqual([MANEJADOR_BOTON, CANJEAR].sort());
+  });
+
+  it('S-167: el canje invoca confirmarPago exactamente una vez y no llama a pagos.ejecutar ni al gateway', () => {
+    const codigo = sinComentarios(FUENTES.get(CANJEAR) ?? '');
+    expect([...codigo.matchAll(/\bconfirmarPago\s*\(/g)]).toHaveLength(1);
+    expect(codigo).not.toMatch(/\bpagos\s*\.\s*ejecutar\b|\bobtenerBelo\b/);
+    expect([...(GRAFO.locales.get(CANJEAR) ?? [])].filter((d) => d.startsWith('belo/'))).toEqual([]);
   });
 
   it('el manejador del botón solo lo enruta el enrutador, y solo para callback_query', () => {

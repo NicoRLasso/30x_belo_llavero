@@ -1,8 +1,9 @@
 /**
  * Confirmación del pago con el botón Pagar (S-115).
  *
- * Única entrada a `pagos.ejecutar` del bot; solo la importa
- * `telegram/manejadores/callback-pago.ts`. Garantías:
+ * Única entrada a `pagos.ejecutar` del bot; solo la importan
+ * `telegram/manejadores/callback-pago.ts` y `verificacion/canjear.ts` (S-167).
+ * Garantías:
  * - El intento se resuelve por su id Y por la llave del chat que tocó el botón.
  * - La clave de idempotencia sale del id del intento ya validado
  *   (`claveDePago`), nunca del botón ni de un webhook: un doble toque produce
@@ -44,6 +45,9 @@ import {
   type DatosComercio,
 } from '@/telegram/plantillas/pago';
 
+/** Lo que la confirmación usa del origen (S-167): `ContextoBot` lo cumple tal cual. */
+export type OrigenConfirmacion = Pick<ContextoBot, 'chatId' | 'llave'> & { mensaje: { message_id: number } | null };
+
 export interface DepsConfirmar extends DepsBot {
   /** Gateway de Belo; por defecto el del servidor. */
   belo?: Pick<BeloGateway, 'swaps' | 'pagos'>;
@@ -70,7 +74,7 @@ function logServidor(mensaje: string): void {
 }
 
 /** Intento del chat que tocó el botón, o `null` si no existe o es de otra llave. */
-async function cargarIntento(ctx: ContextoBot, intentoId: string, deps: DepsBot): Promise<Intento | null> {
+async function cargarIntento(ctx: OrigenConfirmacion, intentoId: string, deps: DepsBot): Promise<Intento | null> {
   const llave = ctx.llave;
   if (!llave || llave.telegram_chat_id !== ctx.chatId) return null;
   return intentoPorId(deps.db, intentoId, llave.id);
@@ -89,7 +93,7 @@ function datosComercio(i: Intento): DatosComercio {
 
 /** Cambia el mensaje del botón; si Telegram no deja editarlo, envía uno nuevo. */
 async function mostrar(
-  ctx: ContextoBot,
+  ctx: OrigenConfirmacion,
   deps: DepsBot,
   intento: Intento,
   texto: string,
@@ -103,7 +107,7 @@ async function mostrar(
   await deps.telegram.enviar(ctx.chatId, texto, botones);
 }
 
-async function aviso(ctx: ContextoBot, deps: DepsBot, texto: string): Promise<void> {
+async function aviso(ctx: OrigenConfirmacion, deps: DepsBot, texto: string): Promise<void> {
   await deps.telegram.enviar(ctx.chatId, texto);
 }
 
@@ -138,7 +142,7 @@ const esRecotizado = (i: Intento): boolean => z.object({ recotizado: z.literal(t
  * Solo quien gana edita el mensaje; quien pierde no hace nada (el callback ya
  * se respondió). Un swap huérfano de quien pierde no mueve dinero. No paga.
  */
-async function recotizar(ctx: ContextoBot, deps: DepsConfirmar, intento: Intento): Promise<void> {
+async function recotizar(ctx: OrigenConfirmacion, deps: DepsConfirmar, intento: Intento): Promise<void> {
   // Estado fresco: si ya se pagó o canceló, o alguien ya recotizó, no crear otro swap.
   const fresco = await cargarIntento(ctx, intento.id, deps);
   if (!fresco) return aviso(ctx, deps, MENSAJE_BOTON_INVALIDO);
@@ -184,7 +188,7 @@ async function swapVigente(deps: DepsBot, intento: Intento): Promise<boolean> {
 
 /** `pagar:<intentoId>`. Nunca lanza: cualquier fallo inesperado se responde con un mensaje genérico. */
 export async function confirmarPago(
-  ctx: ContextoBot,
+  ctx: OrigenConfirmacion,
   intentoId: string,
   deps: DepsConfirmar,
   sufijo: string | null = null,
@@ -203,7 +207,7 @@ export async function confirmarPago(
 }
 
 async function confirmar(
-  ctx: ContextoBot,
+  ctx: OrigenConfirmacion,
   intentoId: string,
   deps: DepsConfirmar,
   sufijo: string | null,
@@ -330,7 +334,7 @@ async function confirmar(
 }
 
 async function manejarErrorPago(
-  ctx: ContextoBot,
+  ctx: OrigenConfirmacion,
   deps: DepsConfirmar,
   intento: Intento,
   dueno: string,
