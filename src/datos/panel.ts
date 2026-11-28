@@ -18,7 +18,14 @@ export interface LlavePanel {
   periodo: Periodo;
   cupoCop: number;
   gastadoCop: number;
+  /** Movimientos del periodo en curso de la llave (S-122: comparativa con remesa). */
+  movimientosPeriodo: MovimientoPeriodo[];
   notaEstado: string | null;
+}
+
+export interface MovimientoPeriodo {
+  montoCop: number;
+  costoConversionCop: number;
 }
 
 export interface DatosPanel {
@@ -64,7 +71,11 @@ export async function leerPanel(
       .eq("dueno_id", duenoId)
       .order("creado_en", { ascending: true })
       .order("nombre", { ascending: true }),
-    cliente.from("movimientos").select("llave_id, monto_cop, creado_en").eq("dueno_id", duenoId).gte("creado_en", desde),
+    cliente
+      .from("movimientos")
+      .select("llave_id, monto_cop, costo_conversion_cop, creado_en")
+      .eq("dueno_id", duenoId)
+      .gte("creado_en", desde),
   ]);
 
   for (const r of [espacio, dueno, saldo, deposito, llaves, movimientos]) {
@@ -73,12 +84,14 @@ export async function leerPanel(
   // Segunda barrera: un espacio vencido nunca se pinta, aunque su fila siga en la base.
   if (!espacio.data || !(Date.parse(espacio.data.expira_en) > ahora.getTime())) return null;
 
-  const gastado = (llaveId: string, periodo: Periodo): number => {
+  const delPeriodo = (llaveId: string, periodo: Periodo) => {
     const inicio = inicioPeriodo(periodo, ahora).getTime();
-    return (movimientos.data ?? [])
-      .filter((m) => m.llave_id === llaveId && new Date(m.creado_en).getTime() >= inicio)
-      .reduce((suma, m) => suma + m.monto_cop, 0);
+    return (movimientos.data ?? []).filter(
+      (m) => m.llave_id === llaveId && new Date(m.creado_en).getTime() >= inicio,
+    );
   };
+  const gastado = (llaveId: string, periodo: Periodo): number =>
+    delPeriodo(llaveId, periodo).reduce((suma, m) => suma + m.monto_cop, 0);
 
   return {
     dueno: dueno.data ?? { nombre: "Camilo Ríos", ciudad: "Houston", pais: "EE. UU." },
@@ -95,6 +108,10 @@ export async function leerPanel(
       periodo: l.periodo,
       cupoCop: l.cupo_cop,
       gastadoCop: gastado(l.id, l.periodo),
+      movimientosPeriodo: delPeriodo(l.id, l.periodo).map((m) => ({
+        montoCop: m.monto_cop,
+        costoConversionCop: m.costo_conversion_cop,
+      })),
       notaEstado: l.nota_estado,
     })),
     venceEn: espacio.data.expira_en,
