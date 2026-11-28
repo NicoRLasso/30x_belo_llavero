@@ -1,0 +1,3 @@
+1. Cada Route Handler bajo `src/app/api/panel` y `src/app/api/demo`, y cada Server Action (`'use server'`) bajo `src/app/panel`, empieza con `const { duenoId } = await exigirDueno()` y filtra todo por ese `duenoId`; el `proxy.ts` no basta (`cobertura.test.ts` lo comprueba).
+2. El espacio sale solo del JWT verificado (`getClaims()`), nunca del cuerpo, cabeceras o parámetros; las lecturas del navegador o de `crearClienteSesion()` van por RLS filtrada por `auth.uid()`.
+3. Las escrituras van por el servidor con `crearClienteAdmin()` después de `exigirDueno()`; `NoAutorizado` se traduce a 401 en las rutas y a redirección a `/` en las páginas.
