@@ -1,7 +1,7 @@
 ---
 id: S-105
 titulo: Belo simulado - contrato Saldos, Swaps, Pagos y Depósitos con almacén en memoria
-estado: aprobada
+estado: hecho
 agente: constructor-backend
 complejidad:
   alcance: 2
