@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContextoSolicitud } from '@/excepciones/borrador-plantilla';
+import type { ContextoSolicitud } from '@/dominio/solicitud-excepcion';
 
 vi.mock('server-only', () => ({}));
 
