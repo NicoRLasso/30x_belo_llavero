@@ -1,7 +1,7 @@
 ---
 id: S-140
 titulo: Resumen redactado por IA - diagnosticar y corregir el BadRequestError, y comprobar con el modelo real la frase del paso 3
-estado: aprobada
+estado: verificado-auto   # falta: ver "Redactado por IA" en la bandeja desplegada; frase elegida: "mijo qué hay pa' la semana?"
 agente: constructor-backend
 complejidad:
   alcance: 1

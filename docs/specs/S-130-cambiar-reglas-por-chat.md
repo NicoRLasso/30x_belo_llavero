@@ -1,7 +1,7 @@
 ---
 id: S-130
 titulo: Pedir un cambio de reglas por chat da la respuesta fija, antes que la consulta de cupo
-estado: aprobada
+estado: verificado-auto   # falta: revisor de seguridad del lote y la frase del paso 5 en Telegram real
 agente: constructor-backend
 complejidad:
   alcance: 1
