@@ -25,7 +25,7 @@
 </div>
 
 - Demo: https://30x-belo-llavero.vercel.app
-- Video del pitch: pendiente
+- Video del pitch: https://youtu.be/jUQxOaACcNs
 
 ## Para quién es y por qué importa
 
