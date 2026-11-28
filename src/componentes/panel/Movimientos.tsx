@@ -8,6 +8,7 @@ import { leerMovimientos, type DatosMovimientos, type MovimientoPanel } from "@/
 import { formatoCop, formatoUsdc } from "@/dominio/dinero";
 import { formatoTasa } from "@/telegram/plantillas/pago";
 import { fechaHora } from "./fechas";
+import { nombreParaMostrar } from "./nombre-comercio";
 import { NOMBRES_CATEGORIA } from "./textos-bandeja";
 
 export async function Movimientos() {
@@ -51,11 +52,11 @@ function Fila({ m, nombreDueno }: { m: MovimientoPanel; nombreDueno: string | nu
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="break-words text-base font-semibold text-stone-900">
-            <bdi>{m.comercio}</bdi>
+            <bdi>{nombreParaMostrar(m.comercio)}</bdi>
             {m.ciudad ? (
               <span className="font-normal text-stone-600">
                 {", "}
-                <bdi>{m.ciudad}</bdi>
+                <bdi>{nombreParaMostrar(m.ciudad)}</bdi>
               </span>
             ) : null}
           </p>

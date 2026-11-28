@@ -77,8 +77,17 @@ describe("token del fragmento", () => {
     expect(reemplazos).toHaveLength(1);
   });
 
-  it("sin fragmento o mal formado: enlace inválido y ninguna petición", async () => {
-    for (const hash of ["", "#", "#corto", `#${"!".repeat(43)}`]) {
+  it("sin fragmento: mensaje neutro y ninguna petición", async () => {
+    for (const hash of ["", "#"]) {
+      const { c, llamadas } = montar({ estado: [LISTO], confirmar: [PAGADO] }, { hash });
+      await c.iniciar();
+      expect(llamadas).toHaveLength(0);
+      expect(c.pantalla()).toEqual({ tipo: "sin_enlace" });
+    }
+  });
+
+  it("mal formado: enlace inválido y ninguna petición", async () => {
+    for (const hash of ["#corto", `#${"!".repeat(43)}`]) {
       const { c, llamadas } = montar({ estado: [LISTO], confirmar: [PAGADO] }, { hash });
       await c.iniciar();
       expect(llamadas).toHaveLength(0);

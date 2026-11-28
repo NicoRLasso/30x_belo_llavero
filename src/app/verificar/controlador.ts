@@ -24,6 +24,7 @@ export type Pantalla =
   | { tipo: "listo"; datos: DatosListo; recotizado: boolean }
   /** `enviando`: la animacion termino y la peticion va en camino (se muestra el visto bueno). */
   | { tipo: "leyendo"; enviando: boolean }
+  | { tipo: "sin_enlace" }
   | { tipo: "final"; respuesta: Exclude<RespuestaEstado | RespuestaConfirmar, { estado: "listo" | "recotizado" }> }
   | { tipo: "pagado"; comercio: string; montoCop: number }
   | { tipo: "error"; reintento: "consulta" | "confirmacion" };
@@ -50,7 +51,7 @@ export type Controlador = {
 };
 
 /** Lo que `vistaDe` necesita para pintar la pantalla actual. */
-export function estadoVistaDe(p: Pantalla): EstadoVista {
+export function estadoVistaDe(p: Pantalla, confirmando = false): EstadoVista {
   switch (p.tipo) {
     case "cargando":
       return { estado: "cargando" };
@@ -59,7 +60,9 @@ export function estadoVistaDe(p: Pantalla): EstadoVista {
         ? { estado: "recotizado", comercio: p.datos.comercio, montoCop: p.datos.montoCop }
         : { estado: "listo", ...p.datos, venceEn: "" };
     case "leyendo":
-      return { estado: "leyendo" };
+      return { estado: "leyendo", confirmando };
+    case "sin_enlace":
+      return { estado: "sin_enlace" };
     case "pagado":
       return { estado: "pagado", comercio: p.comercio, montoCop: p.montoCop };
     case "final":
@@ -74,6 +77,7 @@ export function crearControlador(deps: Dependencias): Controlador {
   let token: string | null = null;
   let datos: DatosListo | null = null;
   let iniciado = false;
+  let sinFragmento = false;
   const oyentes = new Set<() => void>();
 
   function poner(nueva: Pantalla): void {
@@ -83,7 +87,7 @@ export function crearControlador(deps: Dependencias): Controlador {
 
   async function consultar(): Promise<void> {
     if (token === null) {
-      poner({ tipo: "final", respuesta: { estado: "invalido" } });
+      poner(sinFragmento ? { tipo: "sin_enlace" } : { tipo: "final", respuesta: { estado: "invalido" } });
       return;
     }
     poner({ tipo: "cargando" });
@@ -130,6 +134,7 @@ export function crearControlador(deps: Dependencias): Controlador {
       const crudo = deps.hash().replace(/^#/, "");
       // Fuera de la barra de direcciones antes de cualquier peticion: una captura o "copiar enlace" no lo lleva.
       if (crudo !== "") deps.replaceState(RUTA_PAGINA);
+      sinFragmento = crudo === "";
       token = FORMATO_TOKEN.test(crudo) ? crudo : null;
       await consultar();
     },

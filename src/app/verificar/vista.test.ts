@@ -25,6 +25,18 @@ describe("vistaDe: textos exactos de S-168", () => {
     });
   });
 
+  it("leyendo pasa a Confirmando el pago tras la espera", () => {
+    expect(vistaDe({ estado: "leyendo", confirmando: true })).toEqual({ titulo: "Confirmando el pago…", cuerpo: [], accion: "leyendo" });
+  });
+
+  it("sin_enlace es neutro y no invita a pagar de nuevo", () => {
+    expect(vistaDe({ estado: "sin_enlace" })).toEqual({
+      titulo: "Vuelve al chat",
+      cuerpo: ["Si ya confirmaste, tu comprobante está en Telegram. Si no, toca Pagar en el chat para recibir un enlace nuevo."],
+      accion: null,
+    });
+  });
+
   it("leyendo", () => {
     expect(vistaDe({ estado: "leyendo" })).toEqual({ titulo: "Leyendo…", cuerpo: [], accion: "leyendo" });
   });
@@ -95,6 +107,8 @@ describe("vistaDe: textos exactos de S-168", () => {
     const sinDatos: EstadoVista[] = [
       { estado: "cargando" },
       { estado: "leyendo" },
+      { estado: "leyendo", confirmando: true },
+      { estado: "sin_enlace" },
       { estado: "ya_pagado" },
       { estado: "vencido" },
       { estado: "cancelado" },
@@ -113,6 +127,8 @@ describe("vistaDe: textos exactos de S-168", () => {
     const todos: EstadoVista[] = [
       { estado: "cargando" },
       { estado: "leyendo" },
+      { estado: "leyendo", confirmando: true },
+      { estado: "sin_enlace" },
       { estado: "listo", comercio: "Tienda Don Jose", ciudad: "Pereira", montoCop: 35000, dueno: "Camilo Ríos", venceEn: "x" },
       { estado: "pagado", comercio: "Tienda Don Jose", montoCop: 35000 },
       { estado: "recotizado", comercio: "Tienda Don Jose", montoCop: 35000 },
