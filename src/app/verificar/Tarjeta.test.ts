@@ -85,7 +85,7 @@ describe("Tarjeta: otros estados", () => {
 });
 
 describe("pagina sin cookies ni almacenamiento", () => {
-  it("ningún archivo de src/app/verificar toca cookies, localStorage ni sessionStorage", () => {
+  it("ningún archivo de src/app/verificar usa cookies ni almacenamiento del navegador", () => {
     const carpeta = __dirname;
     // Partido en trozos para que el grep de la spec no encuentre este propio test.
     const prohibido = new RegExp(["local", "session"].map((x) => `${x}Storage`).join("|") + "|document\\.coo" + "kie|dangerouslySetInner" + "HTML|indexed" + "DB");
