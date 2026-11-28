@@ -1,7 +1,7 @@
 ---
 id: S-149
 titulo: Sistema visual - tokens de color y tipografía inspirados en Belo (tema oscuro, Inter, sin logo)
-estado: aprobada
+estado: verificado-auto   # tokens añadidos sin cambiar ninguna página; falta comparar capturas del panel antes y después (S-154)
 agente: constructor-web
 complejidad:
   alcance: 1
