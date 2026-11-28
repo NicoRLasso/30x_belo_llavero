@@ -12,7 +12,10 @@ Migración: `supabase/migrations/20261128000800_cron_esperas.sql`. Trabajo: `esp
    select vault.create_secret('<valor>', 'tareas_secret', 'Secreto del barrido de esperas');
    ```
    El valor no pasa por el repo ni por el chat con los agentes. Si ya existía y hay que cambiarlo: `select vault.update_secret((select id from vault.secrets where name = 'tareas_secret'), '<valor nuevo>');` (y cambiar también Vercel y redesplegar).
+   **Obligatorio después:** borrar esa consulta del historial del editor SQL de Supabase (y cualquier pestaña o consulta guardada que la contenga). El editor guarda las consultas ejecutadas, con el valor en claro.
 3. **Avisar al orquestador** para que aplique la migración en producción (paso siguiente).
+
+**Orden que funcionó en producción (28-nov):** `TAREAS_SECRET` en Vercel + redespliegue → comprobar que `curl -X POST …/api/tareas/esperas` sin cabecera da `401` (ya no `503`) → secreto en Vault → borrar la consulta del historial → migración → tres respuestas `200` seguidas en `pnpm esperas:estado`.
 
 ## Aplicar (orquestador, con autorización)
 
@@ -25,6 +28,7 @@ psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261128000
 - Con un secreto de menos de 32 caracteres falla igual, con otro mensaje.
 - Si `create extension` falla por permisos a través del pooler: el usuario activa `pg_cron` y `pg_net` en el panel (Database > Extensions) y se reaplica.
 - Aplicarla otra vez deja **un solo** trabajo `esperas`. Es también la forma de volver a encender.
+- Las extensiones se instalan **solo si faltan** (bloque `do` que mira `pg_extension`). No se usa `create extension if not exists` suelto: aunque la extensión ya exista, dispara el disparador de eventos de Supabase que reconfigura los permisos de `cron`, y en la segunda pasada chocaba con los `grant` de la primera (`ERROR: dependent privileges exist`; la transacción se revertía sin daño). Con las dos instaladas, reaplicar solo corre la guardia del secreto, `unschedule` y `schedule`.
 
 ## Comprobar que funciona
 
@@ -74,7 +78,11 @@ Volver a encender: `pnpm esperas:encender` (reaplica la migración).
 
 ## Riesgos conocidos (aceptados para la demo, solo datos simulados)
 
-- **Cola de pg_net.** Mientras una petición espera, `net.http_request_queue` guarda la cabecera ya descifrada (con el secreto). Un rol con acceso a esa tabla puede leerla un instante. Los roles `anon`/`authenticated` de la API no deberían verla (el esquema `net` no está expuesto), pero no se ha comprobado aquí la lista de permisos.
+- **Cola de pg_net.** Mientras una petición espera, `net.http_request_queue` guarda la cabecera ya descifrada (con el secreto). Un rol con acceso a esa tabla puede leerla un instante.
+- **Permisos de `net` para `anon` y `authenticated`.** Tras aplicar, `anon` y `authenticated` conservan `USAGE` sobre el esquema `net` y `SELECT`/`EXECUTE` por los permisos por defecto de la extensión. Los esquemas `net` y `cron` **no** están expuestos por la API de datos (comprobado: la API responde `406`), así que hoy no son alcanzables desde fuera; el riesgo queda para quien tenga una conexión SQL con esos roles. Endurecimiento opcional, **probar antes** (fuera de la demo, y comprobar después que el trabajo sigue dando `200`):
+  ```sql
+  revoke usage on schema net from anon, authenticated;
+  ```
 - **Vault.** `vault.decrypted_secrets` la puede leer el rol `postgres` (y quien tenga `SUPABASE_DB_URL` o acceso al panel). El trabajo corre como `postgres`.
 - **Sin reintentos.** Si una llamada falla, la del minuto siguiente recoge lo pendiente (la ruta es idempotente).
 - **Pausa del proyecto.** Supabase gratuito pausa proyectos tras 7 días de poca actividad; con el proyecto pausado no hay barrido. No está documentado si pg_cron cuenta como actividad.

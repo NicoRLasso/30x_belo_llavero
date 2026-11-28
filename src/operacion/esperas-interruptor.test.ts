@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   type ConexionSql,
@@ -129,6 +130,53 @@ describe("encender", () => {
     expect(base.archivos).toEqual([MIGRACION_CRON]);
     expect(s.startsWith("encendido")).toBe(true);
     expect(s).toContain("ACTIVO");
+  });
+
+  it("apagar → 0 trabajos, encender → 1, encender otra vez → sigue 1", async () => {
+    const base = baseFalsa({ trabajos: 1 });
+    expect(await apagar(base.conexion)).toBe("apagado");
+    expect(base.estadoBase.trabajos).toBe(0);
+    expect(await encender(base.conexion)).toContain("ACTIVO (* * * * *)");
+    expect(base.estadoBase.trabajos).toBe(1);
+    const otra = await encender(base.conexion);
+    expect(base.estadoBase.trabajos).toBe(1);
+    expect(otra).not.toContain("ATENCIÓN");
+    expect(base.archivos).toEqual([MIGRACION_CRON, MIGRACION_CRON]);
+  });
+});
+
+describe("migración (lectura estática; la idempotencia real se prueba en la base)", () => {
+  const sql = readFileSync(MIGRACION_CRON, "utf8");
+  const sinComentarios = sql.replace(/--.*$/gm, "");
+  // Lo que corre fuera de bloques $$…$$ / $cmd$…$cmd$ en cada pasada.
+  const nivelSuperior = sinComentarios.replace(/\$(\w*)\$[\s\S]*?\$\1\$/g, "<bloque>");
+
+  it("no ejecuta create extension ni grant fuera de un bloque condicional", () => {
+    expect(nivelSuperior).not.toMatch(/create\s+extension/i);
+    expect(nivelSuperior).not.toMatch(/\bgrant\b/i);
+  });
+
+  it("cada create extension va detrás de su comprobación en pg_extension", () => {
+    for (const ext of ["pg_cron", "pg_net"]) {
+      const guardia = sinComentarios.indexOf(`if not exists (select 1 from pg_extension where extname = '${ext}')`);
+      const crear = sinComentarios.indexOf(`execute 'create extension ${ext} `);
+      expect(guardia).toBeGreaterThan(-1);
+      expect(crear).toBeGreaterThan(guardia);
+    }
+    expect(sinComentarios).not.toMatch(/create extension if not exists/i);
+  });
+
+  it("programa el trabajo en un único sitio: la migración (encender la reaplica)", () => {
+    expect(sinComentarios.match(/cron\.schedule\(/g)).toHaveLength(1);
+    const modulo = readFileSync("src/operacion/esperas-interruptor.ts", "utf8");
+    expect(modulo).not.toMatch(/cron\.schedule\(/);
+    expect(sinComentarios).not.toMatch(/create_secret/);
+  });
+
+  it("la guardia del secreto corre antes de instalar nada", () => {
+    expect(sinComentarios.indexOf("falta el secreto tareas_secret en Vault")).toBeLessThan(
+      sinComentarios.indexOf("create extension"),
+    );
   });
 });
 

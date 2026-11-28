@@ -37,14 +37,26 @@ begin
 end
 $$;
 
--- 2. Extensiones. pg_cron con la forma de la guia de Supabase
+-- 2. Extensiones, SOLO si faltan. pg_cron con la forma de la guia de Supabase
 --    (https://supabase.com/docs/guides/cron/install); crea su propio esquema `cron`.
 --    pg_net crea su propio esquema `net`.
-create extension if not exists pg_cron with schema pg_catalog;
-grant usage on schema cron to postgres;
-grant all privileges on all tables in schema cron to postgres;
-
-create extension if not exists pg_net with schema extensions;
+--    No se usa `create extension if not exists` suelto: aunque la extension ya
+--    exista, dispara el disparador de eventos de Supabase que reconfigura los
+--    permisos de `cron`, y choca con los grant de la primera pasada
+--    ("dependent privileges exist"). Con las dos ya instaladas, este bloque no
+--    ejecuta nada y la migracion se reduce a guardia + unschedule + schedule.
+do $$
+begin
+  if not exists (select 1 from pg_extension where extname = 'pg_cron') then
+    execute 'create extension pg_cron with schema pg_catalog';
+    execute 'grant usage on schema cron to postgres';
+    execute 'grant all privileges on all tables in schema cron to postgres';
+  end if;
+  if not exists (select 1 from pg_extension where extname = 'pg_net') then
+    execute 'create extension pg_net with schema extensions';
+  end if;
+end
+$$;
 
 -- 3. Un solo trabajo 'esperas': se quita el anterior si existe y se programa de nuevo.
 do $$
