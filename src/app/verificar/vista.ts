@@ -49,7 +49,7 @@ export function vistaDe(respuesta: EstadoVista): Vista {
     case "sin_enlace":
       return {
         titulo: "Vuelve al chat",
-        cuerpo: ["Si ya confirmaste, tu comprobante está en Telegram. Si no, toca Pagar en el chat para recibir un enlace nuevo."],
+        cuerpo: ["Si ya confirmaste, tu comprobante está en Telegram. Si no, toca Pedir otro enlace en el chat."],
         accion: null,
       };
     case "pagado":
@@ -69,7 +69,7 @@ export function vistaDe(respuesta: EstadoVista): Vista {
     case "ya_pagado":
       return { titulo: "Este pago ya se hizo", cuerpo: ["Tu comprobante está en el chat. Vuelve a Telegram."], accion: null };
     case "vencido":
-      return { titulo: "Este enlace venció", cuerpo: ["Vuelve al chat y toca Pagar otra vez."], accion: null };
+      return { titulo: "Este enlace venció", cuerpo: ["Vuelve al chat y toca Pedir otro enlace."], accion: null };
     case "cancelado":
       return {
         titulo: "Este pago se canceló",
@@ -84,7 +84,7 @@ export function vistaDe(respuesta: EstadoVista): Vista {
       };
     case "invalido":
     case "desactivado":
-      return { titulo: "Este enlace no sirve", cuerpo: ["Vuelve al chat y toca Pagar otra vez."], accion: null };
+      return { titulo: "Este enlace no sirve", cuerpo: ["Vuelve al chat y toca Pedir otro enlace. Si no lo ves, manda otra vez la foto del QR."], accion: null };
     case "error":
       return {
         titulo: "No pude completar el pago",
