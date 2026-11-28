@@ -1,7 +1,7 @@
 ---
 id: S-113
 titulo: Vinculación de la llave por enlace de invitación de un solo uso, dentro del espacio del visitante
-estado: aprobada
+estado: verificado-auto   # falta: abrir el enlace desde Telegram real (Hito 1)
 agente: constructor-backend
 complejidad:
   alcance: 1
