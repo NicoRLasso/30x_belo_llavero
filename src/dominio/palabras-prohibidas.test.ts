@@ -15,11 +15,11 @@ describe("buscarPalabrasProhibidas", () => {
   it.each([
     ["sin-kyc", ["sin kyc"]],
     ["sin  kyc", ["sin kyc"]],
-    ["sin kyc", ["sin kyc"]],
-    ["rend​imiento", ["rendimiento"]],
-    ["rend­imiento", ["rendimiento"]],
-    ["‮garantiza", ["garantiza"]],
-    ["ｇａｒａｎｔｉｚａ", ["garantiza"]],
+    ["sin\u00A0kyc", ["sin kyc"]],
+    ["rend\u200Bimiento", ["rendimiento"]],
+    ["rend\u00ADimiento", ["rendimiento"]],
+    ["\u202Egarantiza", ["garantiza"]],
+    ["\uFF47\uFF41\uFF52\uFF41\uFF4E\uFF54\uFF49\uFF5A\uFF41", ["garantiza"]],
     ["SIN_VERIFICACIÓN", ["sin verificacion"]],
   ])("normalización endurecida %j", (texto, esperado) => {
     expect(buscarPalabrasProhibidas(texto)).toEqual(esperado);

@@ -39,6 +39,25 @@ export function evaluar(
   pago: PagoPropuesto,
   opciones?: { excepcionAprobada?: boolean },
 ): Decision {
+  const invalido: Decision = { tipo: "bloqueado", motivos: ["datos_invalidos"] };
+  const esObjeto = (x: unknown): boolean =>
+    typeof x === "object" && x !== null && !Array.isArray(x);
+  // Nunca lanza: ante cualquier entrada absurda o error inesperado, bloquea.
+  try {
+    if (!esObjeto(reglas) || !esObjeto(estado) || !esObjeto(pago)) return invalido;
+    if (opciones !== undefined && !esObjeto(opciones)) return invalido;
+    return evaluarInterno(reglas, estado, pago, opciones);
+  } catch {
+    return invalido;
+  }
+}
+
+function evaluarInterno(
+  reglas: Reglas,
+  estado: EstadoLlave,
+  pago: PagoPropuesto,
+  opciones?: { excepcionAprobada?: boolean },
+): Decision {
   // 0. Datos corruptos: bloquea siempre, también con excepción aprobada
   if (!datosValidos(reglas, estado)) {
     return { tipo: "bloqueado", motivos: ["datos_invalidos"] };

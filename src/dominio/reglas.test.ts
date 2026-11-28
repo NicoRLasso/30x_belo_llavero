@@ -93,6 +93,39 @@ describe("evaluar con datos corruptos (M4)", () => {
   });
 });
 
+describe("evaluar nunca lanza con argumentos absurdos", () => {
+  const absurdos: [string, unknown][] = [
+    ["null", null],
+    ["undefined", undefined],
+    ["número", 42],
+    ["cadena", "hola"],
+    ["arreglo", []],
+  ];
+  const bloqueo: Decision = { tipo: "bloqueado", motivos: ["datos_invalidos"] };
+  const opcionesVariantes: [string, { excepcionAprobada?: boolean } | undefined][] = [
+    ["true", { excepcionAprobada: true }],
+    ["false", { excepcionAprobada: false }],
+    ["ausente", undefined],
+  ];
+  const combos = ["reglas", "estado", "pago"].flatMap((arg) =>
+    absurdos.flatMap(([nombre, valor]) =>
+      opcionesVariantes.map(([on, opciones]) => ({ arg, nombre, valor, on, opciones })),
+    ),
+  );
+
+  it.each(combos)("$arg = $nombre, excepción $on", ({ arg, valor, opciones }) => {
+    const args = { reglas: reglas as unknown, estado: estadoBase as unknown, pago: pagoBase as unknown };
+    (args as Record<string, unknown>)[arg] = valor;
+    const r = evaluar(args.reglas as Reglas, args.estado as EstadoLlave, args.pago as PagoPropuesto, opciones);
+    expect(r).toEqual(bloqueo);
+  });
+
+  it("opciones null", () => {
+    const r = evaluar(reglas, estadoBase, pagoBase, null as unknown as undefined);
+    expect(r).toEqual(bloqueo);
+  });
+});
+
 describe("evaluar", () => {
   it.each(casos)("$nombre", ({ estado, pago, excepcion, esperado }) => {
     const r = evaluar(
