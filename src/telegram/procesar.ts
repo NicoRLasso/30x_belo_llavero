@@ -1,0 +1,113 @@
+/**
+ * Procesamiento de un update ya aceptado por el webhook (S-112). Corre dentro
+ * de `after()`: nunca lanza. Ante un error registra solo el tipo de update, el
+ * `update_id` y la clase del error (nunca texto, fotos ni datos personales) y
+ * avisa al chat con un mensaje genérico. El camino de error no paga nada.
+ *
+ * `depsReales()` es archivo compartido (plan §2.4): después de S-112 solo
+ * S-124 lo toca, para conectar `ia`.
+ */
+import 'server-only';
+import { crearClienteAdmin, type ClienteAdmin } from '@/datos/admin';
+import { editarMensaje, enviarMensaje, ErrorTelegram, responderCallback } from './cliente';
+import type { DepsBot, TelegramTolerante } from './contexto';
+import { chatDeUpdate, enrutar, tipoDeUpdate } from './enrutador';
+import type { Update } from './tipos';
+
+export const MENSAJE_ERROR_GENERICO = 'Algo falló de nuestro lado. Intenta de nuevo en un momento.';
+
+export class ErrorIdempotencia extends Error {
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = 'ErrorIdempotencia';
+  }
+}
+
+function registrarFallo(metodo: string, e: unknown): void {
+  // Solo método y código: la descripción de Telegram no se registra.
+  const codigo = e instanceof ErrorTelegram ? e.codigo : 0;
+  console.warn(`[telegram] ${metodo} falló (código ${codigo}); el flujo sigue`);
+}
+
+/** Envuelve el cliente de S-111 para que ningún envío corte el flujo. */
+export function telegramTolerante(
+  cliente: {
+    enviarMensaje: typeof enviarMensaje;
+    editarMensaje: typeof editarMensaje;
+    responderCallback: typeof responderCallback;
+  } = { enviarMensaje, editarMensaje, responderCallback },
+): TelegramTolerante {
+  return {
+    async enviar(chatId, texto, botones) {
+      try {
+        return await cliente.enviarMensaje(chatId, texto, botones);
+      } catch (e) {
+        registrarFallo('sendMessage', e);
+        return null;
+      }
+    },
+    async editar(chatId, messageId, texto, botones) {
+      try {
+        await cliente.editarMensaje(chatId, messageId, texto, botones);
+        return true;
+      } catch (e) {
+        registrarFallo('editMessageText', e);
+        return false;
+      }
+    },
+    async responderCallback(callbackId, texto) {
+      try {
+        await cliente.responderCallback(callbackId, texto);
+        return true;
+      } catch (e) {
+        registrarFallo('answerCallbackQuery', e);
+        return false;
+      }
+    },
+  };
+}
+
+/** Dependencias reales del bot. Lanza si falta la configuración de Supabase. */
+export function depsReales(): DepsBot {
+  return {
+    telegram: telegramTolerante(),
+    ahora: () => new Date(),
+    db: crearClienteAdmin(),
+  };
+}
+
+/**
+ * Marca el `update_id` como recibido (`insert … on conflict do nothing
+ * returning update_id`). `true` si es nuevo; `false` si ya estaba (repetido,
+ * también si llegan dos copias a la vez: la clave primaria decide). Lanza
+ * `ErrorIdempotencia` si la base falla.
+ */
+export async function marcarUpdateNuevo(db: Pick<ClienteAdmin, 'from'>, updateId: number): Promise<boolean> {
+  const { data, error } = await db
+    .from('telegram_updates')
+    .upsert({ update_id: updateId }, { onConflict: 'update_id', ignoreDuplicates: true })
+    .select('update_id');
+  if (error) {
+    console.error(`[telegram] no se pudo registrar el update ${updateId}: ${error.code ?? 'sin código'}`);
+    throw new ErrorIdempotencia('No se pudo registrar el update.');
+  }
+  return Array.isArray(data) && data.length > 0;
+}
+
+/** Procesa un update. Nunca lanza. */
+export async function procesarUpdate(update: Update, deps: DepsBot): Promise<void> {
+  try {
+    await enrutar(update, deps);
+  } catch (e) {
+    const tipo = tipoDeUpdate(update) ?? 'otro';
+    const clase = e instanceof Error ? e.name : typeof e;
+    console.error(`[telegram] error procesando update ${update.update_id} (${tipo}): ${clase}`);
+    try {
+      if (update.callback_query) await deps.telegram.responderCallback(update.callback_query.id);
+      const chatId = chatDeUpdate(update);
+      if (chatId !== null) await deps.telegram.enviar(chatId, MENSAJE_ERROR_GENERICO);
+    } catch {
+      // `deps.telegram` es tolerante; esto solo cubre una implementación que lance.
+    }
+  }
+}

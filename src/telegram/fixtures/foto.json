@@ -1,0 +1,39 @@
+{
+  "update_id": 900000103,
+  "message": {
+    "message_id": 103,
+    "date": 1795000000,
+    "chat": {
+      "id": 990000001,
+      "type": "private"
+    },
+    "from": {
+      "id": 990000001,
+      "is_bot": false,
+      "first_name": "Prueba"
+    },
+    "photo": [
+      {
+        "file_id": "foto-chica",
+        "file_unique_id": "u1",
+        "width": 90,
+        "height": 90,
+        "file_size": 1000
+      },
+      {
+        "file_id": "foto-grande",
+        "file_unique_id": "u2",
+        "width": 1280,
+        "height": 1280,
+        "file_size": 90000
+      },
+      {
+        "file_id": "foto-media",
+        "file_unique_id": "u3",
+        "width": 320,
+        "height": 320,
+        "file_size": 9000
+      }
+    ]
+  }
+}
