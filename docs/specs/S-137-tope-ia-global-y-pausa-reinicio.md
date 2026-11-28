@@ -1,7 +1,7 @@
 ---
 id: S-137
 titulo: Tope de IA que no se reinicia con "Reiniciar demo" (por espacio y global) y pausa mínima entre reinicios
-estado: aprobada
+estado: verificado-auto   # migración aplicada el 28-nov (dos pasadas); integración 4 de 4 contra la base real; falta revisor de seguridad del lote
 agente: constructor-backend
 complejidad:
   alcance: 2
