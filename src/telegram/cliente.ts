@@ -6,13 +6,20 @@
  * añaden dependencias; este módulo solo debe importarse desde código de servidor.
  *
  * El token vive solo en el entorno y nunca aparece en errores ni registros:
- * las URLs completas no se guardan ni se propagan.
+ * las URLs completas no se guardan ni se propagan. Lo mismo para la URL de un
+ * botón (S-166): puede llevar el enlace de verificación.
  */
 import { archivoSchema, mensajeEnviadoSchema, respuestaApiSchema } from './tipos';
 
-export type Boton = { texto: string; datos: string };
+/**
+ * Botón de un teclado en línea: con `datos` (callback) o con `url` (S-166,
+ * abre una página). El campo ausente se declara `?: undefined` para que el
+ * código que lee `b.datos` siga compilando; nunca se mandan los dos.
+ */
+export type Boton = { texto: string; datos: string; url?: undefined } | { texto: string; url: string; datos?: undefined };
 
-type Teclado = { inline_keyboard: { text: string; callback_data: string }[][] };
+type BotonTelegram = { text: string; callback_data: string } | { text: string; url: string };
+type Teclado = { inline_keyboard: BotonTelegram[][] };
 
 const BASE = 'https://api.telegram.org';
 const ESPERA_MS = 8_000;
@@ -49,11 +56,35 @@ function dormir(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+/**
+ * URL de un botón: `https://`, o `http://localhost` fuera de producción.
+ * El error nunca incluye la URL (puede llevar un token en el fragmento).
+ */
+function urlDeBotonValida(url: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (u.username !== '' || u.password !== '') return false;
+  if (u.protocol === 'https:') return url.startsWith('https://');
+  return (
+    u.protocol === 'http:' && u.hostname === 'localhost' && url.startsWith('http://localhost') && process.env.NODE_ENV !== 'production'
+  );
+}
+
 function teclado(botones: Boton[][] | undefined): Teclado | undefined {
   if (!botones || botones.length === 0) return undefined;
   return {
     inline_keyboard: botones.map((fila) =>
-      fila.map((b) => {
+      fila.map((b): BotonTelegram => {
+        if (b.url !== undefined) {
+          if (!urlDeBotonValida(b.url)) {
+            throw new ErrorTelegram('reply_markup', 0, 'La URL del botón no es https.');
+          }
+          return { text: b.texto, url: b.url };
+        }
         if (new TextEncoder().encode(b.datos).length > MAX_BYTES_DATOS) {
           throw new ErrorTelegram('reply_markup', 0, `callback_data supera ${MAX_BYTES_DATOS} bytes.`);
         }

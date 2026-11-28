@@ -11,7 +11,7 @@
  * Sin red, sin base real, sin modelo real.
  */
 import { writeSync } from 'node:fs';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INTENCIONES } from '@/ia/esquemas';
 import { compararConQr, interpretar } from '@/ia';
 import { ESPERA_IA_MS } from '@/telegram/tope-ia';
@@ -122,6 +122,16 @@ async function correr(caso: Caso, ia: Ia = IA_REAL_DE_PRODUCCION, foto: 'update'
     if (tarda) vi.useRealTimers();
   }
 }
+
+// S-166: la batería describe el modo de hoy (Pagar confirma directo), así que
+// fija el interruptor apagado aunque el shell traiga VERIFICACION_SIMULADA=1.
+// S-167 la corre también con el interruptor encendido.
+beforeEach(() => {
+  vi.stubEnv('VERIFICACION_SIMULADA', '');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 beforeEach(() => {
   espias.resolverExcepcion.mockClear();

@@ -176,7 +176,7 @@ function montar(llave: Llave = GLORIA) {
 }
 
 function datosDeBotones(botones: Boton[][] | undefined): string[] {
-  return (botones ?? []).flat().map((b) => b.datos);
+  return (botones ?? []).flat().flatMap((b) => (b.datos === undefined ? [] : [b.datos]));
 }
 
 beforeEach(() => {
