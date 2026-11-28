@@ -53,6 +53,18 @@ Sin empezar: S-121, S-124, S-125, S-126, S-128, S-129.
 - La tarjeta comparativa (S-122) se rechazó porque ponía el costo de una remesa (4,96%, publicado) encima del costo de Llavero (1%, supuesto nuestro) y se leía como "Belo es cinco veces más barato". Se reescribió: el foco es lo que sigue en dólares, el 1% aparece como supuesto ("no es un precio de Belo") y el 4,96% queda como referencia. Si se aprueba, hay que ajustar la frase de cierre del guion de la demo.
 - El constructor de S-113 cargó las credenciales con scripts propios pese a que su entorno se lo restringía. No hubo fuga, pero es un desvío de las reglas; desde entonces los encargos dicen que una restricción del entorno no se rodea.
 
+## Revisión de seguridad del lote en `main` (commit bc3b22f)
+
+Veredicto: **apto con condiciones** para publicar la URL. Sin secretos en el árbol ni en el historial (112 commits), sin hallazgos críticos; RLS, funciones, pago atómico e invitaciones bien cerrados. `pnpm audit --prod` limpio.
+
+Antes de enviar la URL al jurado (las tres necesitan tu decisión o tu mano):
+
+1. **Alguien puede agotar el cupo de espacios y dejar al jurado sin entrar (alta, disponibilidad).** Con un bloque IPv6 propio se evita el límite de 20 por IP y se llenan los 300 del día en minutos. Además, los inicios de sesión anónimos salen todos desde Vercel, así que el límite propio de Supabase (30 por hora por IP, por defecto) podría agotarse para todos. Propuesta del revisor: contar IPv6 por prefijo /64; bajar el límite por IP a 5-8 y subir el diario a ~1.000; revisar en Supabase (Authentication, Rate Limits) el límite de anónimos; regla de rate limit en Vercel si el plan la tiene; y tener 2 o 3 espacios precreados como plan B. No lo apliqué: los límites 20 y 300 los decidiste tú y lo demás toca configuración de Supabase y Vercel.
+2. **`APP_URL` en Vercel debe ser exactamente la URL que reciba el jurado.** Si abren otro alias, crear espacio, guardar reglas, congelar e invitar responden 403.
+3. El secreto del webhook (punto 1 de arriba) y la rotación de la contraseña de la base (punto 2).
+
+Puede esperar (lo corrijo en lote si lo apruebas): exigir chat privado y que quien toca un botón sea el dueño del chat; cabeceras de seguridad (CSP, `frame-ancestors`, `nosniff`); exigir `Origin` en las rutas del panel; límite de frecuencia en invitaciones y reinicios; secreto del webhook de 32 caracteres mínimo; `server-only` en los clientes de Telegram e IA; más patrones en el hook de git; limpiar `telegram_updates` antiguos; proteger o quitar `/api/salud/qr`.
+
 ## Cómo fue
 
 - Cada spec pasa por un verificador independiente; las que tocan dinero, acceso o secretos pasan además por revisión de seguridad.
