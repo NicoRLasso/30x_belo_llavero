@@ -1,7 +1,7 @@
 ---
 id: S-166
 titulo: Verificación simulada (1 de 3) - Pagar manda un enlace de un solo uso en vez de pagar, con interruptor VERIFICACION_SIMULADA
-estado: propuesta
+estado: aprobada
 agente: constructor-backend
 complejidad:
   alcance: 2          # migración nueva + tipo compartido `Boton` (cliente de Telegram) + manejador del botón + módulo nuevo src/verificacion
@@ -12,7 +12,7 @@ complejidad:
   razonamiento: 2     # flujo de varios pasos (Pagar -> enlace -> página), reemplazo de enlaces e interruptor
   total: 9
 modelo: opus          # total 9 -> tabla 8 a 12 = opus. Regla 1 (hay criterios en 2) -> mínimo sonnet: ya cumple. Regla 2 (riesgo 2) -> revisor-seguridad obligatorio. Regla 3 no aplica (novedad 1). Regla 4: total < 10 y estimado <= 60 -> no se parte más
-estimado_min: 55
+estimado_min: 55     # tras el shadow: +test de referencia de teclado() y de carga sin entorno; -editar enlaces reemplazados
 depende_de: []        # primera del lote; S-167 depende de esta; S-168 puede ir en paralelo
 paso_demo: pasos 2 y 4 (tocar Pagar; pagar la excepción aprobada)
 ---
@@ -36,6 +36,7 @@ Decisión del usuario (28-nov, `docs/decisiones.md`): verificación simulada en 
 ### Interruptor
 
 - `src/verificacion/interruptor.ts`: `verificacionActiva(): boolean` devuelve `true` solo si `process.env.VERIFICACION_SIMULADA === '1'`. Se lee **en cada llamada** (no en una constante del módulo), para que los tests lo fijen con `vi.stubEnv`.
+- Ningún archivo de `src/verificacion/*` lee variables de entorno ni lanza **al cargarse el módulo**: `APP_URL` y el interruptor se leen dentro de las funciones. Así, con las variables sin definir, importar `callback-pago` no cambia nada del camino de hoy.
 - Apagado: `manejarCallbackPago` llama a `confirmarPago` igual que hoy, con los mismos argumentos. No se crea ningún enlace ni fila.
 - `.env.example`: `# solo servidor: 1 activa la verificación simulada de quien paga (S-166 a S-168); vacía o cualquier otro valor = Pagar confirma directo. VERIFICACION_SIMULADA=`.
 
@@ -73,7 +74,7 @@ Tabla `public.verificaciones_pago`:
 
 1. Intento por id **y** por la llave del chat (`intentoPorId(db, id, ctx.llave.id)`, con `ctx.llave.telegram_chat_id === ctx.chatId`); si no → `MENSAJE_BOTON_INVALIDO`.
 2. `pagado` → `MENSAJE_YA_PAGADO`; estado fuera de `propuesto` / `aprobado_excepcion` → `MENSAJE_BOTON_INVALIDO`; llave `congelada` → `mensajeLlaveCongelada(dueno)`. En esos casos no se crea fila.
-3. Las filas sin usar de ese intento se marcan `usado_en = now(), resultado = 'reemplazado'`; si tenían `telegram_message_id`, ese mensaje se edita a `Este enlace ya no sirve: usa el más reciente.` sin botones (recortable).
+3. Las filas sin usar de ese intento se marcan `usado_en = now(), resultado = 'reemplazado'`, **salvo las que tienen `en_uso_hasta > now()`** (un canje en curso): esas no se tocan. Los mensajes de los enlaces reemplazados **no se editan** (recortado; su botón lleva a "Este enlace no sirve").
 4. Inserta la fila nueva (hash, sufijo, chat, `expira_en = ahora + 600 s`).
 5. Envía un mensaje **nuevo** (el original de la propuesta queda igual, con Pagar y Cancelar, para que los recordatorios "toca Pagar" sigan siendo ciertos y se pueda pedir otro enlace):
    - Texto (`src/telegram/plantillas/verificacion.ts`): `Para pagar $35.000 en Tienda Don Jose, confirma que eres tú. Toca el botón: se abre una página y vuelves aquí. El enlace sirve 10 minutos y una sola vez.` (monto y comercio del intento, con `formatoCop` y `nombreComercioVisible`).
@@ -85,7 +86,7 @@ Tabla `public.verificaciones_pago`:
 
 ### Botón con URL en el cliente de Telegram
 
-`src/telegram/cliente.ts`: `Boton = { texto: string; datos: string } | { texto: string; url: string }`. `teclado()` serializa `{ text, url }` o `{ text, callback_data }`; una `url` que no empieza con `https://` (o `http://localhost` fuera de producción) lanza `ErrorTelegram` sin incluir la URL en el mensaje (la URL lleva el token). Los botones existentes no cambian.
+`src/telegram/cliente.ts`: `Boton = { texto: string; datos: string } | { texto: string; url: string }`. `teclado()` serializa `{ text, url }` o `{ text, callback_data }`; la comprobación de 64 bytes se aplica **solo en la rama `datos`**; una `url` que no empieza con `https://` (o `http://localhost` fuera de producción) lanza `ErrorTelegram` sin incluir la URL en el mensaje (la URL lleva el token). Los botones existentes no cambian.
 
 ### Manejador
 
@@ -97,8 +98,13 @@ También pasa por la verificación: el que paga sigue siendo Gloria, y la aproba
 
 ## Criterios de aceptación
 
-- [ ] **Prueba de humo primero (antes de escribir el resto):** un script desechable (o test manual con el bot real y el chat del usuario) manda un mensaje con un botón URL a `https://<APP_URL>/verificar#prueba123`. Se anota en "Historial", en celular (navegador dentro de Telegram) y en Telegram Desktop: (a) que el botón se ve y abre la URL; (b) si el fragmento `#prueba123` llega a la página (`location.hash`); (c) si Telegram pide confirmar la apertura del enlace. Si el fragmento se pierde, se cambia a ruta `/verificar/<token>` con `Cache-Control: no-store` y `Referrer-Policy: no-referrer` (cambio ya autorizado por esta spec; se anota y se avisa a S-167 y S-168).
+- [ ] **Prueba de humo primero (antes de escribir el resto):** un script desechable (o test manual con el bot real y el chat del usuario) manda un mensaje con un botón URL a `https://<APP_URL>/verificar#prueba123`. Se anota en "Historial", en celular (navegador dentro de Telegram) y en Telegram Desktop: (a) que el botón se ve y abre la URL; (b) si el fragmento `#prueba123` llega a la página (`location.hash`); (c) si Telegram pide confirmar la apertura del enlace; (d) en el celular, los segundos desde que llega la propuesta hasta que se tocaría Confirmar en la página (Pagar → abrir → tocar), cronometrados tres veces (dato para decidir la vigencia de la cotización; ver el plan). Si el fragmento se pierde, se cambia a ruta `/verificar/<token>` con `Cache-Control: no-store` y `Referrer-Policy: no-referrer` (cambio ya autorizado por esta spec; se anota y se avisa a S-167 y S-168).
 - [ ] Con `VERIFICACION_SIMULADA` sin definir, vacía, `0`, `true` o `yes`: `pagar:<id>` y `pagar:<id>:<sufijo>` llaman a `confirmarPago` con los mismos argumentos que hoy y no tocan `verificaciones_pago` (tests con `vi.stubEnv`).
+- [ ] Los casos existentes de `callback-pago.test.ts` **no se modifican**: solo se añaden casos nuevos.
+- [ ] Test que importa `callback-pago` con `APP_URL` y `VERIFICACION_SIMULADA` sin definir: la importación no lanza y `confirmarPago` se llama con **exactamente** los mismos argumentos que hoy (`toHaveBeenCalledWith` con los mismos valores y el mismo número de argumentos).
+- [ ] Ningún archivo de `src/verificacion/*` lee `process.env` fuera de una función (test que busca `process.env` en el nivel superior de esos archivos, o los importa con las variables sin definir sin que lancen).
+- [ ] **Test de referencia de `teclado()`** en `src/telegram/cliente.test.ts`: el JSON de `reply_markup` de los teclados que existen hoy (`botonesDe` de la recotización, el menú y el de pedir permiso) es idéntico byte a byte antes y después del cambio (cadena esperada fijada en el test, tomada de `main` antes de tocar el archivo).
+- [ ] Emisión con una fila del mismo intento con `en_uso_hasta > now()`: esa fila no se marca `reemplazado`.
 - [ ] Con `VERIFICACION_SIMULADA=1`: `confirmarPago` y `pagos.ejecutar` se llaman 0 veces al tocar Pagar; se crea una fila con `token_hash` de 64 hex, `sufijo` igual al del botón (o `null`), `expira_en` = ahora + 600 s, y se envía un mensaje con un botón `{ text: 'Confirmar que soy yo', url }`.
 - [ ] La URL cumple `^https://[^/]+/verificar#[A-Za-z0-9_-]{43}$` y `sha256` de lo que va tras `#` es el `token_hash` guardado. El texto del mensaje no contiene el token.
 - [ ] Dos emisiones para el mismo intento: la primera fila queda `usado_en` no nulo y `resultado = 'reemplazado'`; solo la segunda está vigente. Mil tokens generados son distintos.
@@ -129,7 +135,7 @@ Después: `revisor-seguridad` (regla 2), con foco en el token (entropía, hash, 
 - Crear: `supabase/migrations/20261128000900_verificaciones.sql`, `src/verificacion/interruptor.ts`, `src/verificacion/tokens.ts` (`generarToken`, `hashDeToken`, `VIGENCIA_ENLACE_S`), `src/verificacion/emitir.ts`, `src/telegram/plantillas/verificacion.ts`, tests de cada uno.
 - Tocar: `src/telegram/cliente.ts` (tipo `Boton`), `src/telegram/manejadores/callback-pago.ts` y su test (casos con el interruptor en los dos modos), `src/datos/tipos-db.ts`, `src/seguridad/estructura.test.ts` (solo la regla nueva de `emitir.ts`), `.env.example`.
 - No tocar: `src/pagos/**`, `src/excepciones/**`, `src/esperas/**`, `src/telegram/contexto.ts`.
-- Contrato para S-167: tabla `verificaciones_pago` y, en `src/verificacion/tokens.ts`, `hashDeToken` y `crearEnlace(db, { duenoId, llaveId, intentoId, chatId, sufijo, ahora }) -> Promise<{ id: string; token: string; reemplazados: number[] }>` (`reemplazados`: `telegram_message_id` de los enlaces anteriores, para editarlos; pasos 3 y 4 de la emisión: reemplaza los anteriores e inserta; no envía nada). `emitirEnlace` la usa, y el script de S-167 también.
+- Contrato para S-167: tabla `verificaciones_pago` y, en `src/verificacion/tokens.ts`, `hashDeToken` y `crearEnlace(db, { duenoId, llaveId, intentoId, chatId, sufijo, ahora }) -> Promise<{ id: string; token: string }>` (pasos 3 y 4 de la emisión: reemplaza los anteriores que no están en canje e inserta; no envía nada). La usan `emitirEnlace` y la prueba de integración de S-167.
 
 ## Tareas de coherencia (para después de las tres specs; no son de este ticket)
 
@@ -137,7 +143,7 @@ Las recoge el orquestador cuando el interruptor esté encendido en producción. 
 
 ## Shadow
 
-Pendiente.
+28-nov: aprobada con correcciones, aplicadas tal cual: test de referencia de `teclado()` y 64 bytes solo en `datos`; nada lee el entorno al cargar el módulo; los casos existentes de `callback-pago.test.ts` no se tocan; la emisión no reemplaza enlaces en canje; medir los segundos en la prueba de humo. Recortado: editar los mensajes de enlaces reemplazados.
 
 ## Historial
 
