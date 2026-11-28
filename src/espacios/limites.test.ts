@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import { crearEspacio, DURACION_ESPACIO_MS, type DepsCreacion } from "./crear";
 import {
+  claveDeRed,
   comprobarLimites,
   crearAntesDeCrear,
   ErrorLimite,
@@ -129,6 +130,45 @@ describe("obtenerIp y hashIp", () => {
     expect(() => leerSal({})).toThrow(/IP_HASH_SALT/);
     expect(() => leerSal({ IP_HASH_SALT: "   " })).toThrow(/IP_HASH_SALT/);
     expect(leerSal({ IP_HASH_SALT: "abc" })).toBe("abc");
+  });
+});
+
+describe("claveDeRed (S-138)", () => {
+  it("IPv6 del mismo /64 comparten clave; otro /64 no", () => {
+    expect(claveDeRed("2001:db8:1:2:aaaa::1")).toBe(claveDeRed("2001:db8:1:2:bbbb::9"));
+    expect(claveDeRed("2001:db8:1:2:aaaa::1")).toBe("2001:db8:1:2::/64");
+    expect(claveDeRed("2001:db8:1:3::1")).not.toBe(claveDeRed("2001:db8:1:2::1"));
+  });
+  it("IPv4 igual; IPv4 mapeada en IPv6 -> la IPv4 (decimal y hexadecimal)", () => {
+    expect(claveDeRed("203.0.113.7")).toBe("203.0.113.7");
+    expect(claveDeRed("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(claveDeRed("::FFFF:cb00:7107")).toBe("203.0.113.7");
+  });
+  it("forma comprimida, expandida y en mayúsculas dan la misma clave", () => {
+    const k = claveDeRed("2001:db8::1");
+    expect(k).toBe("2001:db8:0:0::/64");
+    expect(claveDeRed("2001:0db8:0000:0000:0000:0000:0000:0001")).toBe(k);
+    expect(claveDeRed("2001:DB8::ABCD")).toBe(k);
+    expect(claveDeRed("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
+  });
+  it("entradas malformadas o sin-ip caen en sin-ip", () => {
+    for (const x of ["sin-ip", "", "basura", "1:2:3:4:5:6:7:8:9", "2001:db8::1::2", "999.1.1.1"]) expect(claveDeRed(x)).toBe("sin-ip");
+  });
+  it("hashIp usa la clave de red: mismo /64 mismo hash, y no contiene la IP", () => {
+    expect(hashIp("2001:db8:1:2::1", SAL)).toBe(hashIp("2001:db8:1:2:ffff::2", SAL));
+    expect(hashIp("2001:db8:1:2::1", SAL)).not.toBe(hashIp("2001:db8:1:3::1", SAL));
+    expect(hashIp("::ffff:203.0.113.7", SAL)).toBe(hashIp("203.0.113.7", SAL));
+    expect(hashIp("2001:db8:1:2::1", SAL)).not.toContain("2001");
+  });
+  it("21 creaciones desde 21 IPv6 distintas del mismo /64: la 21 da LIMITE_IP", async () => {
+    const m = montar();
+    for (let i = 0; i < 20; i++) expect(await m.crear(`2001:db8:1:2::${(i + 1).toString(16)}`)).toMatchObject({ ok: true });
+    expect(await m.crear("2001:db8:1:2:ffff::99")).toEqual({ ok: false, motivo: "LIMITE_IP", estadoHttp: 429 });
+    expect(await m.crear("2001:db8:1:3::1")).toMatchObject({ ok: true });
+    expect(JSON.stringify(m.base.filas)).not.toContain("2001:db8");
+  });
+  it("cabecera IPv6 malformada cae en el cubo sin-ip", () => {
+    expect(claveDeRed(obtenerIp(new Headers({ "x-real-ip": "2001:db8::zz" })))).toBe("sin-ip");
   });
 });
 
