@@ -77,8 +77,8 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
     <div className="flex-1 bg-white font-marca text-noche">
       <main>
         <header className="relative isolate overflow-hidden rounded-b-[2rem] bg-white sm:rounded-b-[3.5rem]">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-            <div className="absolute -right-32 top-[44%] size-[28rem] rounded-full bg-violeta/60 blur-3xl lg:-right-40 lg:-top-24 lg:size-[44rem]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 [-webkit-mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)] [mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]">
+            <div className="absolute -right-32 top-[44%] size-[28rem] rounded-full bg-violeta/40 blur-3xl lg:-right-40 lg:-top-24 lg:size-[44rem]" />
             <div className="absolute -left-40 top-[66%] size-[24rem] rounded-full bg-marca-400/50 blur-3xl lg:left-[34%] lg:top-[52%] lg:size-[34rem]" />
             <div className="absolute right-0 top-[78%] size-64 rounded-full bg-menta/25 blur-3xl lg:right-[6%] lg:top-[62%] lg:size-80" />
           </div>
@@ -88,7 +88,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
               <p className="text-balance text-[2rem] font-bold leading-[1.1] tracking-tight text-noche sm:text-5xl">
                 {TEXTOS.frase}
               </p>
-              <p className="max-w-xl text-lg leading-7 text-tinta-suave">{TEXTOS.paraQuien}</p>
+              <p className="max-w-xl text-lg leading-7 text-marca-950">{TEXTOS.paraQuien}</p>
             </div>
 
             <div className="flex min-w-0 flex-col items-start gap-4 lg:col-start-1 lg:row-start-2">
@@ -125,7 +125,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
               <p className="max-w-xl border-l-4 border-violeta pl-4 text-lg font-medium leading-7 text-noche">
                 {TEXTOS.intencion}
               </p>
-              <p className="max-w-xl text-base leading-6 text-tinta-suave">{TEXTOS.ia}</p>
+              <p className="max-w-xl text-base leading-6 text-marca-950">{TEXTOS.ia}</p>
             </div>
           </div>
         </header>
@@ -224,7 +224,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
               </h2>
               <p className="max-w-prose text-balance text-lg text-tinta-suave">{TEXTOS.construidoIntro}</p>
             </div>
-            <ul className="grid gap-x-10 gap-y-5 md:grid-cols-2">
+            <ul className="grid items-start gap-x-10 gap-y-6 md:grid-cols-2">
               {TEXTOS.construido.map((t) => (
                 <li key={t} className="flex gap-4 text-base leading-6 text-noche">
                   <span aria-hidden="true" className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-menta text-noche">

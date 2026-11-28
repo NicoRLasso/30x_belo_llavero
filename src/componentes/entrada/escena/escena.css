@@ -59,6 +59,13 @@
   .esc-etiqueta {
     display: none;
   }
+  /* celular más alto para que el botón Pagar y la confirmación queden enteros */
+  .esc-globos {
+    height: 21.4em;
+  }
+  .esc-globos .esc-celular {
+    height: 20em;
+  }
   /* cuadro fijo (sin movimiento): se ve el chat de quien recibe */
   .esc-izq {
     opacity: 0;
@@ -709,19 +716,17 @@
   16.5% { opacity: 1; animation-timing-function: linear; }
   37.5% { opacity: 1; animation-timing-function: ease-out; }
   39.5% { opacity: var(--atenuado); animation-timing-function: linear; }
-  76% { opacity: var(--atenuado); animation-timing-function: ease-out; }
-  78% { opacity: 1; animation-timing-function: linear; }
+  76.5% { opacity: var(--atenuado); animation-timing-function: ease-out; }
+  78.5% { opacity: 1; animation-timing-function: linear; }
   97.5% { opacity: 1; animation-timing-function: ease-out; }
   100% { opacity: 0; }
 }
 @keyframes esc-derAnim {
   0% { opacity: 0; animation-timing-function: step-end; }
-  14.5% { opacity: 0; animation-timing-function: ease-out; }
-  16.5% { opacity: var(--atenuado); animation-timing-function: linear; }
-  37.5% { opacity: var(--atenuado); animation-timing-function: ease-out; }
+  37.5% { opacity: 0; animation-timing-function: ease-out; }
   39.5% { opacity: 1; animation-timing-function: linear; }
-  76% { opacity: 1; animation-timing-function: ease-out; }
-  78% { opacity: var(--der5); animation-timing-function: linear; }
+  74% { opacity: 1; animation-timing-function: ease-out; }
+  75.5% { opacity: var(--der5); animation-timing-function: linear; }
   97.5% { opacity: var(--der5); animation-timing-function: ease-out; }
   100% { opacity: 0; }
 }

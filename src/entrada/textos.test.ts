@@ -81,7 +81,7 @@ describe('página de entrada (S-128)', () => {
   });
 
   it('la lista de lo que funciona describe lo real y la IA solo interpreta', () => {
-    expect(TEXTOS.construido).toContain('Confirmación con un botón antes de cada pago.');
+    expect(TEXTOS.construido).toHaveLength(6);
     expect(TEXTOS.construido.some((t) => /no paga, no aprueba ni cambia reglas/.test(t))).toBe(true);
     expect(TEXTOS.construido.some((t) => /Bre-B/.test(t))).toBe(true);
     expect(DEMUESTRA_QR.licorera).toBe('Categoría no permitida: no pasa sin el permiso del dueño.');

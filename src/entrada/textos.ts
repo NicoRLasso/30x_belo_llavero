@@ -40,7 +40,7 @@ export const TEXTOS = {
     {
       titulo: 'Lo que se sale de las reglas lo decide el dueño',
       texto:
-        'Si el pago supera el tope o es de una categoría no permitida, no se paga solo: la solicitud le llega al dueño, que aprueba una vez, sube el límite o rechaza.',
+        'Si el pago supera el tope, el cupo o la categoría permitida, no se paga solo: le llega al dueño, que lo aprueba una vez, lo rechaza o, si es por monto, sube el límite.',
     },
   ],
   pruebaloTitulo: 'Pruébalo tú',
@@ -58,24 +58,21 @@ export const TEXTOS = {
   vencido: 'Tu espacio de prueba venció. Crea otro con el botón de abajo.',
   lleno: 'Hoy ya se crearon todos los espacios de prueba. Vuelve a intentarlo más tarde.',
   construidoTitulo: 'Lo que ya funciona',
-  construidoIntro: 'Lo que hace el proyecto hoy, de punta a punta.',
+  construidoIntro: 'Todo esto funciona hoy en la demo.',
   construido: [
-    'Un bot de Telegram que recibe la foto del QR y guía el pago con botones.',
+    'Un bot real de Telegram: recibe la foto del QR y guía el pago con botones.',
     'Lectura del QR con el formato público de Bre-B, con o sin monto.',
-    'Cupo, tope por pago, categorías y pagos por día, revisados en cada pago.',
-    'Aprobación del dueño cuando algo se sale de las reglas: aprobar una vez, subir el límite o rechazar.',
-    'Confirmación con un botón antes de cada pago.',
     'Inteligencia artificial que entiende el mensaje y lo compara con el QR; no paga, no aprueba ni cambia reglas.',
     'Un panel en tiempo real con saldo, movimientos y solicitudes.',
-    'Avisos si nadie responde: recordatorio a los 5 minutos y cierre a los 15.',
-    'Más de 1.900 pruebas automáticas, incluida una batería de mensajes tramposos.',
+    'Si la persona no contesta, el bot le recuerda a los 5 minutos y cierra la solicitud a los 15.',
+    'Más de 1.900 pruebas automáticas, con una batería de mensajes tramposos que el sistema bloquea.',
   ],
   pie: 'El detalle técnico está en el repositorio',
   pieAviso:
     'Proyecto del Hackathon 30X, reto Plata sin fronteras. Demo con datos de prueba; no es un producto oficial de Belo.',
   metaTitulo: 'Belo Llavero · comparte tu plata sin entregar la cuenta',
   metaDescripcion:
-    'Una llave con cupo y reglas para que alguien de confianza pague desde Telegram, sobre tu cuenta, sin entregarle la cuenta ni la tarjeta. Proyecto del Hackathon 30X con datos de prueba, no oficial de Belo.',
+    'Una llave con cupo y reglas para que alguien de confianza pague desde Telegram, sobre tu cuenta, sin entregarle la cuenta ni la tarjeta. Demo del Hackathon 30X.',
   qrTitulo: 'QR de muestra para la demo',
   qrIntro:
     'Fotografía el QR desde esta pantalla y mándaselo al bot. Si la foto no se lee, usa el botón de copiar y pega el texto en el chat.',
