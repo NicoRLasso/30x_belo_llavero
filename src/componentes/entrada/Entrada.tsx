@@ -82,10 +82,10 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
             <div className="absolute -left-40 top-[66%] size-[24rem] rounded-full bg-marca-400/50 blur-3xl lg:left-[34%] lg:top-[52%] lg:size-[34rem]" />
             <div className="absolute right-0 top-[78%] size-64 rounded-full bg-menta/25 blur-3xl lg:right-[6%] lg:top-[62%] lg:size-80" />
           </div>
-          <div className="mx-auto grid w-full max-w-7xl gap-x-12 gap-y-7 px-4 pb-14 pt-10 sm:px-6 sm:pb-20 sm:pt-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-y-6 lg:pb-14 lg:pt-12">
+          <div className="mx-auto grid w-full max-w-7xl gap-x-12 gap-y-7 px-4 pb-14 pt-10 sm:px-6 sm:pb-20 sm:pt-12 lg:grid-cols-[0.78fr_1.22fr] lg:gap-y-6 lg:pb-14 lg:pt-12">
             <div className="flex min-w-0 flex-col items-start gap-5 lg:col-start-1 lg:row-start-1">
               <h1 className="text-sm font-semibold uppercase tracking-widest text-marca-800">{TEXTOS.marca}</h1>
-              <p className="text-balance text-[2rem] font-bold leading-[1.1] tracking-tight text-noche sm:text-5xl">
+              <p className="text-balance text-[2rem] font-bold leading-[1.1] tracking-tight text-noche sm:text-5xl lg:text-[2.75rem] xl:text-5xl">
                 {TEXTOS.frase}
               </p>
               <p className="max-w-xl text-lg leading-7 text-marca-950">{TEXTOS.paraQuien}</p>
@@ -115,10 +115,8 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
               )}
             </div>
 
-            <div className="min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start">
-              <div className="rounded-[1.75rem] bg-white/70 p-2 ring-1 ring-white/70 backdrop-blur-md sm:p-4">
-                <EscenaHistoria />
-              </div>
+            <div className="min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center">
+              <EscenaHistoria />
             </div>
 
             <div className="flex min-w-0 flex-col items-start gap-4 lg:col-start-1 lg:row-start-3">
