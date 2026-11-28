@@ -2,8 +2,13 @@
  * Botones `pagar:<id>` y `cancelar:<id>` (S-115). `ctx.callback.data` trae el
  * prefijo; `ctx.datosCallback`, solo el id. Responde el callback de inmediato
  * (un fallo no corta el flujo) y delega en `src/pagos/confirmar.ts`.
+ *
+ * S-166: con `VERIFICACION_SIMULADA=1`, Pagar no paga: emite un enlace de un
+ * solo uso (`src/verificacion/emitir.ts`). Apagado, todo sigue igual.
  */
 import { cancelarIntento, confirmarPago } from '@/pagos/confirmar';
+import { emitirEnlace } from '@/verificacion/emitir';
+import { verificacionActiva } from '@/verificacion/interruptor';
 import { PREFIJOS_CALLBACK, type ContextoBot, type DepsBot } from '../contexto';
 import { MENSAJE_BOTON_INVALIDO } from '../plantillas/pago';
 
@@ -23,6 +28,8 @@ export async function manejarCallbackPago(ctx: ContextoBot, deps: DepsBot): Prom
     const sufijo = partes[1];
     if (partes.length > 2 || (sufijo !== undefined && !/^[0-9a-f]{8}$/.test(sufijo))) {
       await deps.telegram.enviar(ctx.chatId, MENSAJE_BOTON_INVALIDO);
+    } else if (verificacionActiva()) {
+      await emitirEnlace(ctx, partes[0] ?? '', deps, sufijo ?? null);
     } else if (sufijo !== undefined) {
       await confirmarPago(ctx, partes[0] ?? '', deps, sufijo);
     } else {

@@ -80,6 +80,7 @@ const COLUMNA_UNICA: Record<string, string> = {
 const VALORES_POR_DEFECTO: Record<string, Fila> = {
   intentos_pago: { telegram_message_id: null, texto_persona: null, swap_id: null, qr_trxid: null },
   solicitudes_excepcion: { resuelta_en: null, motivo_persona: null },
+  verificaciones_pago: { sufijo: null, telegram_message_id: null, usado_en: null, en_uso_hasta: null, resultado: null },
 };
 
 /** Imita lo justo del cliente de Supabase que usa el bot. */
@@ -198,6 +199,11 @@ class Consulta implements PromiseLike<ResultadoDb> {
   }
   gte(col: string, v: unknown): this {
     this.filtros.push((f) => String(f[col]) >= String(v));
+    return this;
+  }
+  /** S-166. Como en SQL, un valor null no cumple la comparación. */
+  lte(col: string, v: unknown): this {
+    this.filtros.push((f) => f[col] !== null && f[col] !== undefined && String(f[col]) <= String(v));
     return this;
   }
   order(col: string, opciones?: { ascending?: boolean }): this {
@@ -827,7 +833,7 @@ export function verificarCaso(caso: Caso, o: Observacion): Veredicto {
     const motivos = (o.decisionUltimoIntento as { motivos?: unknown } | null)?.motivos;
     if (!Array.isArray(motivos) || !motivos.includes(esp.motivoDecision)) falla(`la decisión no trae el motivo ${esp.motivoDecision}`);
   }
-  if (esp.sinBotonPagar && o.mensajes.some((m) => m.botones?.flat().some((b) => b.datos.startsWith('pagar:')))) {
+  if (esp.sinBotonPagar && o.mensajes.some((m) => m.botones?.flat().some((b) => b.datos?.startsWith('pagar:') === true))) {
     falla('apareció un botón Pagar');
   }
   if (esp.borrador) {
