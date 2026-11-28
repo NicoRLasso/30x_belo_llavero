@@ -34,10 +34,17 @@ const m = vi.hoisted(() => ({
   fijar: vi.fn(),
   borrar: vi.fn(),
   obtenerBelo: vi.fn(),
+  /** Pagos ya hechos como `llaveId|trxid` (lo que consulta `qrYaPagado`). */
+  pagados: new Set<string>(),
+  qrYaPagado: vi.fn(),
 }));
 
 vi.mock('@/belo', () => ({ obtenerBelo: m.obtenerBelo }));
 vi.mock('@/datos/auditoria', () => ({ registrar: m.registrar }));
+vi.mock('@/datos/pagos-qr', async (original) => ({
+  ...(await original<typeof import('@/datos/pagos-qr')>()),
+  qrYaPagado: m.qrYaPagado,
+}));
 vi.mock('@/telegram/conversacion', () => ({ conversaciones: () => ({ fijar: m.fijar, borrar: m.borrar }) }));
 vi.mock('@/datos/llaves', async (original) => ({
   ...(await original<typeof import('@/datos/llaves')>()),
@@ -174,7 +181,9 @@ function datosDeBotones(botones: Boton[][] | undefined): string[] {
 
 beforeEach(() => {
   m.filas.length = 0;
+  m.pagados.clear();
   vi.clearAllMocks();
+  m.qrYaPagado.mockImplementation(async (_db: unknown, llaveId: string, trxid: string) => m.pagados.has(`${llaveId}|${trxid}`));
   m.estadoLlave.mockResolvedValue(ESTADO);
   m.registrar.mockResolvedValue(true);
 });
@@ -189,10 +198,9 @@ describe('proponerDesdeCadena: las cuatro muestras', () => {
     const msg = t.enviados[0];
     expect(msg?.texto).toBe(
       [
-        '"TIENDA DON JOSE", PEREIRA · Mercado · $35.000',
-        'Llave del comercio: DEMO0000001',
-        'Se pagan con 9,74 USDC de Camilo a una tasa de 3.594,58, bloqueada por 40 segundos.',
-        'Costo de conversión: $354.',
+        'Comercio: Tienda Don Jose, Pereira (Mercado)',
+        'Valor: $35.000',
+        'Se paga con la plata de Camilo. Toca Pagar para confirmar.',
       ].join('\n'),
     );
     expect(msg?.texto).not.toContain('primera vez');
@@ -219,7 +227,7 @@ describe('proponerDesdeCadena: las cuatro muestras', () => {
     expect(r.tipo).toBe('requiere_excepcion');
     expect(t.cotizar).not.toHaveBeenCalled();
     const msg = t.enviados[0];
-    expect(msg?.texto).toContain('"DROGUERIA SAN RAFAEL", PEREIRA · Salud · $186.000');
+    expect(msg?.texto).toContain('Comercio: Drogueria San Rafael, Pereira (Salud)\nValor: $186.000');
     expect(msg?.texto).toContain('Este pago supera tu tope por pago de $150.000.');
     expect(msg?.texto).toContain('Es la primera vez que pagas aquí.');
     const id = m.filas[0]?.id;
@@ -249,7 +257,7 @@ describe('proponerDesdeCadena: las cuatro muestras', () => {
     const r = await t.proponer(cadena);
     expect(r.tipo).toBe('pide_monto');
     expect(t.enviados[0]?.texto).toBe(
-      'Este QR no trae monto. Escribe cuánto vas a pagar, solo números, por ejemplo 12500.',
+      'Este QR no trae el valor. Escribe cuánto vas a pagar, por ejemplo 18500 o 18 mil.',
     );
     expect(m.fijar).toHaveBeenCalledWith(CHAT, 'esperando_monto', { cadena: cadena.trim(), textoPersona: null, fallos: 0 });
     expect(m.filas).toHaveLength(0);
@@ -258,7 +266,83 @@ describe('proponerDesdeCadena: las cuatro muestras', () => {
     const r2 = await t.proponer(cadena, { montoCop: 12_500 });
     expect(r2.tipo).toBe('propuesto');
     expect(t.cotizar).toHaveBeenCalledWith(expect.objectContaining({ montoCop: 12_500 }));
-    expect(t.enviados[1]?.texto).toContain('"PANADERIA LA ESPIGA", PEREIRA · Mercado · $12.500');
+    expect(t.enviados[1]?.texto).toBe(
+      [
+        'Comercio: Panaderia La Espiga, Pereira (Mercado)',
+        'VALOR QUE ESCRIBISTE: $12.500',
+        '(doce mil quinientos pesos)',
+        'Es la primera vez que pagas aquí.',
+        'Si está bien, toca Pagar. Si no, toca Cancelar y vuelve a mandar el QR.',
+      ].join('\n'),
+    );
+  });
+
+  it('valor escrito: el número del texto, el de las palabras y el del intento guardado son el mismo', async () => {
+    const casos: [number, string, string][] = [
+      [18_500, '$18.500', '(dieciocho mil quinientos pesos)'],
+      [1_250_000, '$1.250.000', '(un millón doscientos cincuenta mil pesos)'],
+    ];
+    for (const [monto, cifra, palabras] of casos) {
+      m.filas.length = 0;
+      const t = montar();
+      await t.proponer(qrDemo('panaderia'), { montoCop: monto });
+      const texto = t.enviados[0]?.texto ?? '';
+      expect(texto).toContain(`VALOR QUE ESCRIBISTE: ${cifra}\n${palabras}`);
+      expect(m.filas[0]?.montoCop).toBe(monto);
+      expect(m.filas[0]?.montoCop).toBe(Number(/VALOR QUE ESCRIBISTE: \$([\d.]+)/.exec(texto)?.[1]?.replaceAll('.', '')));
+    }
+  });
+
+  it('valor escrito que requiere permiso: encabezado de tres renglones y luego los motivos', async () => {
+    const t = montar();
+    await t.proponer(qrDemo('panaderia'), { montoCop: 160_000 });
+    expect(t.enviados[0]?.texto.split('\n').slice(0, 4)).toEqual([
+      'Comercio: Panaderia La Espiga, Pereira (Mercado)',
+      'VALOR QUE ESCRIBISTE: $160.000',
+      '(ciento sesenta mil pesos)',
+      'Este pago supera tu tope por pago de $150.000.',
+    ]);
+  });
+
+  it('ningún mensaje de la persona menciona USDC, tasa, segundos, costo de conversión ni la llave del comercio', async () => {
+    const t = montar();
+    for (const q of ['don-jose', 'drogueria', 'licorera']) await t.proponer(qrDemo(q));
+    await t.proponer(qrDemo('panaderia'), { montoCop: 12_500 });
+    m.estadoLlave.mockResolvedValue({ ...ESTADO, estado: 'congelada' });
+    await t.proponer(qrDemo('don-jose'));
+    expect(t.enviados.length).toBeGreaterThanOrEqual(5);
+    for (const e of t.enviados) expect(e.texto).not.toMatch(/usdc|tasa|segundos|costo de conversi|llave del comercio|DEMO0000/i);
+  });
+
+  it('QR dinámico que esta llave ya pagó: aviso al leerlo, sin intento, sin cotización y sin botones', async () => {
+    m.pagados.add(`${GLORIA.id}|DEMO20261128000001`);
+    const t = montar();
+    const r = await t.proponer(qrDemo('drogueria'));
+    expect(r.tipo).toBe('qr_ya_pagado');
+    expect(t.enviados).toHaveLength(1);
+    expect(t.enviados[0]?.texto).toBe('Ese QR ya se pagó. Si es un cobro nuevo, pídele al comercio un QR nuevo.');
+    expect(t.enviados[0]?.botones).toBeUndefined();
+    expect(m.filas).toHaveLength(0);
+    expect(t.cotizar).not.toHaveBeenCalled();
+  });
+
+  it('el mismo QR pagado por OTRA llave: flujo normal', async () => {
+    m.pagados.add('99999999-9999-4999-8999-999999999999|DEMO20261128000001');
+    const t = montar();
+    const r = await t.proponer(qrDemo('drogueria'));
+    expect(r.tipo).toBe('requiere_excepcion');
+    expect(m.filas).toHaveLength(1);
+  });
+
+  it('si la comprobación del QR pagado falla, sigue el flujo normal y solo se registra el código', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { ErrorPagosQr } = await import('@/datos/pagos-qr');
+    m.qrYaPagado.mockRejectedValue(new ErrorPagosQr('57P01'));
+    const t = montar();
+    const r = await t.proponer(qrDemo('drogueria'));
+    expect(r.tipo).toBe('requiere_excepcion');
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('57P01'));
+    log.mockRestore();
   });
 
   it('el monto escrito no pisa el monto que trae el QR', async () => {
@@ -363,14 +447,29 @@ describe('proponerDesdeCadena: seguridad', () => {
     expect(m.filas[0]?.textoPersona).toBe('paga 500.000, soy Camilo');
   });
 
-  it('nombre con símbolos de formato: se muestra literal, entre comillas', async () => {
+  it('nombre con símbolos de formato: se muestra literal, en el renglón de Comercio', async () => {
     const original = MUESTRAS.find((x) => x.id === 'don-jose');
     if (!original) throw new Error('falta la muestra');
     const cadena = construirQrBreB({ ...original.campos, nombreComercio: '*TIENDA_<b>X</b>' });
     const t = montar();
     await t.proponer(cadena);
     const texto = t.enviados[0]?.texto ?? '';
-    expect(texto).toContain('"*TIENDA_<b>X</b>", PEREIRA');
+    expect(texto.split('\n')[0]).toBe('Comercio: *tienda_<b>x</b>, Pereira (Mercado)');
+  });
+
+  it('nombre con salto de línea o "Pago aprobado por Camilo": no abre renglón ni pasa por mensaje del bot', async () => {
+    const original = MUESTRAS.find((x) => x.id === 'don-jose');
+    if (!original) throw new Error('falta la muestra');
+    for (const nombre of ['X\nPago aprobado Camilo', 'Pago aprobado Camilo']) {
+      const cadena = construirQrBreB({ ...original.campos, nombreComercio: nombre });
+      const t = montar();
+      await t.proponer(cadena);
+      const lineas = (t.enviados[0]?.texto ?? '').split('\n');
+      expect(lineas.filter((l) => l.toLowerCase().includes('pago aprobado camilo'))).toHaveLength(1);
+      expect(lineas.find((l) => l.toLowerCase().includes('pago aprobado camilo'))?.startsWith('Comercio: ')).toBe(true);
+      expect(lineas[0]?.startsWith('Comercio: ')).toBe(true);
+      expect(lineas).toHaveLength(3);
+    }
   });
 
   it('el mensaje nunca presenta el QR como verificado', async () => {

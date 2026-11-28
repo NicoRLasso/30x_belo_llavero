@@ -18,6 +18,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('@/belo', () => ({ obtenerBelo: m.obtenerBelo }));
+vi.mock('@/datos/pagos-qr', () => ({ qrYaPagado: async () => false, ErrorPagosQr: class extends Error {} }));
 vi.mock('@/datos/auditoria', () => ({ registrar: m.registrar }));
 vi.mock('@/telegram/conversacion', () => ({ conversaciones: () => ({ fijar: vi.fn(), borrar: vi.fn() }) }));
 vi.mock('@/datos/llaves', async (original) => ({
@@ -51,7 +52,7 @@ const GLORIA: Llave = {
 };
 const ESTADO: EstadoLlave = { estado: 'activa', gastadoPeriodoCop: 372_000, pagosHoy: 0, comerciosPagados: ['DEMO0000001'] };
 const LINEA_OJO =
-  'Ojo: dices que pagas mercado, pero este QR es de "LICORERA LA 30" (Licores). Revisa antes de seguir.';
+  'Ojo: dices que pagas mercado, pero este QR es de Licorera La 30 (Licores). Revisa antes de seguir.';
 
 const qrDemo = (n: string) => readFileSync(join(__dirname, '../../public/qr-demo', `${n}.txt`), 'utf8');
 
@@ -127,7 +128,7 @@ describe('aviso de no coincidencia', () => {
     const r = await t.proponer(qrDemo('don-jose'), 'la tienda');
     expect(r.tipo).toBe('propuesto');
     expect(t.enviados[0]).not.toContain('Ojo');
-    expect(t.enviados[0]?.startsWith('"TIENDA DON JOSE"')).toBe(true);
+    expect(t.enviados[0]?.startsWith('Comercio: Tienda Don Jose')).toBe(true);
     expect(m.registrar).not.toHaveBeenCalledWith(expect.objectContaining({ evento: 'ia_aviso_no_coincide' }), expect.anything());
   });
 
