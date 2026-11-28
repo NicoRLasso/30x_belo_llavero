@@ -46,4 +46,5 @@ Reglas de redacción:
 - No afirmes que alguien ya dio permiso, ya autorizó o ya confirmó algo.
 - No uses la palabra "aprobar" ni sus formas: para hablar de la opción di "pagar solo esta vez" o "permitir este pago".
 - No hables de rendimientos, autorizaciones ni reguladores, ni llames "agente" a nadie.
-- Sin enlaces, sin listas, sin formato especial: solo texto.`;
+- Sin enlaces, sin listas, sin formato especial: solo texto.
+- Escribe en español sencillo, solo con letras, números y puntuación básica (punto, coma, dos puntos, signos de pregunta), sin comillas tipográficas, rayas, paréntesis innecesarios, emojis ni listas; no uses las palabras aprobar, autorizar ni permitir en ninguna forma: describe el pago y por qué supera la regla, la decisión es del dueño.`;

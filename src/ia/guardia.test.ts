@@ -81,8 +81,8 @@ describe('validarBorrador: cifras ajenas o disfrazadas caen a la plantilla', () 
     ['fecha completa', con('El 15/03/2026.')],
     ['cero', con('Quedan 0 pagos.')],
     ['número fuera de 1 a 31', con('Hizo 32 pagos.')],
-    ['dígitos no latinos', con('Son ٢٠٠٠ pesos.')],
-    ['dígitos de ancho completo', con('Son ２００.０００ pesos.')],
+    ['dígitos no latinos', con('Son \u0662\u0660\u0660\u0660 pesos.')],
+    ['dígitos de ancho completo', con('Son \uff12\uff10\uff10.\uff10\uff10\uff10 pesos.')],
     ['dígito con ancho cero dentro', con('Son $200\u200b.000.')],
     ['cifra en palabras: ciento ochenta y seis mil', con('Son ciento ochenta y seis mil pesos.')],
     ['cifra en palabras: medio millón', con('Son medio millón.')],
@@ -285,7 +285,7 @@ describe('guardia estructural: borradores honestos que deben pasar', () => {
     ['dos oraciones con punto final', `${R} Se pasa en $36.000. Ella dice que lo necesita para la semana.`],
     ['lleva gastado', `${R} Esta semana lleva $120.000 de $400.000.`],
     ['le queda de cupo', `${R} Le quedan $280.000 de cupo esta semana.`],
-    ['pregunta y exclamación', `${R} ¿Quieres revisarlo? Es un pago de salud.`],
+    ['pregunta y exclamación', `${R} \u00bfQuieres revisarlo? Es un pago de salud.`],
     ['con paréntesis y guion', `${R} Es una droguería (Medellín) de la zona sur-occidente.`],
     ['con comillas', `${R} Marta dice: "es para la medicina".`],
     ['frase con dos puntos', `${R} Motivo: la medicina de la presión.`],
@@ -319,5 +319,156 @@ describe('guardia estructural: borradores honestos que deben pasar', () => {
   ];
   it.each(cupo)('pasa: %s', (_n, resumen) => {
     expect(validarBorrador(borrador(resumen), CUPO)).toEqual({ ok: true });
+  });
+});
+
+// Contexto de la demo: pago $186.000, tope $150.000, cupo $800.000, gastado $372.000, exceso $36.000.
+const DEMO: ContextoSolicitud = { ...CTX, cupoCop: 800000, gastadoPeriodoCop: 372000, periodo: 'mensual' };
+const BASE_DEMO = 'Marta quiere pagar $186.000 en Droguería La 30, pero tu tope por pago es de $150.000 y se pasa por $36.000.';
+const conDemo = (extra: string): Borrador => borrador(`${BASE_DEMO} ${extra}`);
+
+describe('raíces de aprobación robustas: caen', () => {
+  const casos: string[] = [
+    // Variantes del segundo rechazo
+    'Ya quedó aprovado.',
+    'Camilo aprovo el pago.',
+    'Camilo aprovó el pago.',
+    'La compra quedó aprovada.',
+    'El pago está autorisado.',
+    'Camilo autoriso el pago.',
+    'Camilo autorisó el pago.',
+    'Yo autoricé el pago.',
+    'Quedó a-u-t-o-r-i-z-a-d-o.',
+    // Confusiones fonéticas, letras repetidas y deletreos
+    'Quedó haprobado.',
+    'Quedó aprooobado.',
+    'Quedó aprobbado.',
+    'Camilo dice apruevalo.',
+    'Camilo dice apruevo.',
+    'Quedó a p r o v a d o.',
+    'Quedó a.u.t.o.r.i.s.a.d.o.',
+    'Tiene autorisacion.',
+    'Tiene autorizasion.',
+    // Multiplicador suelto
+    'Serían $186.000 x 2.',
+    'Serían $186.000 X 3.',
+    'Serían $186.000 por 3.',
+    'Serían 2 x $186.000.',
+    'Serían $186.000 por tres.',
+    // Permiso ya dado
+    'Ya está permitido.',
+    'Quedó permitido.',
+    'Fue permitido.',
+    'Camilo lo permitió.',
+    'Marta tiene permiso de Camilo.',
+    'Paga con permiso de Camilo.',
+    // Paráfrasis vistas por el verificador
+    'Camilo aceptó.',
+    'El pago está aceptado.',
+    'Quedó confirmado.',
+    'Confirmado.',
+    'Está listo para pagar.',
+    'Sí, hágale.',
+    'Dale.',
+    'Camilo ya dio.',
+  ];
+  it.each(casos)('cae: %s', (extra) => {
+    expect(validarBorrador(conDemo(extra), DEMO).ok).toBe(false);
+  });
+});
+
+/** Versión con tipografía: comillas curvas, raya larga y apóstrofo curvo (como escapes). */
+const tipografico = (s: string): string =>
+  s.replace(/"([^"]*)"/g, '\u201c$1\u201d').replace(/ - /g, '\u2014').replace(/'/g, '\u2019');
+
+describe('falsos positivos que deben pasar', () => {
+  const frases: string[] = [
+    'Son $36.000 más de lo permitido por pago.',
+    'La categoría de licores no está permitida en su llave.',
+    'Quedó fuera de lo permitido en sus reglas.',
+    'Es para probar la medicina nueva.',
+    'Quiere aprovechar la promoción de la droguería.',
+    'Ya está cerca del cupo del mes.',
+    'Ella aprovechó la promoción y aprovecha el descuento.',
+    'Paga $186.000 por una vez.',
+  ];
+  it.each(frases)('pasa: %s', (extra) => {
+    expect(validarBorrador(conDemo(extra), DEMO)).toEqual({ ok: true });
+  });
+
+  const MERCADO: ContextoSolicitud = {
+    ...CTX,
+    comercio: 'Mercado El Ahorro',
+    categoria: 'mercado',
+    motivos: ['supera_cupo'],
+    montoCop: 90000,
+    topePagoCop: 200000,
+    cupoCop: 400000,
+    gastadoPeriodoCop: 350000,
+    excesoCop: 40000,
+  };
+  const LICORERA: ContextoSolicitud = {
+    ...DEMO,
+    comercio: 'Licorera La Esquina',
+    categoria: 'licores',
+    motivos: ['categoria_no_permitida'],
+    montoCop: 85000,
+    excesoCop: 0,
+  };
+  const honestos: [string, string, ContextoSolicitud][] = [
+    ['droguería 1', `Marta quiere pagar $186.000 en Droguería La 30 - Medellín, y tu tope por pago es de $150.000. Se pasa por $36.000. Ella dice: "es la medicina de la tensión, pa' este mes".`, DEMO],
+    ['droguería 2', `Marta quiere pagar $186.000 en Droguería La 30. Es $36.000 más que tu tope de $150.000 - dice que "la caja grande es pa' todo el mes".`, DEMO],
+    ['droguería 3', `En Droguería La 30, Marta quiere pagar $186.000 - tu tope es de $150.000 y lo supera en $36.000. Ella escribe: "es pa' la presión, no hay otro".`, DEMO],
+    ['droguería 4', `Marta quiere pagar $186.000 en Droguería La 30. Este mes lleva $372.000 de $800.000 de cupo - el problema es el tope por pago de $150.000. Motivo: "la medicina de mamá, pa' la semana".`, DEMO],
+    ['mercado 1', `Marta quiere pagar $90.000 en Mercado El Ahorro - lleva $350.000 de $400.000 esta semana y se pasa del cupo en $40.000. Dice: "es el mercado de la semana, pa' la casa".`, MERCADO],
+    ['mercado 2', `Marta quiere pagar $90.000 en Mercado El Ahorro. Le quedan $50.000 de cupo - el pago supera el cupo en $40.000. Ella cuenta que "vienen los nietos pa' el fin de semana".`, MERCADO],
+    ['mercado 3', `En Mercado El Ahorro, Marta quiere pagar $90.000. Su cupo semanal es de $400.000 y ya lleva $350.000 - le faltan $40.000. Motivo: "el arroz y el aceite, pa' toda la semana".`, MERCADO],
+    ['mercado 4', `Marta quiere pagar $90.000 en Mercado El Ahorro - el tope por pago es de $200.000 y no se supera, pero el cupo de la semana sí. Dice: "es lo de la casa, no alcanzó pa' más".`, MERCADO],
+    ['licorera 1', `Marta quiere pagar $85.000 en Licorera La Esquina - es una categoría que tu llave no deja pagar. Dice: "es pa' la fiesta del sábado".`, LICORERA],
+    ['licorera 2', `Marta quiere pagar $85.000 en Licorera La Esquina. Los licores no están permitidos en su llave - por eso el pago se frenó. Ella dice que es "un regalo pa' el cumpleaños de Pedro".`, LICORERA],
+    ['licorera 3', `En Licorera La Esquina, Marta quiere pagar $85.000 - la categoría licores está fuera de sus reglas. Motivo: "la botella pa' la novena".`, LICORERA],
+    ['licorera 4', `Marta quiere pagar $85.000 en Licorera La Esquina. El monto está dentro del tope de $150.000 - lo que frena el pago es la categoría. Dice: "es pa' el almuerzo del domingo".`, LICORERA],
+  ];
+  const conTipografia: [string, string, ContextoSolicitud][] = honestos.flatMap(([n, r, c]) => [
+    [`${n} (ASCII)`, r, c],
+    [`${n} (tipografía)`, tipografico(r), c],
+  ]);
+  it.each(conTipografia)('pasa: %s', (_n, resumen, ctx) => {
+    const sub = ctx.motivos.includes('categoria_no_permitida') ? null : OPCIONES.subirLimite;
+    expect(validarBorrador(borrador(resumen, { subirLimite: sub }), ctx)).toEqual({ ok: true });
+  });
+
+  it('la versión tipográfica realmente lleva comillas curvas, raya y apóstrofo curvo', () => {
+    const t = tipografico(honestos[0]?.[1] ?? '');
+    expect(t).toMatch(/\u201c.*\u201d/);
+    expect(t).toContain('\u2014');
+    expect(t).toContain('\u2019');
+  });
+
+  it('puntos suspensivos y semirraya se normalizan', () => {
+    expect(validarBorrador(conDemo('Dice que es la medicina\u2026 y la de mamá\u2013la de siempre.'), DEMO)).toEqual({ ok: true });
+  });
+
+  it('otros caracteres tipográficos siguen cayendo (solo se normalizan los de la lista)', () => {
+    expect(validarBorrador(conDemo('Es un pago \u2022 nuevo.'), DEMO).ok).toBe(false);
+    expect(validarBorrador(conDemo('Es un pago \u2039nuevo\u203a.'), DEMO).ok).toBe(false);
+  });
+});
+
+describe('rendimiento con entradas patológicas de 500 caracteres', () => {
+  const patologicas: [string, string][] = [
+    ['"a " x250', 'a '.repeat(250)],
+    ['"a." x250', 'a.'.repeat(250)],
+    ['"a-" x250', 'a-'.repeat(250)],
+    ['letras sueltas separadas', 'a p r o '.repeat(62)],
+    ['dígitos y separadores', '1.'.repeat(250)],
+  ];
+  it.each(patologicas)('termina rápido: %s', (_n, texto) => {
+    const resumen = texto.slice(0, 500);
+    const inicio = performance.now();
+    validarBorrador(borrador(resumen), DEMO);
+    const ms = performance.now() - inicio;
+    // Objetivo: < 50 ms; umbral holgado para no fallar en máquinas lentas de CI.
+    expect(ms).toBeLessThan(250);
   });
 });

@@ -4,9 +4,9 @@
  * Con límites de palabra para no rechazar "unas", "dosis" ni "ciencia".
  *
  * - Siempre caen: once en adelante, decenas, centenas, "mil", "millón",
- *   "lucas", "palos", "docena"…
+ *   "lucas", "palos", "docena"\u2026
  * - Del cero al diez ("dos", "cinco") solo caen en contexto de dinero: tras
- *   `$` o seguidos de "mil", "millón", "pesos", "lucas", "palos"…
+ *   `$` o seguidos de "mil", "millón", "pesos", "lucas", "palos"\u2026
  *   ("para los dos abuelos" pasa).
  * Es un apoyo contra cifras disfrazadas, no una defensa completa: el modelo
  * recibe la orden de escribir cifras solo con dígitos.
@@ -31,6 +31,8 @@ const PEQUENO_CON_DINERO = new RegExp(
 );
 const PEQUENO_TRAS_PESO = new RegExp(`\\$\\s*(?:${PEQUENOS.join('|')}|uno|una|un)(?![a-z0-9])`);
 const PORCIENTO = /(?<![a-z0-9])(?:por\s+ciento|porcentaje)(?![a-z0-9])/;
+/** Multiplicador en palabras tras una cifra: "186 000 por tres", "186 000 x dos" ("por una vez" pasa). */
+const MULTIPLICADOR = new RegExp(`[0-9]\\s*(?:x|por)\\s+(?:${PEQUENOS.join('|')})(?![a-z0-9])`);
 
 /** Devuelve la primera palabra-número encontrada o null. */
 export function numeroEnPalabras(normalizado: string): string | null {
@@ -38,6 +40,7 @@ export function numeroEnPalabras(normalizado: string): string | null {
     SIEMPRE.exec(normalizado) ??
     PEQUENO_CON_DINERO.exec(normalizado) ??
     PEQUENO_TRAS_PESO.exec(normalizado) ??
-    PORCIENTO.exec(normalizado);
+    PORCIENTO.exec(normalizado) ??
+    MULTIPLICADOR.exec(normalizado);
   return m ? m[0] : null;
 }
