@@ -14,7 +14,7 @@
 
 /*
  * S-153: el tema ya no depende del modo oscuro del sistema operativo. Cada superficie fija el suyo:
- * entrada y /demo/qr (oscuro, con bg-noche y text-texto en su raiz) y panel (claro, con bg-stone-100 y
+ * entrada y /demo/qr (claros, con fondo y texto propios en su raiz) y panel (claro, con bg-stone-100 y
  * text-stone-900 en su marco). Antes un bloque prefers-color-scheme: dark ponia el body casi negro
  * (#0a0a0a) y dejaba ilegible todo texto que heredaba color de un fondo claro. Este bloque ya no existe:
  * no reintroducirlo.
@@ -79,6 +79,9 @@
   --color-teal-800: var(--color-marca-800);
   --color-teal-900: var(--color-marca-900);
   --color-teal-950: var(--color-marca-950);
+
+  /* S-153: texto de cuerpo en tema claro (gris violaceo) */
+  --color-gris-violeta: #4a4560;
 }
 
 body {
