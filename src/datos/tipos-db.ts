@@ -247,6 +247,15 @@ export type BaseDatos = {
         Args: { p_intento: string; p_swap: string; p_clave: string };
         Returns: Json;
       };
+      /** S-113 (`20261128000410_invitaciones.sql`). Solo service_role. */
+      crear_invitacion: {
+        Args: { p_dueno_id: string; p_llave_id: string; p_token_hash: string };
+        Returns: string;
+      };
+      aceptar_invitacion: {
+        Args: { p_token_hash: string; p_chat: number };
+        Returns: Json;
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
