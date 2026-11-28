@@ -9,7 +9,7 @@ vi.mock('@/pagos/confirmar', () => m);
 const { manejarCallbackPago } = await import('./callback-pago');
 
 function ctxDe(data: string | null): ContextoBot {
-  const id = data?.split(':')[1] ?? null;
+  const id = data === null ? null : data.slice(data.indexOf(':') + 1);
   return {
     chatId: 1,
     callback: data === null ? null : { id: 'cb', data },
@@ -47,6 +47,17 @@ describe('manejarCallbackPago', () => {
     await manejarCallbackPago(ctxDe('cancelar:abc'), deps);
     expect(m.cancelarIntento).toHaveBeenCalledWith(expect.anything(), 'abc', deps);
     expect(m.confirmarPago).not.toHaveBeenCalled();
+  });
+
+  it('pagar con sufijo de cotización: lo pasa aparte; formato malo no paga', async () => {
+    const { deps, enviar } = depsDe(async () => true);
+    await manejarCallbackPago(ctxDe('pagar:abc:0a1b2c3d'), deps);
+    expect(m.confirmarPago).toHaveBeenCalledWith(expect.anything(), 'abc', deps, '0a1b2c3d');
+    m.confirmarPago.mockClear();
+    await manejarCallbackPago(ctxDe('pagar:abc:XYZ'), deps);
+    await manejarCallbackPago(ctxDe('pagar:abc:0a1b2c3d:extra'), deps);
+    expect(m.confirmarPago).not.toHaveBeenCalled();
+    expect(enviar).toHaveBeenCalledTimes(2);
   });
 
   it('prefijo desconocido o sin datos: no paga', async () => {

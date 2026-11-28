@@ -176,6 +176,7 @@ export const MENSAJE_PAGO_CANCELADO = 'Pago cancelado. No se movió plata.';
 export const MENSAJE_QR_YA_PAGADO = 'Ese QR ya se pagó.';
 export const MENSAJE_PAGO_FALLIDO =
   'No pude completar el pago ahora. No se movió plata. Intenta de nuevo en un momento.';
+export const MENSAJE_TASA_CAMBIO = 'La tasa cambió. Revisa la nueva cotización y toca Pagar otra vez.';
 export const MENSAJE_PAGO_YA_NO_POSIBLE = 'Este pago ya no se puede hacer.';
 
 export function mensajeSaldoInsuficiente(dueno: string): string {

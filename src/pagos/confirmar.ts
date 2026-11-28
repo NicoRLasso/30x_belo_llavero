@@ -16,6 +16,7 @@
  */
 import 'server-only';
 import { z } from 'zod';
+import type { Json } from '@/datos/tipos-db';
 import { obtenerBelo } from '@/belo';
 import { ErrorBelo, type BeloGateway } from '@/belo/gateway';
 import { ErrorPago } from '@/belo/supabase';
@@ -35,6 +36,7 @@ import {
   MENSAJE_PAGO_CANCELADO,
   MENSAJE_PAGO_FALLIDO,
   MENSAJE_QR_YA_PAGADO,
+  MENSAJE_TASA_CAMBIO,
   MENSAJE_YA_PAGADO,
   recotizada,
   textoMotivoBloqueo,
@@ -108,15 +110,38 @@ async function cancelar(deps: DepsBot, intentoId: string): Promise<Intento | nul
   return actualizarIntento(deps.db, intentoId, { estado: 'cancelado' }, ESTADOS_PAGABLES);
 }
 
-const botonesDe = (intentoId: string): Boton[][] => [
+/** Sufijo de cotización: 8 hex del swap. Solo sirve para COMPARAR con el swap actual del intento. */
+const FORMATO_SUFIJO = /^[0-9a-f]{8}$/;
+export const sufijoDeSwap = (swapId: string): string => swapId.slice(0, 8).toLowerCase();
+
+const botonesDe = (intentoId: string, swapId: string): Boton[][] => [
   [
-    { texto: 'Pagar', datos: datosBoton(PREFIJOS_CALLBACK.pagar, intentoId) },
+    { texto: 'Pagar', datos: datosBoton(PREFIJOS_CALLBACK.pagar, `${intentoId}:${sufijoDeSwap(swapId)}`) },
     { texto: 'Cancelar', datos: datosBoton(PREFIJOS_CALLBACK.cancelar, intentoId) },
   ],
 ];
 
-/** Cotiza de nuevo, guarda el swap nuevo y pide confirmar otra vez. No paga. */
+/** Marca el intento como recotizado en `decision` (sin migración). */
+function decisionRecotizada(decision: unknown): Json {
+  const base = z.record(z.string(), z.json()).safeParse(decision);
+  return base.success ? { ...base.data, recotizado: true } : { original: z.json().catch(null).parse(decision), recotizado: true };
+}
+
+const esRecotizado = (i: Intento): boolean => z.object({ recotizado: z.literal(true) }).safeParse(i.decision).success;
+
+/**
+ * Cotiza de nuevo y guarda el swap nuevo con comparar-y-cambiar sobre `swap_id`.
+ * Solo quien gana edita el mensaje; quien pierde no hace nada (el callback ya
+ * se respondió). Un swap huérfano de quien pierde no mueve dinero. No paga.
+ */
 async function recotizar(ctx: ContextoBot, deps: DepsConfirmar, intento: Intento): Promise<void> {
+  // Estado fresco: si ya se pagó o canceló, o alguien ya recotizó, no crear otro swap.
+  const fresco = await cargarIntento(ctx, intento.id, deps);
+  if (!fresco) return aviso(ctx, deps, MENSAJE_BOTON_INVALIDO);
+  if (fresco.estado === 'pagado') return aviso(ctx, deps, MENSAJE_YA_PAGADO);
+  if (!ESTADOS_PAGABLES.some((e) => e === fresco.estado)) return aviso(ctx, deps, MENSAJE_BOTON_INVALIDO);
+  if (fresco.swap_id !== intento.swap_id) return;
+
   const belo = deps.belo ?? obtenerBelo();
   try {
     const swap = await belo.swaps.cotizar({
@@ -124,13 +149,16 @@ async function recotizar(ctx: ContextoBot, deps: DepsConfirmar, intento: Intento
       llaveId: intento.llave_id,
       montoCop: intento.monto_cop,
     });
-    const guardado = await actualizarIntento(deps.db, intento.id, { swapId: swap.id }, ESTADOS_PAGABLES);
-    if (!guardado) {
-      // Cambió de estado mientras tanto (se pagó o se canceló): no mostrar una tasa que no vale.
-      await aviso(ctx, deps, MENSAJE_BOTON_INVALIDO);
-      return;
-    }
-    await mostrar(ctx, deps, intento, recotizada({ comercio: datosComercio(intento), swap }), botonesDe(intento.id));
+    let consulta = deps.db
+      .from('intentos_pago')
+      .update({ swap_id: swap.id, decision: decisionRecotizada(intento.decision) })
+      .eq('id', intento.id)
+      .in('estado', [...ESTADOS_PAGABLES]);
+    consulta = intento.swap_id === null ? consulta.is('swap_id', null) : consulta.eq('swap_id', intento.swap_id);
+    const { data, error } = await consulta.select('id');
+    if (error) throw new Error('No se pudo guardar la cotización.');
+    if ((data ?? []).length === 0) return; // otro toque ganó la recotización
+    await mostrar(ctx, deps, intento, recotizada({ comercio: datosComercio(intento), swap }), botonesDe(intento.id, swap.id));
   } catch (e) {
     logServidor(`[confirmar] no se pudo recotizar: ${e instanceof Error ? e.name : 'error'}`);
     await aviso(ctx, deps, MENSAJE_PAGO_FALLIDO);
@@ -151,9 +179,15 @@ async function swapVigente(deps: DepsBot, intento: Intento): Promise<boolean> {
 }
 
 /** `pagar:<intentoId>`. Nunca lanza: cualquier fallo inesperado se responde con un mensaje genérico. */
-export async function confirmarPago(ctx: ContextoBot, intentoId: string, deps: DepsConfirmar): Promise<void> {
+export async function confirmarPago(
+  ctx: ContextoBot,
+  intentoId: string,
+  deps: DepsConfirmar,
+  sufijo: string | null = null,
+): Promise<void> {
   try {
-    await confirmar(ctx, intentoId, deps);
+    if (sufijo !== null && !FORMATO_SUFIJO.test(sufijo)) return await aviso(ctx, deps, MENSAJE_BOTON_INVALIDO);
+    await confirmar(ctx, intentoId, deps, sufijo);
   } catch (e) {
     logServidor(`[confirmar] fallo inesperado: ${e instanceof Error ? e.name : 'error'}`);
     try {
@@ -164,7 +198,12 @@ export async function confirmarPago(ctx: ContextoBot, intentoId: string, deps: D
   }
 }
 
-async function confirmar(ctx: ContextoBot, intentoId: string, deps: DepsConfirmar): Promise<void> {
+async function confirmar(
+  ctx: ContextoBot,
+  intentoId: string,
+  deps: DepsConfirmar,
+  sufijo: string | null,
+): Promise<void> {
   const llaveChat = ctx.llave;
   const intento = await cargarIntento(ctx, intentoId, deps);
   if (!llaveChat || !intento) return aviso(ctx, deps, MENSAJE_BOTON_INVALIDO);
@@ -213,9 +252,19 @@ async function confirmar(ctx: ContextoBot, intentoId: string, deps: DepsConfirma
     return mostrar(ctx, deps, intento, texto);
   }
 
-  // Swap ausente o vencido: recotizar y esperar otro toque.
-  if (!(await swapVigente(deps, intento))) return recotizar(ctx, deps, intento);
+  // Un toque solo paga con la cotización que mostraba su mensaje.
+  const vigente = await swapVigente(deps, intento);
   if (intento.swap_id === null) return recotizar(ctx, deps, intento);
+  if (sufijo !== null) {
+    if (sufijo !== sufijoDeSwap(intento.swap_id)) return aviso(ctx, deps, MENSAJE_TASA_CAMBIO);
+    if (!vigente) return recotizar(ctx, deps, intento);
+  } else if (esRecotizado(intento)) {
+    // Botón sin sufijo (propuesta original) sobre un intento ya recotizado: nunca paga.
+    if (!vigente) return recotizar(ctx, deps, intento);
+    return aviso(ctx, deps, MENSAJE_TASA_CAMBIO);
+  } else if (!vigente) {
+    return recotizar(ctx, deps, intento);
+  }
 
   const belo = deps.belo ?? obtenerBelo();
   let resultado;
@@ -286,6 +335,7 @@ async function manejarErrorPago(
   // Otro toque pudo pagar este intento mientras tanto.
   const actual = await cargarIntento(ctx, intento.id, deps);
   if (actual?.estado === 'pagado') return aviso(ctx, deps, MENSAJE_YA_PAGADO);
+  if (actual?.estado === 'cancelado') return aviso(ctx, deps, MENSAJE_BOTON_INVALIDO);
 
   if (e instanceof ErrorBelo) {
     switch (e.codigo) {

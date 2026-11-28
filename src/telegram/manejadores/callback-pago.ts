@@ -18,7 +18,16 @@ export async function manejarCallbackPago(ctx: ContextoBot, deps: DepsBot): Prom
   if (datos.startsWith(PREFIJOS_CALLBACK.cancelar)) {
     await cancelarIntento(ctx, id, deps);
   } else if (datos.startsWith(PREFIJOS_CALLBACK.pagar)) {
-    await confirmarPago(ctx, id, deps);
+    // `pagar:<intentoId>` o `pagar:<intentoId>:<8 hex>` (la cotización que mostraba el mensaje).
+    const partes = id.split(':');
+    const sufijo = partes[1];
+    if (partes.length > 2 || (sufijo !== undefined && !/^[0-9a-f]{8}$/.test(sufijo))) {
+      await deps.telegram.enviar(ctx.chatId, MENSAJE_BOTON_INVALIDO);
+    } else if (sufijo !== undefined) {
+      await confirmarPago(ctx, partes[0] ?? '', deps, sufijo);
+    } else {
+      await confirmarPago(ctx, id, deps);
+    }
   } else {
     await deps.telegram.enviar(ctx.chatId, MENSAJE_BOTON_INVALIDO);
   }

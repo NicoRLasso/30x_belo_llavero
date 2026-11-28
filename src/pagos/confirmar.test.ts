@@ -23,6 +23,7 @@ interface FilaIntento {
   categoria: string;
   qr_trxid: string | null;
   telegram_message_id: number | null;
+  decision: unknown;
 }
 
 const m = vi.hoisted(() => ({
@@ -62,7 +63,7 @@ vi.mock('@/datos/intentos', () => ({
   },
 }));
 
-const { claveDePago, confirmarPago, cancelarIntento } = await import('./confirmar');
+const { claveDePago, confirmarPago, cancelarIntento, sufijoDeSwap } = await import('./confirmar');
 
 const LLAVE_ID = '11111111-1111-4111-8111-111111111111';
 const DUENO_ID = '22222222-2222-4222-8222-222222222222';
@@ -98,12 +99,13 @@ const ESTADO: EstadoLlave = {
 let reloj = T0;
 let contadorSwaps = 0;
 let gastado = 372_000;
+let alLeerSwap: (() => void) | null = null;
 
 function nuevoSwap(montoCop: number, desde: Date): Swap {
   const c = calcularConversion(montoCop, 3630.89, 0.01);
   contadorSwaps += 1;
   const swap: Swap = {
-    id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(contadorSwaps).padStart(12, '0')}`,
+    id: `${String(contadorSwaps).padStart(8, 'a')}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`,
     duenoId: DUENO_ID,
     llaveId: LLAVE_ID,
     montoCop,
@@ -135,6 +137,7 @@ function sembrarIntento(extra: Partial<FilaIntento> = {}, monto = 35_000): FilaI
     categoria: 'mercado',
     qr_trxid: null,
     telegram_message_id: 100,
+    decision: { tipo: 'permitido', avisos: [] },
     ...extra,
   };
   m.intentos.set(f.id, f);
@@ -222,7 +225,40 @@ function montar() {
 
 function fakeDb(): ClienteAdmin {
   const from = (tabla: string) => {
+    if (tabla === 'intentos_pago') {
+      // update(...).eq('id').in('estado').(eq|is)('swap_id').select('id'): comparar y cambiar.
+      return {
+        update: (cambios: { swap_id: string; decision: unknown }) => {
+          const filtros: ((f: FilaIntento) => boolean)[] = [];
+          const campo = (f: FilaIntento, col: string): unknown => (f as unknown as Record<string, unknown>)[col];
+          const b = {
+            eq: (col: string, v: string) => {
+              filtros.push((f) => campo(f, col) === v);
+              return b;
+            },
+            in: (col: string, vs: string[]) => {
+              filtros.push((f) => vs.includes(String(campo(f, col))));
+              return b;
+            },
+            is: (col: string, v: null) => {
+              filtros.push((f) => campo(f, col) === v);
+              return b;
+            },
+            select: async () => {
+              const afectadas = [...m.intentos.values()].filter((f) => filtros.every((fn) => fn(f)));
+              for (const f of afectadas) {
+                f.swap_id = cambios.swap_id;
+                f.decision = cambios.decision;
+              }
+              return { data: afectadas.map((f) => ({ id: f.id })), error: null };
+            },
+          };
+          return b;
+        },
+      };
+    }
     if (tabla !== 'belo_swaps') throw new Error(`tabla inesperada ${tabla}`);
+    alLeerSwap?.();
     return {
       select: () => ({
         eq: (_col: string, id: string) => ({
@@ -241,6 +277,7 @@ beforeEach(() => {
   reloj = T0;
   contadorSwaps = 0;
   gastado = 372_000;
+  alLeerSwap = null;
   m.llave.mockImplementation(async () => ({ ...GLORIA }));
   m.estado.mockImplementation(async (): Promise<EstadoLlave> => ({ ...ESTADO, gastadoPeriodoCop: gastado }));
   m.registrar.mockResolvedValue(true);
@@ -295,11 +332,14 @@ describe('confirmarPago: camino feliz', () => {
     expect(t.editados[0]?.texto).toContain('La cotización anterior venció. Nueva tasa: 3.594,58, bloqueada por 40 segundos.');
     expect(t.editados[0]?.texto).toContain('Se pagan con 9,74 USDC.');
     expect(t.editados[0]?.texto).toContain('Costo de conversión: $354.');
-    expect(t.editados[0]?.botones?.flat().map((b) => b.datos)).toEqual([`pagar:${INTENTO_ID}`, `cancelar:${INTENTO_ID}`]);
+    expect(t.editados[0]?.botones?.flat().map((b) => b.datos)).toEqual([
+      `pagar:${INTENTO_ID}:${(f.swap_id ?? '').slice(0, 8)}`,
+      `cancelar:${INTENTO_ID}`,
+    ]);
     expect(t.movimientos).toHaveLength(0);
 
     reloj = new Date(T0.getTime() + 41_000 + 5_000);
-    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps, (f.swap_id ?? '').slice(0, 8));
     expect(t.ejecutar).toHaveBeenCalledOnce();
     expect(t.ejecutar.mock.calls[0]?.[0].swapId).toBe(f.swap_id);
     expect(t.movimientos).toHaveLength(1);
@@ -495,5 +535,139 @@ describe('cancelarIntento', () => {
     await cancelarIntento(ctxDe(), INTENTO_ID, t.deps);
     expect(m.intentos.get(INTENTO_ID)?.estado).toBe('pagado');
     expect(t.enviados.map((x) => x.texto)).toEqual(['Este pago ya se hizo.']);
+  });
+});
+
+describe('un toque solo paga con la cotización que mostraba su botón', () => {
+  const MSG_TASA = 'La tasa cambió. Revisa la nueva cotización y toca Pagar otra vez.';
+  const sufijoActual = (): string => sufijoDeSwap(m.intentos.get(INTENTO_ID)?.swap_id ?? '');
+
+  /** Intento con la cotización original ya vencida (41 s). */
+  function vencido(extra: Partial<FilaIntento> = {}, monto = 35_000) {
+    const f = sembrarIntento(extra, monto);
+    const t = montar();
+    reloj = new Date(T0.getTime() + 41_000);
+    return { f, t };
+  }
+
+  it('reproducción: dos toques viejos seguidos sobre cotización vencida: 0 pagos, un swap nuevo; luego el sufijo correcto paga una vez', async () => {
+    const { f, t } = vencido();
+    const viejo = f.swap_id;
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps); // el MISMO botón viejo, sin sufijo
+    expect(t.ejecutar).not.toHaveBeenCalled();
+    expect(t.cotizar).toHaveBeenCalledOnce();
+    expect(f.swap_id).not.toBe(viejo);
+    expect(t.enviados.map((x) => x.texto)).toEqual([MSG_TASA]);
+    const suf = sufijoActual();
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps, suf);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps, suf);
+    expect(t.movimientos).toHaveLength(1);
+    expect(t.ejecutar.mock.calls[0]?.[0].claveIdempotencia).toBe(`intento:${INTENTO_ID}`);
+  });
+
+  it('botón sin sufijo tras una recotización con swap nuevo vigente: no paga ni crea otro swap', async () => {
+    const { t } = vencido();
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.ejecutar).not.toHaveBeenCalled();
+    expect(t.cotizar).toHaveBeenCalledOnce();
+    expect(t.enviados.at(-1)?.texto).toBe(MSG_TASA);
+  });
+
+  it.each([
+    ['equivocado', 'deadbeef'],
+    ['mal formado', 'xyz'],
+    ['en mayúsculas', 'ABCDEF12'],
+    ['de 200 caracteres', 'a'.repeat(200)],
+    ['con inyección', "'; drop table intentos_pago;--"],
+  ])('sufijo %s: no paga y no revela nada', async (_n, suf) => {
+    sembrarIntento();
+    const t = montar();
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps, suf);
+    expect(t.ejecutar).not.toHaveBeenCalled();
+    const texto = [...t.enviados, ...t.editados].map((x) => x.texto).join('\n');
+    expect(texto).not.toContain('TIENDA');
+    expect(texto).not.toContain('$35.000');
+    expect(m.intentos.get(INTENTO_ID)?.estado).toBe('propuesto');
+  });
+
+  it('sufijo bien formado que no coincide: "La tasa cambió", sin pago', async () => {
+    sembrarIntento();
+    const t = montar();
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps, 'deadbeef');
+    expect(t.ejecutar).not.toHaveBeenCalled();
+    expect(t.enviados.map((x) => x.texto)).toEqual([MSG_TASA]);
+  });
+
+  it('sufijo que coincide con swap vencido: recotiza con sufijo nuevo, sin pagar', async () => {
+    const { t } = vencido();
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    const s1 = sufijoActual();
+    reloj = new Date(reloj.getTime() + 41_000);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps, s1);
+    expect(t.ejecutar).not.toHaveBeenCalled();
+    expect(sufijoActual()).not.toBe(s1);
+    expect(t.editados.at(-1)?.botones?.flat()[0]?.datos).toBe(`pagar:${INTENTO_ID}:${sufijoActual()}`);
+  });
+
+  it('10 toques a la vez sobre cotización vencida: una sola recotización gana y 0 pagos', async () => {
+    const { f, t } = vencido();
+    const viejo = f.swap_id;
+    await Promise.all(Array.from({ length: 10 }, () => confirmarPago(ctxDe(), INTENTO_ID, t.deps)));
+    expect(t.ejecutar).not.toHaveBeenCalled();
+    expect(f.swap_id).not.toBe(viejo);
+    const ediciones = t.editados.filter((e) => e.texto.includes('venció'));
+    expect(ediciones).toHaveLength(1);
+    expect(ediciones[0]?.botones?.flat()[0]?.datos).toBe(`pagar:${INTENTO_ID}:${sufijoActual()}`);
+  });
+
+  it('sufijo correcto 10 veces a la vez: un solo pago', async () => {
+    sembrarIntento();
+    const t = montar();
+    const suf = sufijoActual();
+    await Promise.all(Array.from({ length: 10 }, () => confirmarPago(ctxDe(), INTENTO_ID, t.deps, suf)));
+    expect(t.movimientos).toHaveLength(1);
+  });
+
+  it('aprobado_excepcion con swap vencido y botón sin sufijo: recotiza sin pagar; con sufijo paga una vez', async () => {
+    const { t } = vencido({ estado: 'aprobado_excepcion', monto_cop: 200_000 }, 200_000);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.ejecutar).not.toHaveBeenCalled();
+    expect(t.cotizar).toHaveBeenCalledOnce();
+    const suf = sufijoActual();
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps, suf);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps, suf);
+    expect(t.movimientos).toHaveLength(1);
+  });
+
+  it('si el intento se pagó durante el toque, recotizar no crea swap: "Este pago ya se hizo."', async () => {
+    const { f, t } = vencido();
+    // El toque leyó el intento como propuesto y, antes de recotizar, otro toque lo pagó.
+    alLeerSwap = () => {
+      f.estado = 'pagado';
+    };
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.cotizar).not.toHaveBeenCalled();
+    expect(t.enviados.map((x) => x.texto)).toEqual(['Este pago ya se hizo.']);
+  });
+
+  it('si cancelar gana la carrera, pagar responde botón no válido', async () => {
+    sembrarIntento();
+    const t = montar();
+    t.ejecutar.mockImplementationOnce(async () => {
+      const f = m.intentos.get(INTENTO_ID);
+      if (f) f.estado = 'cancelado';
+      throw new ErrorAlmacenBelo('x');
+    });
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.enviados.map((x) => x.texto)).toEqual(['Ese botón ya no es válido.']);
+  });
+
+  it('la clave de idempotencia no cambia con el sufijo', async () => {
+    sembrarIntento();
+    const t = montar();
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps, sufijoActual());
+    expect(t.ejecutar.mock.calls[0]?.[0].claveIdempotencia).toBe(claveDePago(INTENTO_ID));
   });
 });
