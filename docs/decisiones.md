@@ -28,5 +28,8 @@ Una línea por decisión: fecha, decisión y motivo. El `shadow` usa este archiv
 | 2026-11-28 | Las 28 specs de Belo Llavero (S-101 a S-129, sin las descartadas) quedan **aprobadas** para construir | Aprobación del usuario tras la segunda ronda del shadow ("aprueba con 8 correcciones menores", ya aplicadas) |
 | 2026-11-28 | Push a `main` autorizado para el commit inicial y para la construcción nocturna, cada uno con `check` en verde | Decisión del usuario; Vercel despliega desde `main` |
 | 2026-11-28 | Límite de espacios de demo: 20 por IP por hora y 300 por día | Decisión del usuario; varios jurados pueden compartir la red del evento |
+| 2026-11-28 | Construcción en worktrees con un máximo de 5 agentes a la vez; la pieza siguiente puede arrancar sin esperar al verificador de la anterior, pero nada entra a `main` sin verificación aprobada y `check` en verde | Decisión del usuario para ganar tiempo en el camino crítico |
+| 2026-11-28 | Las pruebas nocturnas pueden escribir al chat de Telegram del usuario | Decisión del usuario; adelanta las pruebas reales del bot |
+| 2026-11-28 | Proyecto de Supabase en us-west-2 (no us-east-1); conexión por el pooler en modo sesión; `psql` instalado con Homebrew; un solo proyecto en Vercel (`30x-belo-llavero`) | Estado real del entorno tras cargar las credenciales |
 | 2026-11-28 | Sin GCP: se mantiene Vercel, Supabase y la API de Claude directa | Decisión del usuario; el recurso escaso es el tiempo, no el costo |
 | 2026-11-27 | Repositorio: `github.com/NicoRLasso/30x_belo_llavero`, público desde el inicio | Regla del hackathon y reto extra Construye en Público |

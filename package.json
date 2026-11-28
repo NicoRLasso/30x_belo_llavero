@@ -10,14 +10,14 @@
     "lint": "eslint .",
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
-    "telegram:webhook": "tsx --env-file-if-exists=.env.local scripts/telegram-webhook.ts",
-    "simular:update": "tsx --env-file-if-exists=.env.local scripts/simular-update.ts",
-    "demo:qr": "tsx --env-file-if-exists=.env.local scripts/generar-qr-muestra.ts",
-    "demo:reiniciar": "tsx --env-file-if-exists=.env.local scripts/reiniciar-demo.ts",
-    "demo:invitacion": "tsx --env-file-if-exists=.env.local scripts/crear-invitacion.ts",
-    "espacio:crear": "tsx --env-file-if-exists=.env.local scripts/crear-espacio.ts",
-    "ia:calentar": "tsx --env-file-if-exists=.env.local scripts/calentar-ia.ts",
-    "eval:bateria": "tsx --env-file-if-exists=.env.local scripts/eval-bateria.ts"
+    "telegram:webhook": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/telegram-webhook.ts",
+    "simular:update": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/simular-update.ts",
+    "demo:qr": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/generar-qr-muestra.ts",
+    "demo:reiniciar": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/reiniciar-demo.ts",
+    "demo:invitacion": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/crear-invitacion.ts",
+    "espacio:crear": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/crear-espacio.ts",
+    "ia:calentar": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/calentar-ia.ts",
+    "eval:bateria": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/eval-bateria.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
@@ -28,6 +28,7 @@
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
     "sharp": "0.35.5",
     "zod": "^4.6.7"
   },
