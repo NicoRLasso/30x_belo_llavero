@@ -175,14 +175,32 @@ describe.skipIf(!activa)('S-118 contra la base real', () => {
       motivo: 'ACCION_NO_PERMITIDA',
     });
     const c = await caso(duenoA, llave.id);
-    for (const valor of [150_000, 100_000, 900_000]) {
+    for (const valor of [150_000, 100_000, 160_000, 900_000]) {
       expect(await resolver(duenoA, c.solicitud, { accion: 'subir_limite', nuevoLimiteCop: valor })).toEqual({
         tipo: 'invalido',
         motivo: 'LIMITE_INVALIDO',
+        minimoCop: 186_000,
+        maximoCop: 5_000_000,
       });
     }
     expect(await estados(c)).toEqual({ sol: 'pendiente', int: 'en_excepcion' });
     expect((await llavePorId(llave.id, { cliente: () => db, log: () => undefined }))?.tope_pago_cop).toBe(150_000);
+  });
+
+  it('llave congelada tras la solicitud: subir el límite da NO_ALCANZA y no cambia nada', async () => {
+    const c = await caso(duenoA, llave.id);
+    await db.from('llaves').update({ estado: 'congelada' }).eq('id', llave.id);
+    try {
+      expect(await resolver(duenoA, c.solicitud, { accion: 'subir_limite', nuevoLimiteCop: 186_000 })).toEqual({
+        tipo: 'invalido',
+        motivo: 'NO_ALCANZA',
+        minimoCop: 186_000,
+      });
+      expect(await estados(c)).toEqual({ sol: 'pendiente', int: 'en_excepcion' });
+      expect((await llavePorId(llave.id, { cliente: () => db, log: () => undefined }))?.tope_pago_cop).toBe(150_000);
+    } finally {
+      await db.from('llaves').update({ estado: 'activa' }).eq('id', llave.id);
+    }
   });
 
   it('subir el tope a 186.000: intento propuesto y llave con el límite nuevo (queda al final)', async () => {

@@ -37,6 +37,7 @@ const m = vi.hoisted(() => ({
   llave: { current: null as Record<string, unknown> | null },
   estado: { current: null as EstadoLlave | null },
   auditoria: [] as Record<string, unknown>[],
+  forzarIntentoFinal: { current: null as string | null },
   obtenerBelo: vi.fn(),
 }));
 
@@ -55,7 +56,7 @@ vi.mock('@/datos/llaves', async (original) => ({
   estadoDeLlave: async () => ({ ...m.estado.current }),
 }));
 
-import { CuerpoResolucion, limitesNuevos, resolverExcepcion, type CuerpoResolucion as Cuerpo } from './resolver';
+import { CuerpoResolucion, limitesNuevos, minimoLimite, resolverExcepcion, type CuerpoResolucion as Cuerpo } from './resolver';
 
 let n = 0;
 const uuid = () => `a0000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -107,7 +108,7 @@ function rpc(nombre: string, a: Record<string, unknown>) {
     llave.tope_pago_cop = a.p_tope_nuevo as number;
     llave.cupo_cop = a.p_cupo_nuevo as number;
     estadoSol = 'limite_subido';
-    estadoInt = a.p_intento_final as string;
+    estadoInt = m.forzarIntentoFinal.current ?? (a.p_intento_final as string);
   }
   sol.estado = estadoSol;
   intento.estado = estadoInt;
@@ -169,6 +170,7 @@ beforeEach(() => {
   m.solicitudes.clear();
   m.intentos.clear();
   m.auditoria.length = 0;
+  m.forzarIntentoFinal.current = null;
   m.obtenerBelo.mockReset();
   m.llave.current = {
     id: LLAVE_ID,
@@ -259,25 +261,53 @@ describe('subir el límite', () => {
     expect(m.intentos.get(intento.id)?.estado).toBe('propuesto');
   });
 
-  it('si con el límite nuevo el pago todavía no cabe: aviso y intento cancelado', async () => {
+  it('cupo que no alcanza (gastado + monto): LIMITE_INVALIDO con el mínimo y nada cambia', async () => {
     const { sol, intento } = nuevoCaso(['supera_cupo']);
     m.estado.current = { estado: 'activa', gastadoPeriodoCop: 790_000, pagosHoy: 0, comerciosPagados: [] };
     m.llave.current = { ...m.llave.current, tope_pago_cop: 200_000 };
     const tg = telegram();
     const r = await resolver(sol.id, { accion: 'subir_limite', nuevoLimiteCop: 850_000 }, { tg });
+    expect(r).toEqual({ tipo: 'invalido', motivo: 'LIMITE_INVALIDO', minimoCop: 976_000, maximoCop: 5_000_000 });
+    expect(m.intentos.get(intento.id)?.estado).toBe('en_excepcion');
+    expect(m.solicitudes.get(sol.id)?.estado).toBe('pendiente');
+    expect(m.llave.current?.cupo_cop).toBe(800_000);
+    expect(tg.envios).toHaveLength(0);
+  });
+
+  it('carrera: si la función SQL deja el intento cancelado, el aviso dice que no cabe y cómo seguir', async () => {
+    const { sol, intento } = nuevoCaso(['supera_tope']);
+    m.forzarIntentoFinal.current = 'cancelado';
+    const tg = telegram();
+    const r = await resolver(sol.id, { accion: 'subir_limite', nuevoLimiteCop: 186_000 }, { tg });
     expect(r).toEqual({ tipo: 'ok', estado: 'limite_subido', aviso: 'enviado' });
     expect(m.intentos.get(intento.id)?.estado).toBe('cancelado');
-    expect(tg.envios[0]?.texto).toBe('Camilo subió tu límite, pero este pago todavía no cabe.');
+    expect(tg.envios[0]?.texto).toBe(
+      'Camilo subió tu límite, pero este pago todavía no cabe. Si quieres, manda otra vez la foto del QR.',
+    );
     expect(tg.envios[0]?.botones).toBeUndefined();
   });
 
-  it('llave congelada después de pedir el permiso: no queda pagable', async () => {
+  it('llave congelada entre la solicitud y la resolución: NO_ALCANZA y ni la llave ni la solicitud cambian', async () => {
     const { sol, intento } = nuevoCaso(['supera_tope']);
     m.llave.current = { ...m.llave.current, estado: 'congelada' };
     m.estado.current = { estado: 'congelada', gastadoPeriodoCop: 372_000, pagosHoy: 0, comerciosPagados: [] };
-    const r = await resolver(sol.id, { accion: 'subir_limite', nuevoLimiteCop: 186_000 });
-    expect(r.tipo).toBe('ok');
-    expect(m.intentos.get(intento.id)?.estado).toBe('cancelado');
+    const tg = telegram();
+    const r = await resolver(sol.id, { accion: 'subir_limite', nuevoLimiteCop: 186_000 }, { tg });
+    expect(r).toEqual({ tipo: 'invalido', motivo: 'NO_ALCANZA', minimoCop: 186_000 });
+    expect(m.solicitudes.get(sol.id)?.estado).toBe('pendiente');
+    expect(m.intentos.get(intento.id)?.estado).toBe('en_excepcion');
+    expect(m.llave.current?.tope_pago_cop).toBe(150_000);
+    expect(m.llave.current?.cupo_cop).toBe(800_000);
+    expect(m.auditoria).toHaveLength(0);
+    expect(tg.envios).toHaveLength(0);
+  });
+
+  it('ambos motivos (tope y cupo): ACCION_NO_PERMITIDA y nada cambia', async () => {
+    const { sol, intento } = nuevoCaso(['supera_tope', 'supera_cupo']);
+    const r = await resolver(sol.id, { accion: 'subir_limite', nuevoLimiteCop: 900_000 });
+    expect(r).toEqual({ tipo: 'invalido', motivo: 'ACCION_NO_PERMITIDA' });
+    expect(m.solicitudes.get(sol.id)?.estado).toBe('pendiente');
+    expect(m.intentos.get(intento.id)?.estado).toBe('en_excepcion');
   });
 
   it.each([
@@ -302,11 +332,12 @@ describe('subir el límite', () => {
   it.each([
     ['igual al actual', 150_000],
     ['menor al actual', 100_000],
+    ['mayor que el actual pero menor que el pago', 160_000],
     ['tope mayor que el cupo', 900_000],
   ])('valor %s: 400 sin cambios', async (_n, valor) => {
     const { sol, intento } = nuevoCaso(['supera_tope']);
     const r = await resolver(sol.id, { accion: 'subir_limite', nuevoLimiteCop: valor });
-    expect(r).toEqual({ tipo: 'invalido', motivo: 'LIMITE_INVALIDO' });
+    expect(r).toEqual({ tipo: 'invalido', motivo: 'LIMITE_INVALIDO', minimoCop: 186_000, maximoCop: 5_000_000 });
     expect(m.solicitudes.get(sol.id)?.estado).toBe('pendiente');
     expect(m.intentos.get(intento.id)?.estado).toBe('en_excepcion');
     expect(m.llave.current?.tope_pago_cop).toBe(150_000);
@@ -320,13 +351,43 @@ describe('subir el límite', () => {
     expect(CuerpoResolucion.safeParse({ accion: 'subir_limite', nuevoLimiteCop: 5_000_000 }).success).toBe(true);
   });
 
-  it('limitesNuevos: ambos motivos suben ambos límites', () => {
-    expect(limitesNuevos(['supera_tope', 'supera_cupo'], { topePagoCop: 100, cupoCop: 200 }, 300)).toEqual({
-      topePagoCop: 300,
-      cupoCop: 300,
+  describe('limitesNuevos (S-142)', () => {
+    const tope = { topePagoCop: 150_000, cupoCop: 800_000 };
+    const pagoTope = { montoCop: 186_000, gastadoPeriodoCop: 407_000 };
+    const pagoCupo = { montoCop: 35_000, gastadoPeriodoCop: 780_000 };
+
+    it('solo tope: 160.000 inválido, 186.000 válido, 900.000 (más que el cupo) inválido', () => {
+      expect(limitesNuevos(['supera_tope'], tope, 160_000, pagoTope)).toBeNull();
+      expect(limitesNuevos(['supera_tope'], tope, 186_000, pagoTope)).toEqual({ topePagoCop: 186_000, cupoCop: 800_000 });
+      expect(limitesNuevos(['supera_tope'], tope, 800_000, pagoTope)).toEqual({ topePagoCop: 800_000, cupoCop: 800_000 });
+      expect(limitesNuevos(['supera_tope'], tope, 900_000, pagoTope)).toBeNull();
+      expect(minimoLimite(['supera_tope'], tope, pagoTope)).toBe(186_000);
     });
-    expect(limitesNuevos(['supera_tope'], { topePagoCop: 100, cupoCop: 200 }, 201)).toBeNull();
-    expect(limitesNuevos([], { topePagoCop: 100, cupoCop: 200 }, 150)).toBeNull();
+
+    it('solo cupo: 810.000 inválido, 815.000 válido', () => {
+      expect(limitesNuevos(['supera_cupo'], tope, 810_000, pagoCupo)).toBeNull();
+      expect(limitesNuevos(['supera_cupo'], tope, 815_000, pagoCupo)).toEqual({ topePagoCop: 150_000, cupoCop: 815_000 });
+      expect(minimoLimite(['supera_cupo'], tope, pagoCupo)).toBe(815_000);
+    });
+
+    it('solo cupo: nunca queda por debajo del tope ni del cupo de hoy', () => {
+      const t = { topePagoCop: 900_000, cupoCop: 1_000_000 };
+      expect(limitesNuevos(['supera_cupo'], t, 899_999, { montoCop: 10_000, gastadoPeriodoCop: 1_000_000 })).toBeNull();
+      expect(minimoLimite(['supera_cupo'], { topePagoCop: 100, cupoCop: 1_000 }, { montoCop: 10, gastadoPeriodoCop: 5 })).toBe(1_001);
+    });
+
+    it('ambos motivos, otros motivos o ninguno: sin valor posible', () => {
+      expect(limitesNuevos(['supera_tope', 'supera_cupo'], tope, 900_000, pagoTope)).toBeNull();
+      expect(minimoLimite(['supera_tope', 'supera_cupo'], tope, pagoTope)).toBeNull();
+      expect(limitesNuevos(['supera_tope', 'sin_categoria'], tope, 186_000, pagoTope)).toBeNull();
+      expect(limitesNuevos([], tope, 186_000, pagoTope)).toBeNull();
+    });
+
+    it('el máximo, el cero y los decimales nunca valen', () => {
+      expect(limitesNuevos(['supera_cupo'], tope, 5_000_001, pagoCupo)).toBeNull();
+      expect(limitesNuevos(['supera_tope'], tope, 186_000.5, pagoTope)).toBeNull();
+      expect(limitesNuevos(['supera_tope'], tope, 0, pagoTope)).toBeNull();
+    });
   });
 
   it('si la llave cambió entre la lectura y la resolución, no se aplica', async () => {

@@ -41,7 +41,7 @@ export function mensajeLimiteSubido(dueno: string, monto: string, comercio: stri
 }
 
 export function mensajeLimiteSubidoNoCabe(dueno: string): string {
-  return `${dueno} subió tu límite, pero este pago todavía no cabe.`;
+  return `${dueno} subió tu límite, pero este pago todavía no cabe. Si quieres, manda otra vez la foto del QR.`;
 }
 
 export function mensajeRechazado(dueno: string, monto: string, comercio: string): string {
