@@ -1,7 +1,7 @@
 ---
 id: S-160
 titulo: Guion de los dos videos (cómo funciona de 45 a 60 s y pitch de 2:30 a 3:00), segmentos de voz y lista de tomas
-estado: aprobada
+estado: verificado-auto   # texto de voz aprobado por el usuario el 28-nov; falta verificador sobre tarjetas y lista de tomas
 agente: pitch
 complejidad:
   alcance: 1
