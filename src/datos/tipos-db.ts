@@ -89,6 +89,24 @@ export type FilaInvitacion = {
   creado_en: string;
 };
 
+/** S-166 (`20261128000900_verificaciones.sql`). Solo service_role. */
+export type FilaVerificacionPago = {
+  id: string;
+  dueno_id: string;
+  llave_id: string;
+  intento_id: string;
+  chat_id: number;
+  /** sha256 del token en hex; el token en claro nunca se guarda. */
+  token_hash: string;
+  sufijo: string | null;
+  telegram_message_id: number | null;
+  expira_en: string;
+  usado_en: string | null;
+  en_uso_hasta: string | null;
+  resultado: string | null;
+  creado_en: string;
+};
+
 export type FilaBeloSwap = {
   id: string;
   dueno_id: string;
@@ -246,6 +264,10 @@ export type BaseDatos = {
         "id" | "estado" | "telegram_chat_id" | "periodo" | "categorias" | "nota_estado" | "creado_en"
       >;
       invitaciones: Tabla<FilaInvitacion, "id" | "usada_en" | "creado_en">;
+      verificaciones_pago: Tabla<
+        FilaVerificacionPago,
+        "id" | "sufijo" | "telegram_message_id" | "usado_en" | "en_uso_hasta" | "resultado" | "creado_en"
+      >;
       belo_swaps: Tabla<FilaBeloSwap, "id" | "creado_en" | "estado">;
       intentos_pago: Tabla<
         FilaIntentoPago,

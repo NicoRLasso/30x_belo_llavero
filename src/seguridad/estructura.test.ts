@@ -316,6 +316,30 @@ describe('quién puede pagar, aprobar y escribir reglas', () => {
   });
 });
 
+describe('S-166: la emisión del enlace de verificación no paga', () => {
+  const EMITIR = 'verificacion/emitir.ts';
+
+  it('verificacion/emitir.ts existe', () => {
+    expect(FUENTES.has(EMITIR)).toBe(true);
+  });
+
+  it('no importa @/pagos/confirmar ni nada de @/belo (directo)', () => {
+    const especificadores = leerImportaciones(FUENTES.get(EMITIR) ?? '');
+    expect(especificadores.filter((e) => /^@\/pagos\/confirmar$|^@\/belo(\/|$)/.test(e))).toEqual([]);
+    const directas = [...(GRAFO.locales.get(EMITIR) ?? [])].filter((d) => d === PAGO || d.startsWith('belo/'));
+    expect(directas).toEqual([]);
+  });
+
+  it('ni alcanza pagos/confirmar.ts ni el gateway del servidor (belo/index.ts) por el grafo completo', () => {
+    expect(violaciones(GRAFO, [EMITIR], (a) => a === PAGO || a === 'belo/index.ts' || a === 'belo/supabase.ts')).toEqual([]);
+  });
+
+  it('no invoca confirmarPago ni pagos.ejecutar', () => {
+    const codigo = sinComentarios(FUENTES.get(EMITIR) ?? '');
+    expect(codigo).not.toMatch(/\bconfirmarPago\b|\bpagos\s*\.\s*ejecutar\b|\bobtenerBelo\b/);
+  });
+});
+
 describe('el modelo de IA no tiene herramientas ni números', () => {
   it('src/ia/cliente.ts es el único que importa @anthropic-ai/sdk', () => {
     const importan = PRODUCTO.filter((a) => [...(GRAFO.externos.get(a) ?? [])].some((e) => e.startsWith('@anthropic-ai/sdk')));

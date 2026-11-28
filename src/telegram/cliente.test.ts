@@ -10,6 +10,12 @@ import {
   registrarWebhook,
   responderCallback,
 } from './cliente';
+import { datosBoton, PREFIJOS_CALLBACK } from './contexto';
+import { TEXTO_BOTON_CANCELAR } from './despachador';
+import { BOTONES_MENU } from './menu';
+import { TEXTO_BOTON_SIN_MOTIVO } from './plantillas/excepcion';
+
+vi.mock('server-only', () => ({}));
 
 const TOKEN = '123456:ABC-token_secreto';
 
@@ -226,5 +232,111 @@ describe('descargarArchivo', () => {
     const e = (await descargarArchivo('fid', 10).catch((x: unknown) => x)) as ErrorTelegram;
     expect(e).toBeInstanceOf(ErrorTelegram);
     expect(e.message).not.toContain(TOKEN);
+  });
+});
+
+// --- S-166: botones con URL y referencia de los teclados de hoy ------------------
+
+/** `reply_markup` exacto que se manda a Telegram, como cadena. */
+async function replyMarkup(botones: Parameters<typeof enviarMensaje>[2]): Promise<string> {
+  fetchMock.mockResolvedValueOnce(ok({ message_id: 1 }));
+  await enviarMensaje(1, 'x', botones);
+  const body = JSON.parse((fetchMock.mock.calls.at(-1) as [string, RequestInit])[1].body as string) as {
+    reply_markup: unknown;
+  };
+  return JSON.stringify(body.reply_markup);
+}
+
+describe('teclado(): referencia byte a byte de los teclados que existían antes de S-166', () => {
+  // Cadenas tomadas de `main` (93770f9) ANTES de tocar cliente.ts.
+  const ID = '11111111-2222-4333-8444-555555555555';
+
+  it('botonesDe de la recotización (Pagar con sufijo y Cancelar)', async () => {
+    const r = await replyMarkup([
+      [
+        { texto: 'Pagar', datos: datosBoton(PREFIJOS_CALLBACK.pagar, `${ID}:0a1b2c3d`) },
+        { texto: 'Cancelar', datos: datosBoton(PREFIJOS_CALLBACK.cancelar, ID) },
+      ],
+    ]);
+    expect(r).toBe(
+      '{"inline_keyboard":[[{"text":"Pagar","callback_data":"pagar:11111111-2222-4333-8444-555555555555:0a1b2c3d"},{"text":"Cancelar","callback_data":"cancelar:11111111-2222-4333-8444-555555555555"}]]}',
+    );
+  });
+
+  it('el menú', async () => {
+    expect(await replyMarkup(BOTONES_MENU)).toBe(
+      '{"inline_keyboard":[[{"text":"¿Cuánto me queda?","callback_data":"menu:cupo"}],[{"text":"Mis pagos","callback_data":"menu:pagos"}],[{"text":"Ayuda","callback_data":"menu:ayuda"}]]}',
+    );
+  });
+
+  it('pedir permiso (enviar sin motivo, y elegir pago con Cancelar)', async () => {
+    expect(await replyMarkup([[{ texto: TEXTO_BOTON_SIN_MOTIVO, datos: datosBoton(PREFIJOS_CALLBACK.permiso, `${ID}:sin`) }]])).toBe(
+      '{"inline_keyboard":[[{"text":"Enviar sin motivo","callback_data":"permiso:11111111-2222-4333-8444-555555555555:sin"}]]}',
+    );
+    expect(
+      await replyMarkup([
+        [{ texto: 'Tienda Don Jose $35.000', datos: datosBoton(PREFIJOS_CALLBACK.permiso, ID) }],
+        [{ texto: TEXTO_BOTON_CANCELAR, datos: datosBoton(PREFIJOS_CALLBACK.cancelar, ID) }],
+      ]),
+    ).toBe(
+      '{"inline_keyboard":[[{"text":"Tienda Don Jose $35.000","callback_data":"permiso:11111111-2222-4333-8444-555555555555"}],[{"text":"Cancelar","callback_data":"cancelar:11111111-2222-4333-8444-555555555555"}]]}',
+    );
+  });
+});
+
+describe('botones con URL (S-166)', () => {
+  const URL_ENLACE = `https://belo-llavero.example/verificar#${'A'.repeat(43)}`;
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('se serializa { text, url } sin callback_data', async () => {
+    expect(await replyMarkup([[{ texto: 'Confirmar que soy yo', url: URL_ENLACE }]])).toBe(
+      `{"inline_keyboard":[[{"text":"Confirmar que soy yo","url":"${URL_ENLACE}"}]]}`,
+    );
+  });
+
+  it('el límite de 64 bytes solo aplica a datos: una URL más larga pasa', async () => {
+    const larga = `https://belo-llavero.example/verificar#${'b'.repeat(200)}`;
+    await expect(replyMarkup([[{ texto: 'x', url: larga }]])).resolves.toContain(larga);
+  });
+
+  it('mezcla botón URL y de datos en el mismo teclado', async () => {
+    expect(await replyMarkup([[{ texto: 'a', url: URL_ENLACE }], [{ texto: 'b', datos: 'menu:cupo' }]])).toBe(
+      `{"inline_keyboard":[[{"text":"a","url":"${URL_ENLACE}"}],[{"text":"b","callback_data":"menu:cupo"}]]}`,
+    );
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'http://belo-llavero.example/verificar#secreto123',
+    'ftp://belo-llavero.example/x',
+    'https://usuario:clave@belo-llavero.example/verificar#secreto123',
+    'no es una url',
+    '',
+    'http://localhost.evil.example/verificar#secreto123',
+  ])('URL %j lanza ErrorTelegram sin incluir la URL y sin llamar a la red', async (url) => {
+    const e = (await enviarMensaje(1, 'x', [[{ texto: 'a', url }]]).catch((x: unknown) => x)) as ErrorTelegram;
+    expect(e).toBeInstanceOf(ErrorTelegram);
+    expect(e.message).not.toContain('secreto123');
+    if (url !== '') expect(e.message).not.toContain(url);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('http://localhost vale fuera de producción y no en producción', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    await expect(replyMarkup([[{ texto: 'a', url: 'http://localhost:3000/verificar#x' }]])).resolves.toContain(
+      'http://localhost:3000/verificar#x',
+    );
+    vi.stubEnv('NODE_ENV', 'production');
+    await expect(enviarMensaje(1, 'x', [[{ texto: 'a', url: 'http://localhost:3000/verificar#x' }]])).rejects.toBeInstanceOf(
+      ErrorTelegram,
+    );
+  });
+
+  it('editarMensaje también acepta botones URL', async () => {
+    fetchMock.mockResolvedValueOnce(ok(true));
+    await editarMensaje(9, 3, 'nuevo', [[{ texto: 'a', url: URL_ENLACE }]]);
+    const body = JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string) as { reply_markup: unknown };
+    expect(body.reply_markup).toEqual({ inline_keyboard: [[{ text: 'a', url: URL_ENLACE }]] });
   });
 });
