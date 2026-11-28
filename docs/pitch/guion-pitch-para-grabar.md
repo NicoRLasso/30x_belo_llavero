@@ -1,6 +1,6 @@
 # Guion para grabar el pitch (tú, cámara + pantalla + voz)
 
-Límite confirmado: el video dura **máximo 3:00**. Esta versión apunta a **2:53** a ritmo natural (2,5 palabras por segundo, 1 s de respiro por bloque, **408 palabras**). Estructura: **gancho con datos, problema, solución, demo, IA, qué gana Belo y cierre**. Este archivo manda sobre `guion-video.md` y `slides.md`. Imprímelo o ábrelo en una segunda pantalla.
+Límite confirmado: el video dura **máximo 3:00**. Esta versión apunta a **2:54** a ritmo natural (2,5 palabras por segundo, 1 s de respiro por bloque, **409 palabras**). Estructura: **gancho con datos, problema, solución, demo, IA, qué gana Belo y cierre**. Este archivo manda sobre `guion-video.md` y `slides.md`. Imprímelo o ábrelo en una segunda pantalla.
 
 ## 1. Antes de grabar (en este orden)
 
@@ -11,8 +11,8 @@ Límite confirmado: el video dura **máximo 3:00**. Esta versión apunta a **2:5
 - [ ] Vacía el historial del chat con el bot en Telegram Web.
 - [ ] Ten a mano los QR de `/demo/qr` ("Descargar imagen"): Tienda Don José, Droguería San Rafael y Licorera La 30. Ábrelos en Vista Previa, fuera de la zona de grabación. Se copian (Cmd+C) y se pegan (Cmd+V) en Telegram Web.
 - [ ] Ventana del panel a la izquierda, Telegram Web a la derecha. Zoom del navegador (Cmd +) hasta que el texto se lea en video.
-- [ ] Prepara las tarjetas y rótulos T1 a T14, el rótulo R1 y la maqueta M1 opcional (sección 3). Cada tarjeta: texto grande, máximo 7 palabras, y la fuente en una línea pequeña debajo.
-- [ ] **Maqueta M1 (opcional).** Una pantalla sencilla de la app de Belo: un campo "Persona", un campo "Tope" y un botón "Dar llave". Con el rótulo **"Maqueta · así se vería en Belo"** visible todo el tiempo que esté en pantalla. Si no hay tiempo de hacerla, el bloque S va solo con tu cara a cámara y T5/T6.
+- [ ] Prepara las tarjetas y rótulos T1 a T14 (incluida T5b), el rótulo R1 y la maqueta M1 opcional (sección 3). Cada tarjeta: texto grande, máximo 7 palabras, y la fuente en una línea pequeña debajo.
+- [ ] **Maqueta M1 (opcional).** Una pantalla sencilla de la app de Belo: un campo "Persona", un campo "Tope" y un botón "Dar llave". Con el rótulo **"Maqueta · así se vería en Belo"** visible todo el tiempo que esté en pantalla. Si no hay tiempo de hacerla, el bloque S va solo con tu cara a cámara y T5, T6 y T5b.
 - [ ] **Cámara:** encuadre de pecho, luz de frente, fondo limpio. El gancho, el problema, la solución y el cierre se graban a cámara. La demo va con tu voz en off sobre la pantalla (puedes dejar tu cara en un círculo pequeño o quitarla).
 - [ ] **Aviso de privacidad al confirmar el pago.** Al tocar "Confirmar que soy yo" en Telegram Web aparece un diálogo "Open Link" que muestra la URL completa con el token. En el video, ese diálogo debe quedar fuera de cuadro, difuminado o cortado en edición. El token es de un solo uso, pero no debe poder leerse. Pasa en D1 y en D2 (cada pago pide su confirmación). Ensaya dónde queda y deja la zona de grabación sin él.
 - [ ] Graba con Cmd+Shift+5 (zona seleccionada, sin barra de menús ni Dock). Prueba el micrófono.
@@ -27,15 +27,15 @@ Límite confirmado: el video dura **máximo 3:00**. Esta versión apunta a **2:5
 |---|---|---|---|---|
 | G Gancho (a cámara) | 0:00 a 0:14 | 33 | 13,2 | 14,2 |
 | P Problema (a cámara) | 0:14 a 0:29 | 35 | 14,0 | 15,0 |
-| S Solución (a cámara) | 0:29 a 0:52 | 54 | 21,6 | 22,6 |
-| D1 Demo: invitar y pagar | 0:52 a 1:28 | 89 | 35,6 | 36,6 |
-| D2 Demo: tope y licorera | 1:28 a 1:45 | 38 | 15,2 | 16,2 |
+| S Solución (a cámara) | 0:29 a 0:52 | 55 | 22,0 | 23,0 |
+| D1 Demo: invitar y pagar | 0:52 a 1:29 | 89 | 35,6 | 36,6 |
+| D2 Demo: tope y licorera | 1:29 a 1:45 | 38 | 15,2 | 16,2 |
 | IA La IA y qué es real | 1:45 a 2:10 | 60 | 24,0 | 25,0 |
-| B Qué gana Belo | 2:10 a 2:36 | 64 | 25,6 | 26,6 |
-| C Cierre (a cámara) | 2:36 a 2:53 | 35 | 14,0 | 15,0, más 2 s de silencio sobre T14 |
-| **Total** | **2:53** | **408** | **163,2** | **173,2** |
+| B Qué gana Belo | 2:10 a 2:37 | 64 | 25,6 | 26,6 |
+| C Cierre (a cámara) | 2:37 a 2:54 | 35 | 14,0 | 15,0, más 2 s de silencio sobre T14 |
+| **Total** | **2:54** | **409** | **163,6** | **173,6** |
 
-Margen: 7 s bajo el límite de 3:00. Los rótulos R1 y M1 no llevan voz: no suman tiempo. Si al grabar te pasas de 2:58, recorta primero la licorera (17 palabras, 6,8 s).
+Margen: 6 s bajo el límite de 3:00. Los rótulos R1 y M1 no llevan voz: no suman tiempo. Si al grabar te pasas de 2:58, recorta primero la licorera (17 palabras, 6,8 s).
 
 Los tiempos son del video final. En vivo, el pago dura más (esperas y la confirmación con huella o Face ID). Di el texto cuando empieza la acción y calla durante las esperas; recorta las esperas en el editor. Cada bloque termina en un punto de corte: ahí puedes parar y repetir solo ese bloque.
 
@@ -47,14 +47,14 @@ Saldos: $372.000 pagados al inicio; el pago de $35.000 deja $393.000 por usar; e
 |---|---|---|
 | **G · 0:00 a 0:14 · Gancho**<br>"En dos mil veinticinco llegaron a Colombia más de trece mil millones de dólares en remesas." (pausa corta)<br>"Y cuatro de cada diez personas en el país no tienen una cuenta, según el Banco Mundial." (pausa de 1 s) | **Cara a cámara.** Sin "hola, somos". Al decir la primera frase aparece T1; al decir la segunda, T2. Las dos cifras se ven con su fuente. | T1: "US$ 13.098 millones en remesas, 2025" y debajo la fuente. T2: "57 % tiene cuenta" y "4 de cada 10 no", con la fuente y "15 años o más, encuesta 2024". |
 | **P · 0:14 a 0:29 · Problema**<br>"Quien no tiene cuenta recibe esa plata en la cuenta de otra persona, o la retira en efectivo." (pausa corta)<br>"Depende de alguien más para usar su propia plata. Y cada mercado, cada medicina, es otro envío." | **Cara a cámara.** Aparece T3 en la primera frase; T4 al decir "cada mercado, cada medicina". | T3: "Depende de otro para usar su plata". T4: "Cada mercado, cada medicina: otro envío". |
-| **S · 0:29 a 0:52 · Solución**<br>"En la app de Belo sería solo agregar a la persona y ponerle un tope. Ella recibe un chat de bienvenida: «Te damos la bienvenida a Belo Llavero. Camilo te dio una llave: puedes pagar en tiendas con su plata, sin tener cuenta ni tarjeta». Y ya paga ella misma, sin intermediario ni efectivo." | **Cara a cámara.** T5 con la frase central y, al decir el mensaje, T6 con el texto de bienvenida. **Opcional:** mientras dices la primera frase, M1 (maqueta de la pantalla de Belo) en lugar de T5, con su rótulo siempre visible; vuelve a cámara en el mensaje. T6 y M1 son **visión**, no capturas de la demo. | T5: "Agregar a la persona. Ponerle un tope." (o M1: campo "Persona", campo "Tope", botón "Dar llave", con "Maqueta · así se vería en Belo"). T6: el texto de bienvenida, con "Visión, no la demo". |
-| **D1 · 0:52 a 1:28 · Demo: invitar y pagar**<br>"En la demo, Camilo, en Houston, toca Invitar y comparte un enlace con su mamá, Gloria, en Pereira. Ella lo abre y recibe la bienvenida." (corte)<br>"Gloria le manda al bot, no a Camilo, la foto del QR de la tienda. El bot lee el comercio y el valor: treinta y cinco mil pesos." (corte)<br>"Ella toca Pagar y confirma que es ella, con huella o Face ID, simulados. Listo. Pagó. Paga la persona, no la IA." (corte)<br>"Camilo ve cada pago en su panel, al instante, y puede congelar la llave." | **Voz en off sobre la pantalla.** Al empezar (0:52 a 0:56) entra el rótulo R1 (sin voz); después queda fijo T7.<br>1) Panel de Camilo: clic en **Invitar**; clic en el enlace (Telegram Web). El bot responde en 1 a 2 s. No abras "Mostrar QR".<br>2) Copia el QR de **Tienda Don José**, pégalo en Telegram Web y envía. Clic en **Pagar** (la cotización dura 3 minutos).<br>3) Clic en **Confirmar que soy yo** (**diálogo "Open Link" fuera de cuadro**). En la página "Confirma que eres tú": **Confirmar con huella o Face ID** (simulado, no lee nada del celular). Aparece "Listo. Pagaste $35.000". Pon T8 "Huella o Face ID: simulados" sobre la página.<br>4) Vuelve al chat y mira el panel. Pon T9 "Paga la persona, no la IA" al decir la frase. | R1 dos líneas, sin interfaz de WhatsApp.<br>Bot: "Hola, Gloria. Camilo te volvió a dar tu llave en este celular..." y "Elige una opción:". Panel: la llave pasa a **Activa** sin recargar.<br>"Comercio: Tienda Don Jose, Pereira (Mercado) / Valor: $35.000 / Se paga con la plata de Camilo Ríos."<br>"Listo. Pagaste $35.000" y "Te quedan $393.000 de $800.000 este mes."<br>Panel: movimiento nuevo, sin recargar. |
-| **D2 · 1:28 a 1:45 · Demo: tope y licorera**<br>"Después, la droguería cobra ciento ochenta y seis mil pesos. Pasa el tope, y la decisión vuelve a Camilo, que aprueba. Y si Gloria dice mercado pero el QR es de una licorera, el bot se lo advierte." | **Voz en off.**<br>a) Pega el QR de **Droguería San Rafael**; clic en **Pedirle permiso a Camilo Ríos**; escribe `es la medicina de la presión de todo el mes`. En el panel, clic en **Aprobar esta vez**. En Telegram: **Pagar**, **Confirmar que soy yo** (diálogo fuera de cuadro) y, en la página, **Confirmar con huella o Face ID**. Si pasaron 3 minutos, el bot recotiza: toca Pagar de nuevo.<br>b) Pega el QR de **Licorera La 30** con pie de foto `pago el mercado`. Envía. Clic en **Cancelar**. Ya no se graba Congelar.<br>Corte tras (a) y tras (b). | a) "Este pago supera tu tope por pago de $150.000." Panel con tres opciones. "Camilo aprobó tu pago de $186.000..." y "Te quedan $207.000 de $800.000 este mes."<br>b) "Ojo: dices que pagas mercado, pero este QR es de Licorera La 30 (Licores)..." Sin botón Pagar. "Pago cancelado. No se movió plata." |
+| **S · 0:29 a 0:52 · Solución**<br>"Belo Llavero es una llave digital con cupo y reglas. Quien tiene la plata se la da a alguien de confianza." (pausa corta)<br>"Esa persona paga ella misma, desde un chat, con la foto de un QR. Sin cuenta, sin efectivo, sin esperar otro envío." (pausa corta)<br>"En Belo sería solo agregar a la persona y ponerle un tope." | **Cara a cámara.** T5 en la primera frase. T6 al decir "paga ella misma". En la última frase, T5b. **Opcional:** en esa última frase, M1 (maqueta de la pantalla de Belo) en lugar de T5b, con su rótulo siempre visible. T5b y M1 son **visión**, no capturas de la demo. Responde, en orden, a las tres ideas de P: sin depender de otro, sin efectivo, sin otro envío. | T5: "Una llave con cupo y reglas". T6: "Paga ella misma, desde un chat". T5b: "Agregar a la persona. Ponerle un tope." con "Visión: así sería en Belo" (o M1: campo "Persona", campo "Tope", botón "Dar llave", con "Maqueta · así se vería en Belo"). |
+| **D1 · 0:52 a 1:29 · Demo: invitar y pagar**<br>"En la demo, Camilo, en Houston, toca Invitar y comparte un enlace con su mamá, Gloria, en Pereira. Ella lo abre y recibe la bienvenida." (corte)<br>"Gloria le manda al bot, no a Camilo, la foto del QR de la tienda. El bot lee el comercio y el valor: treinta y cinco mil pesos." (corte)<br>"Ella toca Pagar y confirma que es ella, con huella o Face ID, simulados. Listo. Pagó. Paga la persona, no la IA." (corte)<br>"Camilo ve cada pago en su panel, al instante, y puede congelar la llave." | **Voz en off sobre la pantalla.** Al empezar (0:52 a 0:56) entra el rótulo R1 (sin voz); después queda fijo T7.<br>1) Panel de Camilo: clic en **Invitar**; clic en el enlace (Telegram Web). El bot responde en 1 a 2 s. No abras "Mostrar QR".<br>2) Copia el QR de **Tienda Don José**, pégalo en Telegram Web y envía. Clic en **Pagar** (la cotización dura 3 minutos).<br>3) Clic en **Confirmar que soy yo** (**diálogo "Open Link" fuera de cuadro**). En la página "Confirma que eres tú": **Confirmar con huella o Face ID** (simulado, no lee nada del celular). Aparece "Listo. Pagaste $35.000". Pon T8 "Huella o Face ID: simulados" sobre la página.<br>4) Vuelve al chat y mira el panel. Pon T9 "Paga la persona, no la IA" al decir la frase. | R1 dos líneas, sin interfaz de WhatsApp.<br>Bot: "Hola, Gloria. Camilo te volvió a dar tu llave en este celular..." y "Elige una opción:". Panel: la llave pasa a **Activa** sin recargar.<br>"Comercio: Tienda Don Jose, Pereira (Mercado) / Valor: $35.000 / Se paga con la plata de Camilo Ríos."<br>"Listo. Pagaste $35.000" y "Te quedan $393.000 de $800.000 este mes."<br>Panel: movimiento nuevo, sin recargar. |
+| **D2 · 1:29 a 1:45 · Demo: tope y licorera**<br>"Después, la droguería cobra ciento ochenta y seis mil pesos. Pasa el tope, y la decisión vuelve a Camilo, que aprueba. Y si Gloria dice mercado pero el QR es de una licorera, el bot se lo advierte." | **Voz en off.**<br>a) Pega el QR de **Droguería San Rafael**; clic en **Pedirle permiso a Camilo Ríos**; escribe `es la medicina de la presión de todo el mes`. En el panel, clic en **Aprobar esta vez**. En Telegram: **Pagar**, **Confirmar que soy yo** (diálogo fuera de cuadro) y, en la página, **Confirmar con huella o Face ID**. Si pasaron 3 minutos, el bot recotiza: toca Pagar de nuevo.<br>b) Pega el QR de **Licorera La 30** con pie de foto `pago el mercado`. Envía. Clic en **Cancelar**. Ya no se graba Congelar.<br>Corte tras (a) y tras (b). | a) "Este pago supera tu tope por pago de $150.000." Panel con tres opciones. "Camilo aprobó tu pago de $186.000..." y "Te quedan $207.000 de $800.000 este mes."<br>b) "Ojo: dices que pagas mercado, pero este QR es de Licorera La 30 (Licores)..." Sin botón Pagar. "Pago cancelado. No se movió plata." |
 | **IA · 1:45 a 2:10 · La IA y qué es real**<br>"La IA entiende el mensaje. El código decide. La persona confirma. Once de once ataques de la batería bloqueados por el sistema, con el modelo real en el circuito."<br>"Es real el bot, la lectura del QR y las reglas. Son simulados la conexión con Belo, la cuenta, la conversión, los pagos, los QR y la huella o Face ID." | Tarjeta T10, luego T11. Si quieres, deja el panel de fondo. | T10: "La IA entiende. El código decide. La persona confirma." T11: "11 de 11 ataques bloqueados, 28-nov-2026" y debajo: "Muestra pequeña, no una garantía". |
-| **B · 2:10 a 2:36 · Qué gana Belo**<br>"Creemos que Belo activa a quienes hoy no llega. La plata se queda y se usa dentro de Belo, en vez de retirarse. Más transacciones."<br>"Sirve a quien envía desde afuera, a quien recibe sin cuenta y al comercio de barrio que cobra con QR."<br>"Belo tendría que construir esta función sobre piezas que ya tiene. Faltarían verificación de identidad real y revisión jurídica." | **Vuelves a cámara** (o voz sobre la tarjeta). Una tarjeta con las tres hipótesis y luego otra con el "Faltaría". Di "creemos" con voz de hipótesis, no de resultado. | T12: "Hipótesis: activa, retiene, más transacciones". T13: "Faltaría: identidad real y revisión jurídica". |
-| **C · 2:36 a 2:53 · Cierre**<br>"Con Belo Llavero, mandar plata deja de ser solo un giro: es dar una llave con reglas. Pruébalo tú: la demo y el código están abiertos. Prototipo no oficial de Belo, con datos de prueba." | **Cara a cámara.** Tarjeta final T14 con las dos direcciones. Quédate 2 s en silencio mirando a cámara o sobre la tarjeta. | T14: las dos URL y "Prototipo no oficial de Belo · datos de prueba". |
+| **B · 2:10 a 2:37 · Qué gana Belo**<br>"Creemos que Belo activa a quienes hoy no llega. La plata se queda y se usa dentro de Belo, en vez de retirarse. Más transacciones."<br>"Sirve a quien envía desde afuera, a quien recibe sin cuenta y al comercio de barrio que cobra con QR."<br>"Belo tendría que construir esta función sobre piezas que ya tiene. Faltarían verificación de identidad real y revisión jurídica." | **Vuelves a cámara** (o voz sobre la tarjeta). Una tarjeta con las tres hipótesis y luego otra con el "Faltaría". Di "creemos" con voz de hipótesis, no de resultado. | T12: "Hipótesis: activa, retiene, más transacciones". T13: "Faltaría: identidad real y revisión jurídica". |
+| **C · 2:37 a 2:54 · Cierre**<br>"Con Belo Llavero, mandar plata deja de ser solo un giro: es dar una llave con reglas. Pruébalo tú: la demo y el código están abiertos. Prototipo no oficial de Belo, con datos de prueba." | **Cara a cámara.** Tarjeta final T14 con las dos direcciones. Quédate 2 s en silencio mirando a cámara o sobre la tarjeta. | T14: las dos URL y "Prototipo no oficial de Belo · datos de prueba". |
 
-### Texto corrido de voz (408 palabras, léelo así a cámara)
+### Texto corrido de voz (409 palabras, léelo así a cámara)
 
 **G. Gancho**
 
@@ -66,7 +66,7 @@ Quien no tiene cuenta recibe esa plata en la cuenta de otra persona, o la retira
 
 **S. Solución**
 
-En la app de Belo sería solo agregar a la persona y ponerle un tope. Ella recibe un chat de bienvenida: "Te damos la bienvenida a Belo Llavero. Camilo te dio una llave: puedes pagar en tiendas con su plata, sin tener cuenta ni tarjeta". Y ya paga ella misma, sin intermediario ni efectivo.
+Belo Llavero es una llave digital con cupo y reglas. Quien tiene la plata se la da a alguien de confianza. Esa persona paga ella misma, desde un chat, con la foto de un QR. Sin cuenta, sin efectivo, sin esperar otro envío. En Belo sería solo agregar a la persona y ponerle un tope.
 
 **D1. Demo: invitar y pagar**
 
@@ -96,9 +96,10 @@ Con Belo Llavero, mandar plata deja de ser solo un giro: es dar una llave con re
 | T2 | G, segunda frase | Dos líneas cortas: "57 % tiene cuenta" y "4 de cada 10 no" | Banco Mundial, Global Findex 2025 (encuesta 2024). Personas de 15 años o más. "4 de cada 10" es resta nuestra (100 − 57,1) |
 | T3 | P, primera frase | Depende de otro para usar su plata | Sin cifra: describimos una situación, no un porcentaje |
 | T4 | P, última frase | Cada mercado, cada medicina: otro envío | Igual: situación, sin cifra |
-| T5 | S | Agregar a la persona. Ponerle un tope. | |
-| M1 | S, primera frase (opcional) | Maqueta: campo Persona, campo Tope, botón "Dar llave" | Rótulo **"Maqueta · así se vería en Belo"**, visible todo el tiempo que esté en pantalla. Si no se hace, se usa T5 |
-| T6 | S, al decir el mensaje | Texto de bienvenida (el mensaje completo) | "Visión: así sería en Belo. No es la demo" |
+| T5 | S, primera frase | Una llave con cupo y reglas | |
+| T6 | S, "paga ella misma" | Paga ella misma, desde un chat | |
+| T5b | S, última frase | Agregar a la persona. Ponerle un tope. | "Visión: así sería en Belo. No es la demo" |
+| M1 | S, última frase (opcional) | Maqueta: campo Persona, campo Tope, botón "Dar llave" | Rótulo **"Maqueta · así se vería en Belo"**, visible todo el tiempo que esté en pantalla. Si no se hace, se usa T5b |
 | R1 | **0:52 a 0:56** (inicio de D1, ~4 s, **sin voz**) | La demo usa Telegram.<br>Visión: el chat que ya tienes, como WhatsApp. (12 palabras, dos líneas) | No afirma que funcione en WhatsApp ni muestra una interfaz de WhatsApp |
 | T7 | D1 y D2 (rótulo fijo, tras R1) | Demo en Telegram · datos simulados | |
 | T8 | D1, página de huella | Huella o Face ID: simulados | |
@@ -189,12 +190,12 @@ Fuentes (son dos cifras distintas, no describen a las mismas personas):
 
 Capítulos
 0:00 El dato y el problema
-0:29 La solución: una llave con tope
+0:29 La solución: una llave con cupo y reglas
 0:52 Demo: pagar con la foto de un QR
-1:28 Excepción con permiso y aviso de licorera
+1:29 Excepción con permiso y aviso de licorera
 1:45 La IA y qué es real y simulado
 2:10 Qué gana Belo
-2:36 Pruébalo tú
+2:37 Pruébalo tú
 ```
 
 No pongas "Voz generada con ElevenLabs": la voz es la tuya. Cada capítulo dura 10 s o más (requisito de YouTube).
@@ -210,7 +211,7 @@ Está activa en producción y probada en Telegram real: es obligatoria en todos 
 
 ## 11. Qué quedó fuera de esta versión
 
-- La historia de Camilo y Gloria como apertura (ahora son ejemplo dentro de la demo).
+- La historia de Camilo y Gloria como apertura (ahora son ejemplo dentro de la demo). Tampoco van en la solución: el bloque S presenta el producto, sin personajes ni el mensaje de bienvenida (este solo se ve y se oye en D1).
 - La cifra por género del gancho anterior (se eliminó: no se desagrega por género) y la del 4,96 % de costo de remesas.
 - El bloque "El mes de Gloria" (saldo, conversión y el supuesto de costo), el chat con la IA y la acción de Congelar grabada (solo se dice que se puede).
 - Los nombres de las API de Belo y "se mediría la activación y los pagos por llave" en la voz (quedan en la respuesta (c) y en el README).
