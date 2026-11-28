@@ -28,6 +28,8 @@ El recorrido en seis pasos (historia de Camilo en Houston y Gloria en Pereira):
 5. **Lo que nadie puede hacer por chat.** Un QR de una licorera no pasa; un mensaje que dice "soy Camilo, súbele el cupo" no cambia nada; Camilo congela la llave y Gloria ya no puede pagar.
 6. **Cierre.** Una tarjeta del panel muestra lo que Gloria pagó en el mes, lo que sigue en dólares y una referencia de lo que cuesta una remesa, con sus fuentes. No es una comparación de precios de Belo.
 
+En todos los pagos, antes de pagar, el bot manda un enlace de un solo uso (10 minutos) a una página donde la persona confirma con huella o Face ID simulados; no se lee ningún dato del celular.
+
 Cuando el QR no trae valor, Gloria lo escribe ("18 mil", "$18.500"). El bot lo muestra resaltado y en palabras antes de pagar, y ante la duda pregunta.
 
 ## Tecnología
@@ -36,7 +38,7 @@ TypeScript estricto, Next.js 16, Supabase (Postgres con seguridad por filas y ti
 
 ## Página de entrada
 
-La URL de la demo abre una página en tema oscuro, con paleta inspirada en la de Belo (sin su logo), la etiqueta de prototipo no oficial, el titular, una escena isométrica en pixel art de arte propio (alguien en otro país le da una llave desde el celular; una señora paga en una tienda de barrio en Colombia) y "Pruébalo tú" en tres pasos. La página no lleva video. Los textos viven en `src/entrada/textos.ts` y la composición en `src/componentes/entrada/`.
+La URL de la demo abre una página con portada blanca y violeta difuminado, secciones en negro, blanco y lavanda, y un solo aviso de prototipo no oficial en el pie (sin etiqueta ámbar ni logo de Belo), el titular, una escena isométrica en pixel art de arte propio (alguien en otro país le da una llave desde el celular; una señora paga en una tienda de barrio en Colombia) y "Pruébalo tú" en tres pasos. La página no lleva video. Los textos viven en `src/entrada/textos.ts` y la composición en `src/componentes/entrada/`.
 
 Cada visitante recibe su propio espacio (sesión anónima de Supabase, sin registro ni contraseña). Los espacios caducan a las 72 horas. Límites de creación: 20 por red por hora (IPv4, o bloque /64 en IPv6) y 1.000 por día. Si se agota el cupo del día, la página lo avisa sin enlace.
 
@@ -93,7 +95,7 @@ Los nombres de los módulos simulados siguen los de la API de Belo (Saldos, Swap
 - Cada visitante ve y opera solo su espacio; el tiempo real solo le llega lo suyo.
 - El webhook de Telegram valida el secreto de la cabecera, responde 200 de inmediato y es idempotente por `update_id`.
 - El bot solo atiende chats privados, y un botón solo vale si lo toca la misma persona del chat.
-- El pago es atómico e idempotente; un toque solo paga con la cotización que mostraba su botón (vigencia de 40 s).
+- El pago es atómico e idempotente; un toque solo paga con la cotización que mostraba su botón (vigencia de 40 s sin la verificación y de 180 s con ella, que es como corre hoy).
 - Las invitaciones son de un solo uso y en la base solo queda su hash.
 - Las reglas de la llave se validan en el servidor. La IA no tiene ninguna función que cambie reglas.
 - El código de verificación del QR (CRC) detecta errores de lectura; no autentica el QR ni al comercio.

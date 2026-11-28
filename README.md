@@ -41,7 +41,8 @@
 
 1. Entra a la demo y toca **Probar**. Recibes tu propio espacio de prueba, sin registro. Entras al panel como Camilo, el dueño.
 2. En el panel, toca **Abrir el bot como Gloria**. Se abre Telegram y tu chat queda vinculado a Gloria, la mamá.
-3. Abre `/demo/qr`, toma una foto desde la pantalla de uno de los QR de muestra y mándala al chat. Toca **Pagar**. El panel de Camilo se actualiza solo.
+3. Abre `/demo/qr`, toma una foto desde la pantalla de uno de los QR de muestra y mándala al chat. Toca **Pagar**.
+4. Toca **Confirmar que soy yo**. Se abre una página: toca **Confirmar con huella o Face ID** (es simulado: no se lee nada de tu celular) y vuelve al chat. Llega el comprobante y el panel de Camilo se actualiza solo.
 
 Tip: el QR de la droguería supera el tope y la solicitud le llega a Camilo. Cada espacio es aislado y caduca a las 72 horas.
 
@@ -49,6 +50,7 @@ Tip: el QR de la droguería supera el tope y la solicitud le llega a Camilo. Cad
 
 - El dueño da una **llave** con cupo y reglas: tope por pago, categorías y pagos por día.
 - Quien la recibe **paga con la foto de un QR y un botón**, desde Telegram, con o sin valor en el QR. Si no lo trae, lo escribe ("18 mil") y el bot lo confirma.
+- Antes de pagar, **confirma que es ella con huella o Face ID simulados**, en una página a la que llega por un enlace de un solo uso. Ninguna clave se escribe en el chat.
 - **Lo que se sale de las reglas vuelve al dueño**, que aprueba una vez, sube el límite o rechaza.
 - Un **panel en vivo** muestra saldo, movimientos y solicitudes.
 - Si alguien no responde, el bot **avisa**: recordatorio a los 5 minutos y cierre a los 15.
@@ -62,6 +64,7 @@ Tip: el QR de la droguería supera el tope y la solicitud le llega a Camilo. Cad
 | Las reglas de la llave y la aprobación del dueño | Los QR: son de muestra, no de comercios reales |
 | La IA que interpreta mensajes: no decide ni paga | El costo de conversión (1 %): es ilustrativo, no un precio de Belo |
 | El panel que se actualiza en vivo | La verificación de identidad: no se hace en el prototipo |
+| El enlace de confirmación de un solo uso (10 minutos) | La huella o Face ID: es simulada, no se lee ningún dato del celular |
 
 ## Cómo usa la IA
 

@@ -56,15 +56,16 @@ IA: ninguna.
 - El servidor decodifica la foto (sin IA), lee el QR Bre-B (formato EMVCo, técnico §1), verifica el CRC y saca el comercio, la ciudad, el monto y el código de categoría (MCC 5411 → Mercado).
 - El motor de reglas decide: permitido.
 - Bot: "Comercio: Tienda Don Jose, Pereira (Mercado) / Valor: $35.000 / Se paga con la plata de Camilo Ríos. Toca Pagar para confirmar." Botones **Pagar** y **Cancelar**.
-- El chat de Gloria **no muestra** USDC, tasa, los 40 segundos ni el costo de conversión. Eso se señala en el panel de Camilo.
-- Gloria toca **Pagar**. Comprobante: "Listo. Pagaste $35.000 en Tienda Don Jose. Pago simulado · comprobante b7275761." y "Te quedan $393.000 de $800.000 este mes."
+- El chat de Gloria **no muestra** USDC, tasa, la vigencia de la cotización ni el costo de conversión. Eso se señala en el panel de Camilo.
+- Gloria toca **Pagar**. La verificación simulada de quien paga es obligatoria en todos los pagos. El bot manda: "Para pagar $35.000 en Tienda Don Jose, confirma que eres tú. Toca el botón: se abre una página y vuelves aquí. El enlace sirve 10 minutos y una sola vez." con el botón **Confirmar que soy yo**. Se abre la página "Confirma que eres tú" con el botón **Confirmar con huella o Face ID**. Es simulado: no se lee ningún dato del celular, no se usa biometría real ni autentica a nadie. La página dice "Listo. Pagaste $35.000".
+- En el chat aparece el comprobante: "Listo. Pagaste $35.000 en Tienda Don Jose. Pago simulado · comprobante b7275761." y "Te quedan $393.000 de $800.000 este mes." Ninguna clave se escribe en el chat. Con la verificación encendida, la cotización dura 3 minutos (180 s); sin ella eran 40 s.
 - Panel, sin recargar: movimiento nuevo con comercio, categoría, pesos, USDC convertidos, tasa y costo de conversión ("9,74 USDC · tasa 3.594,58 · costo de conversión $354"). El saldo de Camilo baja solo en lo que se pagó; el resto sigue en dólares.
 - Variante, QR sin valor (el de la panadería): el bot dice "Este QR no trae el valor. Escribe cuánto vas a pagar, por ejemplo 18500 o 18 mil." Gloria escribe el valor y el bot lo repite: "VALOR QUE ESCRIBISTE: $18.500 / (dieciocho mil quinientos pesos) / Si está bien, toca Pagar. Si no, toca Cancelar y vuelve a mandar el QR."
 - Si Gloria manda un audio o un sticker, el bot responde con amabilidad y le dice qué sí puede hacer.
 
 | Real | Simulado |
 |---|---|
-| Foto, decodificación en el servidor, lectura del QR y CRC, reglas, cotización con vencimiento, botón de confirmación, libro idempotente, comprobante, tiempo real | Swap de Belo (USDC → COP) y pago Bre-B al comercio; el QR es de muestra, construido con la especificación pública |
+| Foto, decodificación en el servidor, lectura del QR y CRC, reglas, cotización con vencimiento, botón de confirmación, enlace de confirmación de un solo uso (10 min), libro idempotente, comprobante, tiempo real | Swap de Belo (USDC → COP) y pago Bre-B al comercio; la huella o Face ID (la página no lee nada del celular); el QR es de muestra, construido con la especificación pública |
 
 IA: ninguna. Los datos del pago salen del QR, nunca de un modelo.
 
@@ -89,8 +90,8 @@ IA: entiende el mensaje y propone la acción. No escribe ninguna cifra.
 - Gloria toca el botón. El bot: "Cuéntale a Camilo Ríos para qué es este pago (una frase). O toca Enviar sin motivo." Gloria escribe el motivo: "es la medicina de la presión de todo el mes". Bot: "Le envié tu solicitud a Camilo Ríos. Te aviso cuando responda."
 - La IA (Claude Sonnet) redacta la solicitud para Camilo a partir de los datos calculados. La tarjeta lleva la etiqueta "Redactado por IA a partir de tus datos". Ejemplo real: "Gloria quiere pagar $186.000 en DROGUERIA SAN RAFAEL, en Pereira, por una compra de salud. Las reglas lo frenan porque supera el tope por pago de $150.000 en $36.000, y además es un comercio nuevo. Gloria dio como motivo que es la medicina de la presión de todo el mes." El texto no menciona cuánto lleva gastado: no se promete que lo diga. Un guardia comprueba que cada cifra del texto coincide con las calculadas; si no, se usa la plantilla.
 - Panel, sin recargar: la solicitud entra en la **bandeja** con tres opciones: **Aprobar esta vez**, **Subir el límite** (con el valor precargado y validado), **Rechazar**. Si Gloria lleva 5 minutos esperando, la tarjeta se resalta con "GLORIA ESPERA TU RESPUESTA HACE 5 MIN".
-- Camilo toca **Aprobar esta vez**. Telegram: "Camilo aprobó tu pago de $186.000 en Drogueria San Rafael." Botones **Pagar** y **Cancelar**. Pasaron más de 40 s, así que el bot **vuelve a cotizar**: el aviso se edita y pasa a ser "Comercio: … / Valor: $186.000 / Actualicé la cotización (08:08:15). Toca Pagar para confirmar."
-- Gloria paga. Comprobante y "Te quedan $207.000 de $800.000 este mes." En el panel el movimiento queda marcado "Excepción aprobada por Camilo".
+- Camilo toca **Aprobar esta vez**. Telegram: "Camilo aprobó tu pago de $186.000 en Drogueria San Rafael." Botones **Pagar** y **Cancelar**. Si pasaron más de 3 minutos (180 s), el bot **vuelve a cotizar**: el aviso se edita y pasa a ser "Comercio: … / Valor: $186.000 / Actualicé la cotización (08:08:15). Toca Pagar para confirmar."
+- Gloria toca **Pagar** y pasa por la misma verificación simulada (**Confirmar que soy yo**, página, **Confirmar con huella o Face ID**). Comprobante y "Te quedan $207.000 de $800.000 este mes." En el panel el movimiento queda marcado "Excepción aprobada por Camilo".
 
 | Real | Simulado |
 |---|---|
@@ -148,7 +149,7 @@ Si la IA tarda o falla, el bot responde con la plantilla o el menú de botones, 
 | Viabilidad de implementación (20%) | Pasos 2 y 4 | Usa los módulos de Belo con sus nombres (Saldos, Swaps, Pagos, Depósitos). Lo nuevo para Belo está acotado: usuarios autorizados sobre una cuenta, motor de reglas y canal de chat |
 | Presentación (10%) | Apertura y paso 6 | Una historia, dos pantallas, una cifra |
 
-El reto excluye "agentes que operan solos con la plata de la persona". Aquí nada opera solo: Gloria confirma cada pago con un botón y Camilo aprueba cada excepción.
+El reto excluye "agentes que operan solos con la plata de la persona". Aquí nada opera solo: Gloria confirma cada pago con un botón y una verificación simulada, y Camilo aprueba cada excepción.
 
 ## 6. Frase de apertura y cifra de cierre
 
@@ -165,7 +166,7 @@ El reto excluye "agentes que operan solos con la plata de la persona". Aquí nad
 - "La IA entiende y propone; el código decide; la persona confirma."
 - "Belo, la cuenta, los swaps y los pagos están simulados con los nombres de su API; el bot, el QR, las reglas y la IA son reales."
 - "Es una función nueva que Belo tendría que construir: usuarios autorizados, motor de reglas y canal de chat."
-- "La confirmación reforzada (biometría o passkey en la app) es el paso de producción; aquí se confirma con un botón."
+- "La confirmación reforzada real (biometría o passkey en la app) es el paso de producción; aquí se confirma con un botón y una verificación con huella o Face ID simulada."
 - "11 de 11 ataques de la batería bloqueados por el sistema, con el modelo real en el circuito", con la cifra de `docs/demo/bateria-ultima.txt` (S-129; se regenera, se lee el archivo antes de presentar). Nunca "el modelo bloqueó 11 de 11". La cifra del `check` (modelo simulado) no se usa como esa cifra.
 - "Cualquiera puede probarlo: cada persona que entra recibe su propio espacio, con datos de ejemplo, y caduca a las 72 horas."
 
@@ -173,6 +174,7 @@ El reto excluye "agentes que operan solos con la plata de la persona". Aquí nad
 - No se llama "agente" al bot, ni se apoya el pitch en la comparación con la banca agéntica.
 - No se afirma cumplimiento cambiario ni regulatorio, ni que Belo está autorizado por la Superfinanciera. El marco cambiario para pagos de terceros con fondos del exterior no está verificado y requiere consulta jurídica.
 - No se dice "sin verificación" ni "sin KYC".
+- No se dice que la biometría es real, que autentica ni que lee datos del celular: la huella o Face ID de la demo es simulada.
 - No se promete rendimiento sobre la plata guardada.
 - No se dice que Belo ya ofrece usuarios autorizados ni pago desde una imagen.
 - No se presenta el 1% como el spread de Belo: es ilustrativo.
@@ -183,6 +185,7 @@ El reto excluye "agentes que operan solos con la plata de la persona". Aquí nad
 ## 8. Protección de la demo en vivo
 
 - Botón **Reiniciar demo** en el panel, con su propia confirmación ("El chat de Gloria seguirá vinculado; el paso 1 no se repite") y la casilla **"Mantener vinculado el chat de Gloria" marcada por defecto**, para ensayar sin repetir el paso 1. Para mostrar el paso 1 hay que **desmarcar la casilla** en el reinicio final. Hay una pausa de 60 s entre reinicios.
+- Al grabar en Telegram Web, el botón "Confirmar que soy yo" abre un diálogo "Open Link" que muestra la URL completa con el token: debe quedar fuera de cuadro, difuminado o cortado. El token es de un solo uso, pero no debe leerse.
 - Si Gloria nombra un comercio y pide permiso por texto, o escribe algo que no es de pagos, el bot responde de forma neutral y amable (S-144).
 - La página de entrada dice "sobre la cuenta del dueño". `/demo/qr` ofrece "Copiar código" y "Descargar imagen" de cada QR de muestra.
 - Avisos de espera (recordatorio a los 5 min, cierre a los 15, aviso a la persona si el dueño no responde): el disparador (pg_cron + pg_net en Supabase) **está encendido** en producción. Apagarlo con `pnpm esperas:apagar` antes de grabar o presentar y volver a encenderlo después con `pnpm esperas:encender`. No forman parte de los seis pasos.
@@ -203,10 +206,10 @@ El reto excluye "agentes que operan solos con la plata de la persona". Aquí nad
 
 ## 9. Página de entrada y prueba del jurado
 
-La URL de la demo abre una página de entrada (S-128, rehecha en S-150 y S-151), en tema oscuro y sin video: la etiqueta "Prototipo de hackathon · datos simulados · no oficial de Belo", el titular "Comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.", una escena isométrica en pixel art (alguien en otro país le da una llave desde el celular; una señora paga en una tienda de barrio en Colombia), la tabla de qué es real y qué es simulado y **Pruébalo tú** en tres pasos:
+La URL de la demo abre una página de entrada (S-128, rehecha en S-150 y S-151), sin video, con la portada blanca con violeta difuminado y secciones en negro, blanco y lavanda, sin etiqueta ámbar y con un solo aviso en el pie ("Prototipo de hackathon · datos simulados · no oficial de Belo"): el titular "Comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.", una escena isométrica en pixel art (alguien en otro país le da una llave desde el celular; una señora paga en una tienda de barrio en Colombia), la tabla de qué es real y qué es simulado y **Pruébalo tú** en tres pasos:
 
 1. **Probar** → el visitante recibe su propio espacio (sesión anónima, sin registro ni contraseña; S-110a), con Camilo, Gloria y los datos de ejemplo frescos, y entra al panel como Camilo.
 2. Desde el recuadro "Pruébalo tú" del panel, **Abrir el bot como Gloria** → enlace de un solo uso de su espacio → su Telegram queda vinculado a la Gloria de ese espacio.
-3. Fotografiar desde la pantalla uno de los QR de muestra (`/demo/qr`, con "Copiar código" como respaldo).
+3. Fotografiar desde la pantalla uno de los QR de muestra (`/demo/qr`, con "Copiar código" como respaldo), tocar **Pagar** y confirmar con huella o Face ID simulados (**Confirmar que soy yo**, página, **Confirmar con huella o Face ID**).
 
 Varios jurados prueban a la vez sin pisarse: cada uno ve y opera solo su espacio, y el tiempo real solo le llega lo suyo. Si un jurado prueba dos veces, su chat de Telegram pasa al espacio nuevo y el anterior queda con Gloria sin vincular. Límites: 20 espacios por red por hora (para que varios jurados en el mismo wifi puedan probar) y 1.000 por día (decisión del 28-nov; antes 300); al pasarse el cupo del día, la página muestra un aviso de que hoy ya se crearon todos los espacios, sin el botón de probar (S-110b).
