@@ -13,14 +13,15 @@ const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP
 
 export default function QrDemoPage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 p-6 print:p-0">
-      <h1 className="text-2xl font-semibold">{TEXTOS.qrTitulo}</h1>
-      <p className="max-w-2xl text-stone-700 print:hidden">{TEXTOS.qrIntro}</p>
+    <div className="flex-1 bg-noche font-marca text-texto print:bg-white print:text-black">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6 print:p-0">
+      <h1 className="text-2xl font-semibold text-titular print:text-black">{TEXTOS.qrTitulo}</h1>
+      <p className="max-w-2xl text-texto print:hidden">{TEXTOS.qrIntro}</p>
       <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {MUESTRAS.map((m) => (
           <li
             key={m.id}
-            className="flex flex-col items-center gap-2 rounded-lg border border-neutral-300 p-4 break-inside-avoid"
+            className="flex flex-col items-center gap-2 rounded-tarjeta bg-carbon p-4 break-inside-avoid print:border print:border-neutral-300 print:bg-white"
           >
             <Image
               src={`/qr-demo/${m.id}.png`}
@@ -28,31 +29,32 @@ export default function QrDemoPage() {
               width={800}
               height={800}
               unoptimized
-              className="h-auto w-full max-w-80"
+              className="h-auto w-full max-w-80 rounded-xl bg-white p-3"
             />
-            <p id={`qr-${m.id}`} className="text-lg font-semibold">
+            <p id={`qr-${m.id}`} className="text-lg font-semibold text-titular print:text-black">
               {m.campos.nombreComercio}
             </p>
-            <p className="text-sm">
+            <p className="text-sm text-texto print:text-black">
               {m.tipo} · {m.campos.montoCop === null ? 'sin monto' : pesos.format(m.campos.montoCop)}
             </p>
-            <p className="text-center text-sm text-stone-700">{DEMUESTRA_QR[m.id]}</p>
-            <p className="text-xs text-neutral-600">Paso {m.paso}</p>
+            <p className="text-center text-sm text-texto print:text-black">{DEMUESTRA_QR[m.id]}</p>
+            <p className="text-xs text-texto-suave print:text-black">Paso {m.paso}</p>
             <CopiarCodigo codigo={cadenaMuestra(m)} comercio={m.campos.nombreComercio} idDescripcion={`qr-${m.id}`} />
             <a
               href={`/qr-demo/${m.id}.png`}
               download={`qr-${m.id}.png`}
               aria-label={`Descargar imagen del QR de ${m.campos.nombreComercio}`}
-              className="flex min-h-11 w-full items-center justify-center rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 print:hidden"
+              className="flex min-h-11 w-full items-center justify-center rounded-full border border-white/60 px-4 py-2 text-sm font-semibold text-titular hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-menta print:hidden"
             >
               Descargar imagen
             </a>
           </li>
         ))}
       </ul>
-      <footer className="text-center text-sm text-neutral-600">
+      <footer className="text-center text-sm text-texto-suave print:text-black">
         QR de muestra con formato EMVCo según la especificación pública de ACH Colombia/EASPBV para Bre-B. No son de comercios reales.
       </footer>
     </main>
+    </div>
   );
 }

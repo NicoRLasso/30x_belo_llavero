@@ -44,16 +44,16 @@ export function CopiarCodigo({
         type="button"
         onClick={copiar}
         aria-describedby={idDescripcion}
-        className="min-h-11 w-full rounded-xl border border-teal-900 bg-white px-4 py-2 text-sm font-semibold text-teal-950 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 print:hidden"
+        className="min-h-11 w-full rounded-full bg-titular px-4 py-2 text-sm font-semibold text-black hover:bg-marca-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-menta print:hidden"
       >
         {TEXTOS.copiar}
       </button>
-      <p role="status" className="min-h-5 text-center text-sm font-medium text-teal-900">
+      <p role="status" className="min-h-5 text-center text-sm font-medium text-menta print:text-black">
         {estado === 'copiado' ? TEXTOS.copiado : ''}
       </p>
       {estado === 'manual' ? (
         <div className="flex flex-col gap-1">
-          <p className="text-xs text-stone-700">{TEXTOS.copiarFallo}</p>
+          <p className="text-xs text-texto-suave">{TEXTOS.copiarFallo}</p>
           <label htmlFor={idCampo} className="sr-only">
             {TEXTOS.campoCodigo}: {comercio}
           </label>
@@ -64,7 +64,7 @@ export function CopiarCodigo({
             rows={4}
             value={codigo}
             onFocus={(e) => e.currentTarget.select()}
-            className="w-full resize-none rounded-lg border border-stone-300 bg-stone-50 p-2 font-mono text-xs text-stone-900 focus-visible:outline-2 focus-visible:outline-teal-700"
+            className="w-full resize-none rounded-lg border border-white/30 bg-noche p-2 font-mono text-xs text-texto focus-visible:outline-2 focus-visible:outline-menta"
           />
         </div>
       ) : null}

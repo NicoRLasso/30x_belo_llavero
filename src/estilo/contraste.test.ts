@@ -28,6 +28,12 @@ const pares: Par[] = [
   { textos: ["marca-800"], fondos: [BLANCO, "marca-50"], minimo: 4.5 },
   { textos: ["menta"], fondos: ["noche", "carbon"], minimo: 3 },
   { textos: ["marca-600"], fondos: [BLANCO, "marca-50"], minimo: 3 },
+  // S-153 panel: texto sobre el hover de los botones teal-900 -> marca-800
+  { textos: ["marca-100", BLANCO], fondos: ["marca-800"], minimo: 4.5 },
+  // S-153 /demo/qr: boton primario (negro sobre blanco; hover marca-100), borde y hover del secundario (blanco al 10% sobre carbon = #313131)
+  { textos: [NEGRO], fondos: ["marca-100"], minimo: 4.5 },
+  { textos: ["titular", "texto"], fondos: ["#313131"], minimo: 4.5 },
+  { textos: ["menta"], fondos: ["carbon"], minimo: 4.5 },
 ];
 
 const casos = pares.flatMap((p) =>

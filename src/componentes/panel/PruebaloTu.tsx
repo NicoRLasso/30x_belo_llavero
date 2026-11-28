@@ -47,7 +47,7 @@ export async function PruebaloTu() {
               href="/demo/qr"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-fit rounded-xl border border-amber-400 bg-white px-4 py-2 text-sm font-medium text-amber-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="inline-flex min-h-11 w-fit items-center rounded-xl border border-amber-400 bg-white px-4 py-2 text-sm font-medium text-amber-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               Ver QR de muestra
             </Link>
