@@ -15,6 +15,12 @@
  * aprobado → `resuelta_en` de la solicitud; conversación → `creado_en` (que
  * `fijar` reinicia cada vez).
  *
+ * Aviso del dueño (S-146): una solicitud de excepción `pendiente` con 5 minutos o
+ * más sin respuesta (y no más de `MAX_EDAD_AVISO_S`) genera UN aviso a la persona.
+ * No cambia la solicitud ni el intento. Se reclama con `update solicitudes_excepcion
+ * set aviso_espera_en … where aviso_espera_en is null and estado = 'pendiente'
+ * returning`; solo quien recibe la fila envía, y la marca queda aunque Telegram falle.
+ *
  * Garantías:
  *  - Idempotente y seguro con barridos simultáneos: cada acción se RECLAMA en la
  *    base con una actualización condicional que devuelve filas, y solo quien
@@ -46,6 +52,7 @@ import { registrar } from '@/datos/auditoria';
 import { actualizarIntento, nombreDeDueno } from '@/datos/intentos';
 import type { TelegramTolerante } from '@/telegram/contexto';
 import {
+  avisoEsperaDueno,
   CIERRE_PAGO,
   cierreMotivo,
   PROPUESTA_CERRADA,
@@ -59,7 +66,12 @@ import {
 export const RECORDATORIO_S = 300;
 /** Segundos desde el inicio de la espera hasta el cierre (decisión del usuario, 28-nov). */
 export const CIERRE_S = 900;
-/** Acciones (recordatorios + cierres) como máximo por llamada. */
+/**
+ * Segundos desde que se creó una solicitud de excepción pendiente hasta el aviso
+ * "el dueño todavía no responde" (S-146; decisión del usuario, 28-nov).
+ */
+export const ESPERA_DUENO_S = 300;
+/** Acciones (recordatorios + cierres + avisos del dueño) como máximo por llamada. */
 export const MAX_ESPERAS_POR_BARRIDO = 50;
 /**
  * Antigüedad máxima (segundos) para escribirle a la persona. Una espera más vieja
@@ -97,6 +109,8 @@ export interface ResultadoBarrido {
   recordatorios: number;
   /** Esperas cerradas (con o sin mensaje). */
   cierres: number;
+  /** Avisos "el dueño todavía no responde" que Telegram aceptó (S-146). */
+  avisos: number;
 }
 
 export type TipoEspera = 'propuesta' | 'aprobado' | 'valor' | 'motivo';
@@ -122,6 +136,15 @@ export function accionDe(tipo: TipoEspera, edadS: number, recordado: boolean, co
   if (tipo !== 'aprobado' && edadS >= CIERRE_S) return 'cierre';
   if (!recordado && !congelada && edadS >= RECORDATORIO_S) return 'recordatorio';
   return null;
+}
+
+/**
+ * ¿Toca avisar que el dueño no responde? (función pura, S-146). `edadS` son los
+ * segundos desde que se creó la solicitud pendiente. Desde `ESPERA_DUENO_S`
+ * hasta `MAX_EDAD_AVISO_S`; más viejo que eso nunca se avisa (sin avisos a destiempo).
+ */
+export function debeAvisarDueno(edadS: number): boolean {
+  return Number.isFinite(edadS) && edadS >= ESPERA_DUENO_S && edadS <= MAX_EDAD_AVISO_S;
 }
 
 // ---------------------------------------------------------------------------
@@ -361,6 +384,109 @@ async function leerEsperas(deps: DepsBarrido, ahora: Date, soloDuenos: readonly 
 }
 
 // ---------------------------------------------------------------------------
+// Solicitudes de excepción pendientes (S-146)
+// ---------------------------------------------------------------------------
+
+const SolicitudAvisoZ = z.object({
+  id: Uuid,
+  dueno_id: Uuid,
+  llave_id: Uuid,
+  intento_id: Uuid,
+  creado_en: Fecha,
+});
+const IntentoAvisoZ = z.object({
+  id: Uuid,
+  estado: z.enum(['propuesto', 'bloqueado', 'en_excepcion', 'aprobado_excepcion', 'pagado', 'cancelado']),
+  comercio_nombre: z.string(),
+  monto_cop: Entero.pipe(z.number().min(1)),
+});
+
+interface AvisoDueno {
+  solicitudId: string;
+  duenoId: string;
+  llaveId: string;
+  inicioMs: number;
+  /** Chat al que se puede escribir; `null` si la llave ya no está vinculada a ese chat. */
+  chat: number | null;
+  montoCop: number;
+  comercio: string;
+}
+
+/** Solicitudes pendientes de 5 minutos a 1 hora sin aviso, de espacios vivos y con intento que sigue su curso. */
+async function leerAvisos(deps: DepsBarrido, ahora: Date, soloDuenos: readonly string[] | undefined): Promise<AvisoDueno[]> {
+  const log = deps.log ?? ((m: string) => console.error(m));
+  const db = deps.db;
+  const desde = new Date(ahora.getTime() - MAX_EDAD_AVISO_S * 1000).toISOString();
+  const hasta = new Date(ahora.getTime() - ESPERA_DUENO_S * 1000).toISOString();
+
+  let q = db
+    .from('solicitudes_excepcion')
+    .select('id, dueno_id, llave_id, intento_id, creado_en')
+    .eq('estado', 'pendiente')
+    .is('aviso_espera_en', null)
+    .gte('creado_en', desde)
+    .lte('creado_en', hasta);
+  if (soloDuenos !== undefined) q = q.in('dueno_id', [...soloDuenos]);
+  const rS = await q.order('creado_en', { ascending: false }).limit(FILAS_POR_CONSULTA);
+  if (rS.error) falloLectura('las solicitudes pendientes', rS.error, log);
+  const solicitudes = filasValidas(SolicitudAvisoZ, rS.data, 'solicitudes_excepcion', log);
+  if (solicitudes.length === 0) return [];
+
+  const duenos = [...new Set(solicitudes.map((s) => s.dueno_id))];
+  const idsLlave = [...new Set(solicitudes.map((s) => s.llave_id))];
+  const idsIntento = [...new Set(solicitudes.map((s) => s.intento_id))];
+  const [rI, rE, rL, rV] = await Promise.all([
+    db.from('intentos_pago').select('id, estado, comercio_nombre, monto_cop').in('id', idsIntento),
+    db.from('espacios').select('dueno_id, expira_en').in('dueno_id', duenos),
+    db.from('llaves').select('id, dueno_id, telegram_chat_id, estado').in('id', idsLlave),
+    db.from('auditoria').select('llave_id, creado_en').eq('evento', 'llave_vinculada').in('llave_id', idsLlave),
+  ]);
+  if (rI.error) falloLectura('los intentos de las solicitudes', rI.error, log);
+  if (rE.error) falloLectura('los espacios', rE.error, log);
+  if (rL.error) falloLectura('las llaves', rL.error, log);
+  if (rV.error) falloLectura('los vínculos', rV.error, log);
+
+  const intentos = new Map(filasValidas(IntentoAvisoZ, rI.data, 'intentos_pago', log).map((i) => [i.id, i]));
+  const espaciosVivos = new Set(
+    filasValidas(EspacioZ, rE.data, 'espacios', log)
+      .filter((e) => ms(e.expira_en) > ahora.getTime())
+      .map((e) => e.dueno_id),
+  );
+  const llaves = new Map(filasValidas(LlaveZ, rL.data, 'llaves', log).map((l) => [l.id, l]));
+  const ultimoVinculo = new Map<string, number>();
+  for (const v of filasValidas(VinculoZ, rV.data, 'auditoria', log)) {
+    ultimoVinculo.set(v.llave_id, Math.max(ultimoVinculo.get(v.llave_id) ?? 0, ms(v.creado_en)));
+  }
+
+  const avisos: AvisoDueno[] = [];
+  for (const s of solicitudes) {
+    if (!espaciosVivos.has(s.dueno_id)) continue;
+    const intento = intentos.get(s.intento_id);
+    // Sin intento, o ya pagado o cancelado: "sigue en espera" sería falso.
+    if (intento === undefined || intento.estado === 'pagado' || intento.estado === 'cancelado') continue;
+    const inicioMs = ms(s.creado_en);
+    if (!debeAvisarDueno((ahora.getTime() - inicioMs) / 1000)) continue;
+    const llave = llaves.get(s.llave_id);
+    // Mismo chat de la llave hoy, mismo dueño, sin revinculación posterior a la solicitud.
+    const vinculada =
+      llave !== undefined &&
+      llave.dueno_id === s.dueno_id &&
+      llave.telegram_chat_id !== null &&
+      (ultimoVinculo.get(s.llave_id) ?? 0) <= inicioMs;
+    avisos.push({
+      solicitudId: s.id,
+      duenoId: s.dueno_id,
+      llaveId: s.llave_id,
+      inicioMs,
+      chat: vinculada ? llave.telegram_chat_id : null,
+      montoCop: intento.monto_cop,
+      comercio: intento.comercio_nombre,
+    });
+  }
+  return avisos;
+}
+
+// ---------------------------------------------------------------------------
 // Acciones
 // ---------------------------------------------------------------------------
 
@@ -512,6 +638,34 @@ async function cerrar(cx: Contexto, e: Espera, silencio: boolean): Promise<boole
 }
 
 /**
+ * Aviso de que el dueño todavía no responde (S-146). `true` si Telegram lo aceptó.
+ * No toca la solicitud más que para la marca ni el intento.
+ */
+async function avisarDueno(cx: Contexto, a: AvisoDueno): Promise<boolean> {
+  const db = cx.deps.db;
+  // Reclamo atómico: solo quien recibe la fila envía; si el dueño ya respondió, no devuelve nada.
+  const { data, error } = await db
+    .from('solicitudes_excepcion')
+    .update({ aviso_espera_en: cx.ahoraIso })
+    .eq('id', a.solicitudId)
+    .eq('estado', 'pendiente')
+    .is('aviso_espera_en', null)
+    .select('id');
+  if (error) throw new ErrorBarrido(`reclamo del aviso del dueño: ${error.code ?? 'sin código'}`);
+  if ((data ?? []).length === 0) return false;
+  let enviado = false;
+  if (a.chat !== null) {
+    const dueno = await nombreDueno(cx, a.duenoId);
+    enviado = (await cx.deps.telegram.enviar(a.chat, avisoEsperaDueno({ dueno, montoCop: a.montoCop, comercio: a.comercio }))) !== null;
+  }
+  await registrar(
+    { duenoId: a.duenoId, llaveId: a.llaveId, actor: 'sistema', evento: 'espera_dueno_aviso', datos: { enviado } },
+    { cliente: () => cx.deps.db, log: cx.log },
+  );
+  return enviado;
+}
+
+/**
  * Un barrido. Lanza `ErrorBarrido` solo si no pudo leer las esperas; un fallo
  * en una espera se registra (sin datos) y el barrido sigue con las demás.
  */
@@ -524,26 +678,30 @@ export async function barrerEsperas(deps: DepsBarrido, opciones: OpcionesBarrido
 
   const cronometro = deps.cronometro ?? Date.now;
   const comienzo = cronometro();
-  const pendientes = (await leerEsperas(deps, ahora, soloDuenos))
-    .map((e) => ({ e, accion: accionDe(e.tipo, (ahora.getTime() - e.inicioMs) / 1000, e.recordado, e.congelada) }))
-    .filter((x): x is { e: Espera; accion: Accion } => x.accion !== null)
-    .sort((a, b) => a.e.inicioMs - b.e.inicioMs)
-    .slice(0, limite);
+  type Tarea = { inicioMs: number } & ({ esperaOAviso: 'espera'; e: Espera; accion: Accion } | { esperaOAviso: 'aviso'; a: AvisoDueno });
+  const esperas: Tarea[] = (await leerEsperas(deps, ahora, soloDuenos)).flatMap((e): Tarea[] => {
+    const accion = accionDe(e.tipo, (ahora.getTime() - e.inicioMs) / 1000, e.recordado, e.congelada);
+    return accion === null ? [] : [{ inicioMs: e.inicioMs, esperaOAviso: 'espera', e, accion }];
+  });
+  const avisos: Tarea[] = (await leerAvisos(deps, ahora, soloDuenos)).map((a) => ({ inicioMs: a.inicioMs, esperaOAviso: 'aviso', a }));
+  const pendientes = [...esperas, ...avisos].sort((x, y) => x.inicioMs - y.inicioMs).slice(0, limite);
 
-  const resultado: ResultadoBarrido = { recordatorios: 0, cierres: 0 };
-  for (const { e, accion } of pendientes) {
+  const resultado: ResultadoBarrido = { recordatorios: 0, cierres: 0, avisos: 0 };
+  for (const t of pendientes) {
     if (cronometro() - comienzo > PRESUPUESTO_MS) {
       log('[esperas] presupuesto de tiempo agotado; lo pendiente queda para el próximo barrido');
       break;
     }
     try {
-      if (accion === 'recordatorio') {
-        if (await recordar(cx, e)) resultado.recordatorios += 1;
-      } else if (await cerrar(cx, e, accion === 'cierre_silencioso')) {
+      if (t.esperaOAviso === 'aviso') {
+        if (await avisarDueno(cx, t.a)) resultado.avisos += 1;
+      } else if (t.accion === 'recordatorio') {
+        if (await recordar(cx, t.e)) resultado.recordatorios += 1;
+      } else if (await cerrar(cx, t.e, t.accion === 'cierre_silencioso')) {
         resultado.cierres += 1;
       }
     } catch (err) {
-      log(`[esperas] falló ${accion} de ${e.tipo}: ${err instanceof Error ? err.name : 'error'}`);
+      log(`[esperas] falló ${t.esperaOAviso === 'aviso' ? 'aviso del dueño' : t.accion}: ${err instanceof Error ? err.name : 'error'}`);
     }
   }
   return resultado;
