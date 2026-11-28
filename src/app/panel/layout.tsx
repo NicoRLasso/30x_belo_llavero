@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Encabezado } from "@/componentes/panel/Encabezado";
+import { TiempoReal } from "@/componentes/panel/TiempoReal";
 
 export const metadata: Metadata = {
   title: "Panel · Belo Llavero (demo)",
@@ -14,6 +15,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     <div className="flex-1 bg-stone-100 px-4 py-6 text-stone-900 sm:py-10">
       <div className="mx-auto flex w-full max-w-[480px] flex-col gap-6 sm:min-w-[420px]">
         <Encabezado />
+        <TiempoReal />
         {children}
       </div>
     </div>
