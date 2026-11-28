@@ -18,7 +18,7 @@ import type { EstadoIntento } from '@/datos/tipos-db';
 import { llavePorId, type Llave } from '@/datos/llaves';
 import type { MotivoExcepcion } from '@/dominio/tipos';
 import { sembrarEspacio } from '@/demo/espacio';
-import { confirmarPago } from '@/pagos/confirmar';
+import { confirmarPago, sufijoDeSwap } from '@/pagos/confirmar';
 import type { ContextoBot, TelegramTolerante } from '@/telegram/contexto';
 import { resolverExcepcion } from './resolver';
 
@@ -236,8 +236,11 @@ describe.skipIf(!activa)('S-118 contra la base real', () => {
 
     // Aprobado: el primer toque recotiza, el segundo paga; un tercero no repite.
     await confirmarPago(ctx(a.intento), a.intento, deps);
-    await confirmarPago(ctx(a.intento), a.intento, deps);
-    await confirmarPago(ctx(a.intento), a.intento, deps);
+    // El botón de la recotización lleva el sufijo de su cotización (S-115); sin él nunca paga.
+    const recotizado = await db.from('intentos_pago').select('swap_id').eq('id', a.intento).single();
+    const sufijo = sufijoDeSwap(recotizado.data?.swap_id ?? '');
+    await confirmarPago(ctx(a.intento), a.intento, deps, sufijo);
+    await confirmarPago(ctx(a.intento), a.intento, deps, sufijo);
     expect((await estados(a)).int).toBe('pagado');
     const movs = await db.from('movimientos').select('id, excepcion_id').eq('intento_id', a.intento);
     expect(movs.data).toHaveLength(1);
