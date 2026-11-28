@@ -1,7 +1,7 @@
 ---
 id: S-126
 titulo: Prueba de que la IA no puede pagar y batería de mensajes tramposos en check (modelo simulado)
-estado: aprobada
+estado: verificado-auto   # falta: medición con el modelo real (S-129)
 agente: constructor-backend
 complejidad:
   alcance: 1
