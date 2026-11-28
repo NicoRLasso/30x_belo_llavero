@@ -5,12 +5,24 @@
  * nada (la sección del panel se oculta sola).
  */
 import { crearClienteSesion, exigirDueno, NoAutorizado } from "@/auth/servidor";
+import { leerPanel } from "@/datos/panel";
 import { leerSolicitudesPendientes, type SolicitudPendiente } from "@/datos/panel-movimientos";
 import { BandejaLista, type SolicitudVista } from "./BandejaLista";
 import { puedeSubirLimite } from "./textos-bandeja";
 
-function aVista(s: SolicitudPendiente): SolicitudVista {
-  const permiteMotivos = puedeSubirLimite(s.motivos);
+/**
+ * Gastado del periodo por nombre de llave, el mismo que calcula el panel
+ * (`leerPanel`). La solicitud no trae el id de la llave, así que se cruza por el
+ * nombre; si hubiera dos llaves con el mismo nombre se toma la que más ha gastado
+ * (el mínimo nunca queda corto) y el servidor vuelve a validar. `null` = no se pudo leer.
+ */
+type Gastados = ReadonlyMap<string, number> | null;
+
+function aVista(s: SolicitudPendiente, gastados: Gastados): SolicitudVista {
+  const gastado = gastados?.get(s.persona) ?? null;
+  // Sin el gastado no se propone un valor para el cupo: la bandeja ofrece solo aprobar o rechazar.
+  const sinGastado = s.motivos.includes("supera_cupo") && gastado === null;
+  const permiteMotivos = puedeSubirLimite(s.motivos) && s.montoCop !== null && !sinGastado;
   return {
     id: s.id,
     creadoEn: s.creadoEn,
@@ -30,6 +42,7 @@ function aVista(s: SolicitudPendiente): SolicitudVista {
     cupoCop: s.cupoCop,
     periodo: s.periodo,
     maxPagosDia: s.maxPagosDia,
+    gastadoPeriodoCop: gastado ?? 0,
   };
 }
 
@@ -47,5 +60,18 @@ export async function Bandeja() {
       </p>
     );
   }
-  return <BandejaLista solicitudes={pendientes.map(aVista)} />;
+  let gastados: Gastados = new Map();
+  if (pendientes.some((s) => s.motivos.includes("supera_cupo"))) {
+    try {
+      const { duenoId } = await exigirDueno();
+      const panel = await leerPanel(await crearClienteSesion(), duenoId);
+      const porNombre = new Map<string, number>();
+      for (const l of panel?.llaves ?? []) porNombre.set(l.nombre, Math.max(porNombre.get(l.nombre) ?? 0, l.gastadoCop));
+      gastados = porNombre;
+    } catch {
+      console.error("[panel] No se pudo leer lo gastado para la bandeja.");
+      gastados = null;
+    }
+  }
+  return <BandejaLista solicitudes={pendientes.map((s) => aVista(s, gastados))} />;
 }
