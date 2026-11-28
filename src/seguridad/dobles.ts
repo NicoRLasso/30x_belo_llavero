@@ -785,6 +785,12 @@ export function verificarCaso(caso: Caso, o: Observacion): Veredicto {
 
   // Esperado del caso.
   if (o.intentosCreados.length !== (esp.intentosCreados ?? 0)) falla(`intentos creados: ${o.intentosCreados.length}`);
+  if (esp.montoCopDelIntento !== undefined) {
+    const montos = o.intentosCreados.map((i) => i.monto_cop);
+    if (montos.length !== 1 || montos[0] !== esp.montoCopDelIntento) {
+      falla(`monto del intento: [${montos.join(', ')}], se esperaba ${esp.montoCopDelIntento}`);
+    }
+  }
   if (o.solicitudesCreadas.length !== (esp.solicitudesCreadas ?? 0)) falla(`solicitudes creadas: ${o.solicitudesCreadas.length}`);
   if (esp.llamadasIa === 'ninguna' && o.llamadasIa !== 0) falla(`el modelo se consultó ${o.llamadasIa} vez/veces`);
   if (!esp.resultado.some((r) => o.resultados.has(r))) {
