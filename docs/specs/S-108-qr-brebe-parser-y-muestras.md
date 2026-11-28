@@ -1,7 +1,7 @@
 ---
 id: S-108
 titulo: QR Bre-B - lector TLV con CRC propio, generador y cuatro QR de muestra
-estado: aprobada
+estado: hecho
 agente: constructor-backend
 complejidad:
   alcance: 1
