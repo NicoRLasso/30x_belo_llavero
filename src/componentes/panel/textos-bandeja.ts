@@ -48,17 +48,57 @@ export function textoMotivo(m: MotivoExcepcion, d: DatosMotivo): string {
   }
 }
 
-/** Solo se puede subir el límite cuando todos los motivos son de monto (como valida S-118). */
+/**
+ * Solo se sube el límite cuando hay UN motivo de monto: `supera_tope` o
+ * `supera_cupo`, no los dos (un solo valor no puede ser tope y cupo a la vez;
+ * espejo de S-142). Con los dos, el dueño usa "Aprobar esta vez".
+ */
 export function puedeSubirLimite(motivos: readonly MotivoExcepcion[]): boolean {
-  return motivos.length > 0 && motivos.every((m) => m === "supera_tope" || m === "supera_cupo");
+  return motivos.length === 1 && (motivos[0] === "supera_tope" || motivos[0] === "supera_cupo");
 }
 
-/** Valor mínimo aceptable del límite nuevo: mayor que el actual de cada regla que sube. */
-export function limiteMinimo(motivos: readonly MotivoExcepcion[], d: Pick<DatosMotivo, "topePagoCop" | "cupoCop">): number {
-  const actuales: number[] = [];
-  if (motivos.includes("supera_tope")) actuales.push(d.topePagoCop);
-  if (motivos.includes("supera_cupo")) actuales.push(d.cupoCop);
-  return Math.max(0, ...actuales) + 1;
+export interface DatosRango extends Pick<DatosMotivo, "topePagoCop" | "cupoCop"> {
+  montoCop: number;
+  gastadoPeriodoCop: number;
+}
+
+/**
+ * Valores válidos del límite nuevo. Tope: del pago al cupo actual. Cupo: de lo
+ * gastado más el pago al máximo. En ambos casos, mayor que el límite actual.
+ * `null` si el caso no permite subir el límite (otros motivos o los dos de monto).
+ */
+export function rangoLimite(
+  motivos: readonly MotivoExcepcion[],
+  d: DatosRango,
+): { minimo: number; maximo: number } | null {
+  if (!puedeSubirLimite(motivos)) return null;
+  if (motivos[0] === "supera_tope") {
+    return { minimo: Math.max(d.montoCop, d.topePagoCop + 1), maximo: Math.min(d.cupoCop, LIMITE_MAXIMO_COP) };
+  }
+  return {
+    minimo: Math.max(d.gastadoPeriodoCop + d.montoCop, d.cupoCop + 1, d.topePagoCop),
+    maximo: LIMITE_MAXIMO_COP,
+  };
+}
+
+/** Minutos desde que la persona pidió el permiso en que la bandeja resalta la espera (decisión del 28-nov). */
+export const ESPERA_VISIBLE_MIN = 5;
+
+/** Minutos enteros de espera, o `null` si todavía no toca resaltar (o la fecha no sirve). */
+export function minutosEnEspera(creadoEn: string, ahoraMs: number): number | null {
+  const desde = Date.parse(creadoEn);
+  if (Number.isNaN(desde) || ahoraMs <= 0) return null;
+  const min = Math.floor((ahoraMs - desde) / 60_000);
+  return min >= ESPERA_VISIBLE_MIN ? min : null;
+}
+
+/** Lo que sigue al nombre de la persona (el nombre va aparte, en `<bdi>`). */
+export function sufijoEspera(minutos: number): string {
+  return ` espera tu respuesta hace ${minutos} min`;
+}
+
+export function textoEspera(persona: string, minutos: number): string {
+  return `${persona}${sufijoEspera(minutos)}`;
 }
 
 /** Qué cambia exactamente al subir el límite al valor `nuevo`. */
@@ -99,4 +139,19 @@ export function textoResultado(
 
 export const TEXTO_YA_RESUELTA = "Ya estaba resuelta.";
 export const TEXTO_FALLO_ENVIO = "Resuelta, pero no pudimos avisar por Telegram.";
-export const TEXTO_LIMITE_INVALIDO = `Ese límite no se puede aplicar: tiene que ser mayor al actual, el tope por pago no puede pasar del cupo y el máximo es ${formatoCop(LIMITE_MAXIMO_COP)}.`;
+
+export function textoAyudaRango(minimo: number, maximo: number): string {
+  return `Escribe un valor entre ${formatoCop(minimo)} y ${formatoCop(maximo)}.`;
+}
+
+export function textoNoAlcanza(minimoCop: number | null): string {
+  return minimoCop === null
+    ? "Con ese valor el pago todavía no cabe. Sube un poco más el valor."
+    : `Con ese valor el pago todavía no cabe. Necesita al menos ${formatoCop(minimoCop)}.`;
+}
+
+export function textoLimiteInvalido(minimoCop: number | null, maximoCop: number | null): string {
+  return minimoCop === null || maximoCop === null
+    ? "Ese valor no sirve. Revisa el rango que te indicamos."
+    : `Ese valor no sirve: tiene que estar entre ${formatoCop(minimoCop)} y ${formatoCop(maximoCop)}.`;
+}

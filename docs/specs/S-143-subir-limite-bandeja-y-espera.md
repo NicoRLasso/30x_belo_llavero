@@ -1,7 +1,7 @@
 ---
 id: S-143
 titulo: Bandeja - subir el límite con el valor correcto precargado y aviso visible cuando la persona lleva rato esperando
-estado: aprobada
+estado: verificado-auto   # falta: bandeja en navegador real (valor precargado, rango, espera a los 5 min)
 agente: constructor-web
 complejidad:
   alcance: 1

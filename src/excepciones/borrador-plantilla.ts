@@ -59,14 +59,22 @@ export function armarBorradorPlantilla(c: ContextoSolicitud): Borrador {
   if (c.comercioNuevo) partes.push('Es un comercio nuevo.');
   if (c.motivoPersona !== null && c.motivoPersona.length > 0) partes.push(`Dice: «${citar(c.motivoPersona)}».`);
 
-  const subible = c.motivos.includes('supera_tope') || c.motivos.includes('supera_cupo');
+  // Un solo valor no puede ser tope y cupo a la vez: con ambos motivos no hay opción de subir (S-142).
+  const porTope = c.motivos.includes('supera_tope');
+  const porCupo = c.motivos.includes('supera_cupo');
+  let subirLimite: string | null = null;
+  if (porTope && !porCupo) {
+    subirLimite = `Sube el tope por pago a ${formatoCop(c.montoCop)} o más; aplica a los próximos pagos.`;
+  } else if (porCupo && !porTope) {
+    const nombrePeriodo = c.periodo === 'semanal' ? 'semanal' : 'mensual';
+    const queda = c.periodo === 'semanal' ? 'de la semana' : 'del mes';
+    subirLimite = `Sube el cupo ${nombrePeriodo} a ${formatoCop(c.gastadoPeriodoCop + c.montoCop)} o más; aplica a lo que queda ${queda}.`;
+  }
   return {
     resumen: partes.join(' '),
     opciones: {
       unaVez: 'Se paga solo este pago; las reglas no cambian.',
-      subirLimite: subible
-        ? `Sube el tope por pago a ${formatoCop(c.montoCop)} o más; aplica a los próximos pagos.`
-        : null,
+      subirLimite,
       rechazar: `No se paga; ${c.nombrePersona} recibe el aviso.`,
     },
   };

@@ -18,7 +18,7 @@ import type { EstadoIntento } from '@/datos/tipos-db';
 import { llavePorId, type Llave } from '@/datos/llaves';
 import type { MotivoExcepcion } from '@/dominio/tipos';
 import { sembrarEspacio } from '@/demo/espacio';
-import { confirmarPago } from '@/pagos/confirmar';
+import { confirmarPago, sufijoDeSwap } from '@/pagos/confirmar';
 import type { ContextoBot, TelegramTolerante } from '@/telegram/contexto';
 import { resolverExcepcion } from './resolver';
 
@@ -29,6 +29,8 @@ const activa =
   Boolean(process.env.SUPABASE_SECRET_KEY);
 
 describe.skipIf(!activa)('S-118 contra la base real', () => {
+  // Cada llamada al resolver tarda ~1 s contra la base remota.
+  vi.setConfig({ testTimeout: 90_000 });
   const db = activa ? crearClienteAdmin() : (null as never);
   const enviados: { chatId: number; texto: string }[] = [];
   const telegram: TelegramTolerante = {
@@ -175,27 +177,48 @@ describe.skipIf(!activa)('S-118 contra la base real', () => {
       motivo: 'ACCION_NO_PERMITIDA',
     });
     const c = await caso(duenoA, llave.id);
-    for (const valor of [150_000, 100_000, 900_000]) {
+    for (const valor of [150_000, 100_000, 160_000, 900_000]) {
       expect(await resolver(duenoA, c.solicitud, { accion: 'subir_limite', nuevoLimiteCop: valor })).toEqual({
         tipo: 'invalido',
         motivo: 'LIMITE_INVALIDO',
+        minimoCop: 186_000,
+        maximoCop: 5_000_000,
       });
     }
     expect(await estados(c)).toEqual({ sol: 'pendiente', int: 'en_excepcion' });
     expect((await llavePorId(llave.id, { cliente: () => db, log: () => undefined }))?.tope_pago_cop).toBe(150_000);
   });
 
-  it('subir el tope a 186.000: intento propuesto y llave con el límite nuevo (queda al final)', async () => {
+  it('llave congelada tras la solicitud: subir el límite da NO_ALCANZA y no cambia nada', async () => {
     const c = await caso(duenoA, llave.id);
-    expect(await resolver(duenoA, c.solicitud, { accion: 'subir_limite', nuevoLimiteCop: 186_000 })).toEqual({
-      tipo: 'ok',
-      estado: 'limite_subido',
-      aviso: 'fallo_envio',
-    });
-    expect(await estados(c)).toEqual({ sol: 'limite_subido', int: 'propuesto' });
-    expect((await llavePorId(llave.id, { cliente: () => db, log: () => undefined }))?.tope_pago_cop).toBe(186_000);
-    // Devuelve la llave a su regla original para las pruebas siguientes.
-    await db.from('llaves').update({ tope_pago_cop: 150_000 }).eq('id', llave.id);
+    await db.from('llaves').update({ estado: 'congelada' }).eq('id', llave.id);
+    try {
+      expect(await resolver(duenoA, c.solicitud, { accion: 'subir_limite', nuevoLimiteCop: 186_000 })).toEqual({
+        tipo: 'invalido',
+        motivo: 'NO_ALCANZA',
+        minimoCop: 186_000,
+      });
+      expect(await estados(c)).toEqual({ sol: 'pendiente', int: 'en_excepcion' });
+      expect((await llavePorId(llave.id, { cliente: () => db, log: () => undefined }))?.tope_pago_cop).toBe(150_000);
+    } finally {
+      await db.from('llaves').update({ estado: 'activa' }).eq('id', llave.id);
+    }
+  });
+
+  it('subir el tope a 186.000: intento propuesto y llave con el límite nuevo (se restaura al final)', async () => {
+    const c = await caso(duenoA, llave.id);
+    try {
+      expect(await resolver(duenoA, c.solicitud, { accion: 'subir_limite', nuevoLimiteCop: 186_000 })).toEqual({
+        tipo: 'ok',
+        estado: 'limite_subido',
+        aviso: 'fallo_envio',
+      });
+      expect(await estados(c)).toEqual({ sol: 'limite_subido', int: 'propuesto' });
+      expect((await llavePorId(llave.id, { cliente: () => db, log: () => undefined }))?.tope_pago_cop).toBe(186_000);
+    } finally {
+      // Devuelve la llave a su regla original para las pruebas siguientes.
+      await db.from('llaves').update({ tope_pago_cop: 150_000 }).eq('id', llave.id);
+    }
   });
 
   it('el intento aprobado paga una sola vez con la función real; otro igual no se beneficia', async () => {
@@ -213,8 +236,11 @@ describe.skipIf(!activa)('S-118 contra la base real', () => {
 
     // Aprobado: el primer toque recotiza, el segundo paga; un tercero no repite.
     await confirmarPago(ctx(a.intento), a.intento, deps);
-    await confirmarPago(ctx(a.intento), a.intento, deps);
-    await confirmarPago(ctx(a.intento), a.intento, deps);
+    // El botón de la recotización lleva el sufijo de su cotización (S-115); sin él nunca paga.
+    const recotizado = await db.from('intentos_pago').select('swap_id').eq('id', a.intento).single();
+    const sufijo = sufijoDeSwap(recotizado.data?.swap_id ?? '');
+    await confirmarPago(ctx(a.intento), a.intento, deps, sufijo);
+    await confirmarPago(ctx(a.intento), a.intento, deps, sufijo);
     expect((await estados(a)).int).toBe('pagado');
     const movs = await db.from('movimientos').select('id, excepcion_id').eq('intento_id', a.intento);
     expect(movs.data).toHaveLength(1);

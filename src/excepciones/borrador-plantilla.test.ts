@@ -69,6 +69,31 @@ describe('armarBorradorPlantilla', () => {
   });
 });
 
+describe('opción de subir el límite (S-142)', () => {
+  it('tope: pide el monto del pago', () => {
+    expect(armarBorradorPlantilla(BASE).opciones.subirLimite).toBe(
+      'Sube el tope por pago a $186.000 o más; aplica a los próximos pagos.',
+    );
+  });
+
+  it('cupo mensual y semanal: pide gastado + monto y nunca dice "tope"', () => {
+    const mensual = armarBorradorPlantilla({ ...BASE, motivos: ['supera_cupo'], gastadoPeriodoCop: 780_000, montoCop: 35_000, excesoCop: 15_000 });
+    expect(mensual.opciones.subirLimite).toBe('Sube el cupo mensual a $815.000 o más; aplica a lo que queda del mes.');
+    const semanal = armarBorradorPlantilla({ ...BASE, motivos: ['supera_cupo'], periodo: 'semanal', gastadoPeriodoCop: 100_000, montoCop: 50_000, excesoCop: 1 });
+    expect(semanal.opciones.subirLimite).toBe('Sube el cupo semanal a $150.000 o más; aplica a lo que queda de la semana.');
+    expect(mensual.opciones.subirLimite?.toLowerCase()).not.toContain('tope');
+    expect(semanal.opciones.subirLimite?.toLowerCase()).not.toContain('tope');
+  });
+
+  it('tope y cupo a la vez: sin opción', () => {
+    expect(armarBorradorPlantilla({ ...BASE, motivos: ['supera_tope', 'supera_cupo'] }).opciones.subirLimite).toBeNull();
+  });
+
+  it('otros motivos: sin opción', () => {
+    expect(armarBorradorPlantilla({ ...BASE, motivos: ['max_pagos_dia'], excesoCop: 0 }).opciones.subirLimite).toBeNull();
+  });
+});
+
 describe('calcularExceso', () => {
   it('tope, cupo o cero', () => {
     expect(calcularExceso(BASE)).toBe(36_000);

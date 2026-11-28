@@ -1,19 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatoCop, leerMontoCop } from "@/dominio/dinero";
 import type { Categoria, MotivoExcepcion, Periodo } from "@/dominio/tipos";
 import { fechaHora } from "./fechas";
 import {
-  limiteMinimo,
-  LIMITE_MAXIMO_COP,
+  minutosEnEspera,
   NOMBRES_CATEGORIA,
+  rangoLimite,
   textoMotivo,
   textoResultado,
   textoSubirLimite,
   TEXTO_FALLO_ENVIO,
-  TEXTO_LIMITE_INVALIDO,
+  textoAyudaRango,
+  sufijoEspera,
+  textoLimiteInvalido,
+  textoNoAlcanza,
   TEXTO_YA_RESUELTA,
   type EstadoResuelto,
 } from "./textos-bandeja";
@@ -39,6 +42,8 @@ export interface SolicitudVista {
   cupoCop: number;
   periodo: Periodo;
   maxPagosDia: number;
+  /** Gastado en el periodo en curso de su llave (mismo cálculo del panel). */
+  gastadoPeriodoCop: number;
 }
 
 type Accion = "aprobar_una_vez" | "subir_limite" | "rechazar";
@@ -52,6 +57,15 @@ interface Cerrada {
 }
 
 const VISIBLE_CONFIRMACION_MS = 12_000;
+const RELOJ_MS = 30_000;
+
+/** Reloj del navegador, redondeado a 30 s. En el servidor vale 0 (sin resaltado hasta hidratar). */
+function suscribirReloj(aviso: () => void): () => void {
+  const t = setInterval(aviso, RELOJ_MS);
+  return () => clearInterval(t);
+}
+const leerReloj = () => Math.floor(Date.now() / RELOJ_MS) * RELOJ_MS;
+const relojServidor = () => 0;
 
 /**
  * Bandeja del panel (S-121). Solo escribe a través de
@@ -144,6 +158,8 @@ interface RespuestaApi {
   estado: EstadoResuelto | null;
   aviso: string | null;
   motivo: string | null;
+  minimoCop: number | null;
+  maximoCop: number | null;
 }
 
 function leerRespuesta(crudo: unknown): RespuestaApi {
@@ -154,6 +170,8 @@ function leerRespuesta(crudo: unknown): RespuestaApi {
     estado: estado === "aprobada_una_vez" || estado === "limite_subido" || estado === "rechazada" ? estado : null,
     aviso: typeof o.aviso === "string" ? o.aviso : null,
     motivo: typeof o.motivo === "string" ? o.motivo : null,
+    minimoCop: typeof o.minimoCop === "number" && Number.isFinite(o.minimoCop) ? o.minimoCop : null,
+    maximoCop: typeof o.maximoCop === "number" && Number.isFinite(o.maximoCop) ? o.maximoCop : null,
   };
 }
 
@@ -171,7 +189,11 @@ function TarjetaSolicitud({
   const [entro, setEntro] = useState(!nueva);
   const [enviando, setEnviando] = useState<Accion | null>(null);
   const [subiendo, setSubiendo] = useState(false);
-  const [textoLimite, setTextoLimite] = useState(String(s.montoCop ?? limiteMinimo(s.motivos, s)));
+  const rango = s.montoCop === null ? null : rangoLimite(s.motivos, { ...s, montoCop: s.montoCop });
+  // Precarga el mínimo con el que el pago cabe (por cupo: gastado + pago), no el monto a secas.
+  const [textoLimite, setTextoLimite] = useState(rango ? String(rango.minimo) : "");
+  const ahora = useSyncExternalStore(suscribirReloj, leerReloj, relojServidor);
+  const espera = minutosEnEspera(s.creadoEn, ahora);
   const [error, setError] = useState<string | null>(null);
   const bloqueo = useRef(false);
 
@@ -181,9 +203,9 @@ function TarjetaSolicitud({
     return () => cancelAnimationFrame(f);
   }, [entro]);
 
-  const minimo = limiteMinimo(s.motivos, s);
   const valorLimite = leerMontoCop(textoLimite.trim());
-  const limiteValido = valorLimite !== null && valorLimite >= minimo && valorLimite <= LIMITE_MAXIMO_COP;
+  const limiteValido =
+    rango !== null && valorLimite !== null && valorLimite >= rango.minimo && valorLimite <= rango.maximo;
 
   async function resolver(accion: Accion, nuevoLimiteCop: number | null) {
     if (bloqueo.current) return; // un doble clic no envía dos veces
@@ -213,8 +235,12 @@ function TarjetaSolicitud({
         router.refresh();
         return;
       }
+      if (r.status === 400 && cuerpo.motivo === "NO_ALCANZA") {
+        setError(textoNoAlcanza(cuerpo.minimoCop));
+        return;
+      }
       if (r.status === 400 && cuerpo.motivo === "LIMITE_INVALIDO") {
-        setError(TEXTO_LIMITE_INVALIDO);
+        setError(textoLimiteInvalido(cuerpo.minimoCop, cuerpo.maximoCop));
         return;
       }
       if (!r.ok || !cuerpo.ok || cuerpo.estado === null) {
@@ -243,13 +269,22 @@ function TarjetaSolicitud({
   return (
     <article
       aria-labelledby={`sol-${s.id}`}
-      className={`flex flex-col gap-4 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 shadow-sm transition-all duration-500 motion-reduce:transition-none sm:p-5 ${
+      className={`flex flex-col gap-4 rounded-2xl border-2 bg-amber-50 p-4 shadow-sm transition-all duration-500 motion-reduce:transition-none sm:p-5 ${
+        espera === null ? "border-amber-400" : "border-4 border-amber-600"
+      } ${
         entro ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
       }`}
     >
       <div className="flex flex-col gap-1">
         <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold uppercase tracking-wide text-amber-900">
-          <span>{nueva ? "Solicitud nueva" : "Solicitud de excepción"}</span>
+          {espera === null ? (
+            <span>{nueva ? "Solicitud nueva" : "Solicitud de excepción"}</span>
+          ) : (
+            <span className="text-red-900">
+              <bdi>{s.persona}</bdi>
+              {sufijoEspera(espera)}
+            </span>
+          )}
           <span className="font-normal normal-case tracking-normal text-amber-800">{fechaHora(s.creadoEn)}</span>
         </p>
         <h3 id={`sol-${s.id}`} className="break-words text-lg font-semibold leading-snug text-stone-900">
@@ -336,7 +371,9 @@ function TarjetaSolicitud({
               <p id={`limite-ayuda-${s.id}`} className="text-sm text-stone-700">
                 {limiteValido && valorLimite !== null
                   ? textoSubirLimite(s.motivos, s, valorLimite)
-                  : `Escribe un valor entre ${formatoCop(minimo)} y ${formatoCop(LIMITE_MAXIMO_COP)}.`}
+                  : rango
+                    ? textoAyudaRango(rango.minimo, rango.maximo)
+                    : ""}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button

@@ -1,7 +1,7 @@
 ---
 id: S-142
 titulo: Subir el límite - el servidor solo acepta valores con los que el pago sí cabe, y el texto dice qué regla sube
-estado: aprobada
+estado: verificado-auto   # segunda verificación aprobada; integración 9 de 9 contra la base real; pendiente menor: la guardia de IA aún admite subir límite con un motivo de monto más otro que no lo es (el servidor lo rechaza)
 agente: constructor-backend
 complejidad:
   alcance: 1

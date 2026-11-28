@@ -54,7 +54,9 @@ export type ResultadoResolucion =
   | { tipo: 'ok'; estado: EstadoResolucion; aviso: 'enviado' | 'fallo_envio' }
   | { tipo: 'no_encontrada' }
   | { tipo: 'ya_resuelta' }
-  | { tipo: 'invalido'; motivo: 'ACCION_NO_PERMITIDA' | 'LIMITE_INVALIDO' };
+  | { tipo: 'invalido'; motivo: 'ACCION_NO_PERMITIDA' }
+  | { tipo: 'invalido'; motivo: 'LIMITE_INVALIDO'; minimoCop: number; maximoCop: number }
+  | { tipo: 'invalido'; motivo: 'NO_ALCANZA'; minimoCop: number };
 
 export interface DepsResolver {
   db: ClienteAdmin;
@@ -82,22 +84,62 @@ function log(mensaje: string): void {
   console.error(mensaje);
 }
 
-/** Tope y cupo que resultan de subir el límite, o `null` si el valor no es válido. */
-export function limitesNuevos(
-  motivos: readonly string[],
-  actual: { topePagoCop: number; cupoCop: number },
-  nuevoLimiteCop: number,
-): { topePagoCop: number; cupoCop: number } | null {
+/** Lo que el pago aporta a la regla de "subir el límite": su monto y lo gastado en el periodo. */
+export interface PagoParaLimite {
+  montoCop: number;
+  gastadoPeriodoCop: number;
+}
+
+type Actual = { topePagoCop: number; cupoCop: number };
+
+/** `supera_tope` o `supera_cupo` por sí solo; con ambos (o con otro motivo) no hay un valor único. */
+function motivoUnico(motivos: readonly string[]): 'tope' | 'cupo' | null {
   if (motivos.length === 0 || !motivos.every((m) => m === 'supera_tope' || m === 'supera_cupo')) return null;
-  if (!Number.isSafeInteger(nuevoLimiteCop) || nuevoLimiteCop <= 0 || nuevoLimiteCop > LIMITE_MAXIMO_COP) return null;
   const subeTope = motivos.includes('supera_tope');
   const subeCupo = motivos.includes('supera_cupo');
-  const topePagoCop = subeTope ? nuevoLimiteCop : actual.topePagoCop;
-  const cupoCop = subeCupo ? nuevoLimiteCop : actual.cupoCop;
-  if (subeTope && nuevoLimiteCop <= actual.topePagoCop) return null;
-  if (subeCupo && nuevoLimiteCop <= actual.cupoCop) return null;
-  if (topePagoCop > cupoCop) return null;
-  return { topePagoCop, cupoCop };
+  if (subeTope === subeCupo) return null;
+  return subeTope ? 'tope' : 'cupo';
+}
+
+/**
+ * Valor más bajo con el que subir el límite sirve (S-142), o `null` si el
+ * motivo no admite subir un solo valor. Tope: el monto del pago (y más que el
+ * tope de hoy). Cupo: lo gastado + el monto, sin bajar del tope (y más que el
+ * cupo de hoy).
+ */
+export function minimoLimite(motivos: readonly string[], actual: Actual, pago: PagoParaLimite): number | null {
+  const cual = motivoUnico(motivos);
+  if (cual === 'tope') return Math.max(pago.montoCop, actual.topePagoCop + 1);
+  if (cual === 'cupo') {
+    return Math.max(pago.gastadoPeriodoCop + pago.montoCop, actual.topePagoCop, actual.cupoCop + 1);
+  }
+  return null;
+}
+
+/**
+ * Tope y cupo que resultan de subir el límite, o `null` si el valor no es
+ * válido: no deja pasar valores con los que el pago igual no cabría.
+ * - Solo `supera_tope`: `nuevo >= monto` y `nuevo <= cupo` actual.
+ * - Solo `supera_cupo`: `nuevo >= gastado + monto` y `nuevo >= tope` actual.
+ * - Ambos motivos: no hay un valor único (null); el dueño aprueba esta vez o cambia las reglas.
+ * Siempre: mayor que el actual y no más que `LIMITE_MAXIMO_COP`.
+ */
+export function limitesNuevos(
+  motivos: readonly string[],
+  actual: Actual,
+  nuevoLimiteCop: number,
+  pago: PagoParaLimite,
+): Actual | null {
+  const cual = motivoUnico(motivos);
+  if (cual === null) return null;
+  if (!Number.isSafeInteger(nuevoLimiteCop) || nuevoLimiteCop <= 0 || nuevoLimiteCop > LIMITE_MAXIMO_COP) return null;
+  const minimo = minimoLimite(motivos, actual, pago);
+  if (minimo === null || nuevoLimiteCop < minimo) return null;
+  if (cual === 'tope') {
+    if (nuevoLimiteCop > actual.cupoCop) return null;
+    return { topePagoCop: nuevoLimiteCop, cupoCop: actual.cupoCop };
+  }
+  return { topePagoCop: actual.topePagoCop, cupoCop: nuevoLimiteCop };
 }
 
 async function leerSolicitud(db: ClienteAdmin, id: string, duenoId: string) {
@@ -173,22 +215,22 @@ export async function resolverExcepcion(
     p_intento_final?: 'propuesto' | 'cancelado';
   } = {};
   let reglasNuevas: Reglas | null = null;
+  let minimoVisto = 1;
 
   if (cuerpo.accion === 'subir_limite') {
-    const nuevos = limitesNuevos(
-      solicitud.motivos_bloqueo,
-      { topePagoCop: llave.tope_pago_cop, cupoCop: llave.cupo_cop },
-      cuerpo.nuevoLimiteCop,
-    );
+    const actual = { topePagoCop: llave.tope_pago_cop, cupoCop: llave.cupo_cop };
+    // El estado de ahora (gastado del periodo, llave congelada...) decide qué valores sirven.
+    const estado = await estadoDeLlave(llave.id, deps.ahora(), depsLlaves);
+    const pago = { montoCop: intento.monto_cop, gastadoPeriodoCop: estado.gastadoPeriodoCop };
+    const minimo = minimoLimite(solicitud.motivos_bloqueo, actual, pago);
+    if (minimo === null) return { tipo: 'invalido', motivo: 'ACCION_NO_PERMITIDA' };
+    minimoVisto = minimo;
+    const nuevos = limitesNuevos(solicitud.motivos_bloqueo, actual, cuerpo.nuevoLimiteCop, pago);
     if (!nuevos) {
-      const soloLimites =
-        solicitud.motivos_bloqueo.length > 0 &&
-        solicitud.motivos_bloqueo.every((m) => m === 'supera_tope' || m === 'supera_cupo');
-      return { tipo: 'invalido', motivo: soloLimites ? 'LIMITE_INVALIDO' : 'ACCION_NO_PERMITIDA' };
+      return { tipo: 'invalido', motivo: 'LIMITE_INVALIDO', minimoCop: minimo, maximoCop: LIMITE_MAXIMO_COP };
     }
     reglasNuevas = { ...reglasDe(llave), topePagoCop: nuevos.topePagoCop, cupoCop: nuevos.cupoCop };
-    // ¿Cabe con las reglas nuevas y el estado de ahora? Si la llave está congelada, no.
-    const estado = await estadoDeLlave(llave.id, deps.ahora(), depsLlaves);
+    // ¿Cabe con las reglas nuevas y el estado de ahora? Si no (p. ej. llave congelada), no se cambia nada.
     const decision = evaluarConRegistro(
       reglasNuevas,
       estado,
@@ -196,12 +238,13 @@ export async function resolverExcepcion(
       undefined,
       log,
     );
+    if (decision.tipo !== 'permitido') return { tipo: 'invalido', motivo: 'NO_ALCANZA', minimoCop: minimo };
     params = {
       p_tope_visto: llave.tope_pago_cop,
       p_cupo_visto: llave.cupo_cop,
       p_tope_nuevo: nuevos.topePagoCop,
       p_cupo_nuevo: nuevos.cupoCop,
-      p_intento_final: decision.tipo === 'permitido' ? 'propuesto' : 'cancelado',
+      p_intento_final: 'propuesto',
     };
   }
 
@@ -217,7 +260,9 @@ export async function resolverExcepcion(
     if (mensaje.includes('YA_RESUELTA') || mensaje.includes('INTENTO_INVALIDO') || mensaje.includes('LLAVE_CAMBIO')) {
       return { tipo: 'ya_resuelta' };
     }
-    if (mensaje.includes('LIMITE_INVALIDO')) return { tipo: 'invalido', motivo: 'LIMITE_INVALIDO' };
+    if (mensaje.includes('LIMITE_INVALIDO')) {
+      return { tipo: 'invalido', motivo: 'LIMITE_INVALIDO', minimoCop: minimoVisto, maximoCop: LIMITE_MAXIMO_COP };
+    }
     log(`[resolver] error de base al resolver: ${error.code ?? 'sin código'}`);
     throw new Error('No se pudo resolver la solicitud.');
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Borrador, ContextoSolicitud } from '@/dominio/solicitud-excepcion';
 import { numeroEnPalabras } from './numeros-en-palabras';
-import { cifrasPermitidas, validarBorrador } from './guardia';
+import { cifrasPermitidas, subirLimiteAplica, validarBorrador } from './guardia';
 
 vi.mock('server-only', () => ({}));
 
@@ -141,6 +141,19 @@ describe('validarBorrador: texto que el modelo no puede escribir', () => {
   it.each(malos)('rechaza: %s', (nombre, b) => {
     const ctx = nombre.startsWith('subir_limite') ? { ...CTX, motivos: ['categoria_no_permitida' as const], excesoCop: 0 } : CTX;
     expect(validarBorrador(b, ctx).ok).toBe(false);
+  });
+
+  it('subirLimiteAplica: solo con exactamente un motivo de monto', () => {
+    expect(subirLimiteAplica({ motivos: ['supera_tope'] })).toBe(true);
+    expect(subirLimiteAplica({ motivos: ['supera_cupo'] })).toBe(true);
+    expect(subirLimiteAplica({ motivos: ['supera_tope', 'supera_cupo'] })).toBe(false);
+    expect(subirLimiteAplica({ motivos: ['categoria_no_permitida'] })).toBe(false);
+    expect(subirLimiteAplica({ motivos: [] })).toBe(false);
+  });
+
+  it('subir_limite con tope y cupo a la vez: se rechaza', () => {
+    const ctx: ContextoSolicitud = { ...CTX, motivos: ['supera_tope', 'supera_cupo'] };
+    expect(validarBorrador({ ...borrador(BASE), opciones: OPCIONES }, ctx).ok).toBe(false);
   });
 
   it('subir_limite nulo cuando no aplica: pasa', () => {
