@@ -21,9 +21,9 @@ export type ResultadoGuardia = { ok: true } | { ok: false; motivo: string };
 export const MAX_RESUMEN = 500;
 export const MAX_OPCION = 200;
 
-/** La opción de subir el límite solo existe si el pago excede el tope o el cupo. */
+/** La opción de subir el límite existe solo con exactamente un motivo de monto (tope o cupo), igual que el servidor (S-142). */
 export function subirLimiteAplica(ctx: Pick<ContextoSolicitud, 'motivos'>): boolean {
-  return ctx.motivos.includes('supera_tope') || ctx.motivos.includes('supera_cupo');
+  return ctx.motivos.includes('supera_tope') !== ctx.motivos.includes('supera_cupo');
 }
 
 /**

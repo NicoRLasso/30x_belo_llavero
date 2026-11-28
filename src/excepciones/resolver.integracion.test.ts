@@ -29,6 +29,8 @@ const activa =
   Boolean(process.env.SUPABASE_SECRET_KEY);
 
 describe.skipIf(!activa)('S-118 contra la base real', () => {
+  // Cada llamada al resolver tarda ~1 s contra la base remota.
+  vi.setConfig({ testTimeout: 90_000 });
   const db = activa ? crearClienteAdmin() : (null as never);
   const enviados: { chatId: number; texto: string }[] = [];
   const telegram: TelegramTolerante = {
@@ -203,17 +205,20 @@ describe.skipIf(!activa)('S-118 contra la base real', () => {
     }
   });
 
-  it('subir el tope a 186.000: intento propuesto y llave con el límite nuevo (queda al final)', async () => {
+  it('subir el tope a 186.000: intento propuesto y llave con el límite nuevo (se restaura al final)', async () => {
     const c = await caso(duenoA, llave.id);
-    expect(await resolver(duenoA, c.solicitud, { accion: 'subir_limite', nuevoLimiteCop: 186_000 })).toEqual({
-      tipo: 'ok',
-      estado: 'limite_subido',
-      aviso: 'fallo_envio',
-    });
-    expect(await estados(c)).toEqual({ sol: 'limite_subido', int: 'propuesto' });
-    expect((await llavePorId(llave.id, { cliente: () => db, log: () => undefined }))?.tope_pago_cop).toBe(186_000);
-    // Devuelve la llave a su regla original para las pruebas siguientes.
-    await db.from('llaves').update({ tope_pago_cop: 150_000 }).eq('id', llave.id);
+    try {
+      expect(await resolver(duenoA, c.solicitud, { accion: 'subir_limite', nuevoLimiteCop: 186_000 })).toEqual({
+        tipo: 'ok',
+        estado: 'limite_subido',
+        aviso: 'fallo_envio',
+      });
+      expect(await estados(c)).toEqual({ sol: 'limite_subido', int: 'propuesto' });
+      expect((await llavePorId(llave.id, { cliente: () => db, log: () => undefined }))?.tope_pago_cop).toBe(186_000);
+    } finally {
+      // Devuelve la llave a su regla original para las pruebas siguientes.
+      await db.from('llaves').update({ tope_pago_cop: 150_000 }).eq('id', llave.id);
+    }
   });
 
   it('el intento aprobado paga una sola vez con la función real; otro igual no se beneficia', async () => {
