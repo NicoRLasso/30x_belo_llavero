@@ -1,7 +1,7 @@
 ---
 id: S-116
 titulo: Menú con botones - cuánto me queda, mis pagos y ayuda (sin IA)
-estado: aprobada
+estado: verificado-auto   # falta: probar el menú en Telegram real (Hito 1)
 agente: constructor-backend
 complejidad:
   alcance: 1

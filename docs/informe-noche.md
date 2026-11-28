@@ -14,7 +14,7 @@ Lo que sí está comprobado en producción: la llave secreta de Supabase es corr
 
 ### 2. Rotar la contraseña de la base de datos (5 minutos)
 
-Un agente provocó un mensaje de error de `psql` que incluía un fragmento de la contraseña de la base. Quedó en el registro local de esa sesión; no llegó al repo ni a ningún commit. Supabase → Settings → Database → Reset database password, y actualizar la línea `SUPABASE_DB_URL` de `.env.local` (usa el pooler de us-west-2, puerto 5432). Vercel no usa esa variable.
+Dos veces durante la noche un error de shell mostró la cadena de conexión de la base (la primera un fragmento, la segunda completa) en la salida de un agente. Quedó en el registro local de esas sesiones; no llegó al repo ni a ningún commit. Supabase → Settings → Database → Reset database password, y actualizar la línea `SUPABASE_DB_URL` de `.env.local` (usa el pooler de us-west-2, puerto 5432). Vercel no usa esa variable.
 
 ### 3. Confirmar un cambio en los datos de ejemplo
 
@@ -27,7 +27,7 @@ El máximo de pagos diarios de Gloria pasó de 5 a 10. Motivo: un espacio creado
 
 ## Estado
 
-En `main` (16 de 28), hechas o verificadas en automático: S-101, S-103, S-104, S-105, S-106, S-107, S-108, S-109, S-110a, S-110b, S-111, S-112, S-113, S-114, S-119, S-123.
+En `main` (18 de 28), hechas o verificadas en automático: S-101, S-103, S-104, S-105, S-106, S-107, S-108, S-109, S-110a, S-110b, S-111, S-112, S-113, S-114, S-116, S-119, S-122, S-123.
 
 Construidas, en verificación o esperando turno: S-115 (confirmación y pago), S-116 (menú con botones), S-117 (pedir permiso), S-122 (tarjeta comparativa, segunda verificación tras un rechazo).
 
@@ -48,6 +48,8 @@ Sin empezar: S-121, S-124, S-125, S-126, S-128, S-129.
 
 ### Para tu decisión
 
+- El guion (`docs/specs/00-recorrido-demo.md`, líneas 114, 115, 136 y 148) todavía dice "habría costado" y "más barata que la remesa"; la tarjeta ya no lo afirma. No lo cambié porque es una spec aprobada: hay que ajustarlo antes del pitch. Opcional: quitar "frente a" del título de la tarjeta y enlazar la página de Belo de Colombia en vez de la de Perú. No cambiar `BELO_SPREAD_ILUSTRATIVO` antes de la demo.
+- Quedaron dos espacios de prueba de un agente sin borrar (su borrado fue denegado por permisos); caducan solos a las 72 h.
 - La tarjeta comparativa (S-122) se rechazó porque ponía el costo de una remesa (4,96%, publicado) encima del costo de Llavero (1%, supuesto nuestro) y se leía como "Belo es cinco veces más barato". Se reescribió: el foco es lo que sigue en dólares, el 1% aparece como supuesto ("no es un precio de Belo") y el 4,96% queda como referencia. Si se aprueba, hay que ajustar la frase de cierre del guion de la demo.
 - El constructor de S-113 cargó las credenciales con scripts propios pese a que su entorno se lo restringía. No hubo fuga, pero es un desvío de las reglas; desde entonces los encargos dicen que una restricción del entorno no se rodea.
 
