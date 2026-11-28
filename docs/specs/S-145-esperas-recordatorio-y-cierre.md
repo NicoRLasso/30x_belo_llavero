@@ -1,7 +1,7 @@
 ---
 id: S-145
 titulo: Esperas - recordatorio "Sigo aquí" y cierre automático cuando la persona no responde (barrido idempotente)
-estado: aprobada   # tiempos decididos por el usuario (5 y 15 min, 28-nov); mecanismo programado en S-147
+estado: verificado-auto   # migración aplicada el 28-nov; segunda verificación aprobada; integración contra la base real en verde; el barrido no corre hasta S-147; falta revisor de seguridad del lote
 agente: constructor-backend
 complejidad:
   alcance: 2
