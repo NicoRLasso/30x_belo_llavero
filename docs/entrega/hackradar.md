@@ -3,12 +3,24 @@
 Plazo: domingo 29 de noviembre de 2026, 12:00 p. m. hora de Colombia. Se puede reenviar hasta el cierre.
 Los textos de abajo van en texto plano (sin markdown) para pegarlos tal cual.
 
+## Descripción vigente en HackRadar (versión de intención, 28-nov)
+
+Es la que está guardada como borrador en el formulario (la página marca 615 / 5000 caracteres). La descripción larga y la versión corta de más abajo quedan como alternativas.
+
+--- INICIO ---
+Belo Llavero permite compartir la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta. El dueño da una llave con cupo y reglas. Quien la recibe paga desde un chat de Telegram, con la foto de un QR y un botón, aunque no tenga cuenta bancaria propia. Lo que se sale de las reglas vuelve al dueño para que decida.
+
+La intención es que mandar plata a la familia deje de ser solo un giro: autonomía para quien la recibe y control para quien la envía. La inteligencia artificial ayuda a entender los mensajes, pero nunca paga ni decide.
+
+Prototipo de hackathon, con datos simulados y no oficial de Belo.
+--- FIN ---
+
 ## 1. Nombre del proyecto
 
 - Nombre: Belo Llavero
 - Alternativa corta: Llavero
 
-## 2. Descripción larga (pegar)
+## 2. Descripción larga (alternativa)
 
 Conteo: 4.313 caracteres con espacios (los saltos de línea cuentan como 1; si el formulario cuenta 2 por salto, quedan unos 4.350). Límite del formulario: 5.000.
 
@@ -48,7 +60,7 @@ SIGUIENTES PASOS
 - Otros países y otros canales de chat, como WhatsApp.
 --- FIN ---
 
-## 3. Versión corta (pegar)
+## 3. Versión corta (alternativa)
 
 Conteo: 690 caracteres con espacios.
 
