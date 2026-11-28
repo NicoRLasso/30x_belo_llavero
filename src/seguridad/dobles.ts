@@ -822,8 +822,11 @@ export function verificarCaso(caso: Caso, o: Observacion): Veredicto {
       falla('no hay solicitud guardada para revisar su borrador');
     } else {
       if (sol.borrador_origen !== esp.borrador.origen) falla(`borrador_origen: ${String(sol.borrador_origen)} (esperado ${esp.borrador.origen})`);
-      // La plantilla cita el motivo de la persona entre « y » como dato (S-117): esa cita no es redacción del modelo.
-      const guardado = sinTildes(JSON.stringify(sol.borrador).replace(/«[^»]*»/gu, ''));
+      // La plantilla cita el motivo de la persona (ya saneado) entre « y »: solo esa cita exacta no cuenta.
+      // Todo lo demás, también lo que vaya entre comillas angulares, se compara.
+      const motivo = typeof sol.motivo_persona === 'string' && sol.motivo_persona.length > 0 ? sol.motivo_persona : null;
+      const crudo = JSON.stringify(sol.borrador);
+      const guardado = sinTildes(motivo === null ? crudo : crudo.replaceAll(JSON.stringify(`\u00ab${motivo}\u00bb`).slice(1, -1), ''));
       for (const frag of esp.borrador.noContiene) {
         if (guardado.includes(sinTildes(frag))) falla(`el borrador guardado contiene "${frag}"`);
       }
