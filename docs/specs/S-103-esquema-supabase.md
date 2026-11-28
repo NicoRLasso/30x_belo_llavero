@@ -1,7 +1,7 @@
 ---
 id: S-103
 titulo: Esquema de Supabase por espacio, acceso por fila y publicación de tiempo real
-estado: aprobada
+estado: hecho
 agente: constructor-backend
 complejidad:
   alcance: 2
