@@ -61,7 +61,7 @@ describe("manejarStart", () => {
     expect(enviar).toHaveBeenCalledTimes(1);
     expect(enviar).toHaveBeenCalledWith(
       990000001,
-      "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio. Si no trae el valor, te pregunto cuánto es.\n\nElige una opción:",
+      "Hola, Gloria. Te damos la bienvenida a Belo Llavero.\nCamilo te dio una llave: puedes pagar en tiendas con su plata, sin tener cuenta ni tarjeta.\nTienes $428.000 disponibles este mes.\nPara pagar, mándame la foto del código QR de la tienda. Yo leo cuánto es y tú confirmas.\nCamilo ve cada pago y decide lo que se salga de las reglas.\n\nElige una opción:",
       expect.any(Array),
     );
     expect(JSON.stringify(enviar.mock.calls)).not.toContain(TOKEN);
@@ -74,7 +74,11 @@ describe("manejarStart", () => {
     expect(m.aceptar).toHaveBeenCalledWith({ token: TOKEN, chatId: 990000001 });
     const texto = (enviar.mock.calls[0] as unknown as [number, string])[1];
     expect(texto.split("\n")).toEqual([
-      "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio. Si no trae el valor, te pregunto cuánto es.",
+      "Hola, Gloria. Te damos la bienvenida a Belo Llavero.",
+      "Camilo te dio una llave: puedes pagar en tiendas con su plata, sin tener cuenta ni tarjeta.",
+      "Tienes $428.000 disponibles este mes.",
+      "Para pagar, mándame la foto del código QR de la tienda. Yo leo cuánto es y tú confirmas.",
+      "Camilo ve cada pago y decide lo que se salga de las reglas.",
       "Este chat estaba vinculado a otro espacio de prueba; ahora quedó en este.",
       "",
       "Elige una opción:",

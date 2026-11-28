@@ -40,7 +40,7 @@ Cifras de ejemplo calculadas con la TRM del 26-nov-2026 (3.630,89, técnico §8)
 
 - Panel: saldo de Camilo, cerca de **1.121 USDC** (dólares digitales), con el depósito ACH de 1.250 USDC en su actividad. Gloria ya usaba su llave este mes ($372.000 pagados, datos de ejemplo) pero **cambió de celular**: su llave aparece **Invitada** con la nota "Cambió de celular: Camilo la vuelve a invitar".
 - Camilo toca **Invitar** y aparece un enlace de un solo uso que caduca en 24 horas. Se abre con un clic en Telegram Desktop; **el QR del enlace no se proyecta** (queda detrás de "Mostrar QR").
-- Telegram: Gloria abre el enlace. El bot: "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio. Si no trae el valor, te pregunto cuánto es." Después, "Elige una opción:" con botones: ¿Cuánto me queda? · Mis pagos · Ayuda.
+- Telegram: Gloria abre el enlace. El bot: "Hola, Gloria. Te damos la bienvenida a Belo Llavero. Camilo te dio una llave: puedes pagar en tiendas con su plata, sin tener cuenta ni tarjeta. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del código QR de la tienda. Yo leo cuánto es y tú confirmas. Camilo ve cada pago y decide lo que se salga de las reglas." Después, "Elige una opción:" con botones: ¿Cuánto me queda? · Mis pagos · Ayuda.
 - La ayuda está siempre a la mano: `/ayuda`, el botón, la palabra "ayuda" y el menú de comandos del bot (`/cupo`, `/pagos`, `/ayuda`).
 - Panel, sin recargar: la llave pasa a **Activa**.
 
