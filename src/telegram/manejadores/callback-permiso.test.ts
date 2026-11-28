@@ -447,7 +447,8 @@ describe('vencimiento de la conversación', () => {
   it('conversación vencida: no hay conversación y "Enviar sin motivo" pide empezar de nuevo', async () => {
     const deps = depsDe();
     await manejarCallbackPermiso(ctxCallback(INTENTO_ID), deps);
-    ahora = new Date(AHORA0.getTime() + 11 * 60_000);
+    // S-145: la conversación vive 20 minutos (el barrido de esperas la cierra a los 15).
+    ahora = new Date(AHORA0.getTime() + 21 * 60_000);
     expect(await conversaciones(deps).leer(CHAT)).toBeNull();
     await manejarCallbackPermiso(ctxCallback(`${INTENTO_ID}:sin`), deps);
     expect(ultimo()).toBe('Se acabó el tiempo para escribir el motivo. Toca de nuevo el botón para pedir permiso.');

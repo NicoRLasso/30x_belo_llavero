@@ -123,6 +123,10 @@ export type FilaIntentoPago = {
   texto_persona: string | null;
   telegram_message_id: number | null;
   creado_en: string;
+  /** S-145 (`20261128000700_esperas.sql`): recordatorio reclamado por el barrido de esperas. */
+  recordado_en: string | null;
+  /** S-145: el barrido canceló el intento por falta de respuesta. */
+  cerrado_por_espera_en: string | null;
 };
 
 export type FilaBeloPago = {
@@ -169,6 +173,8 @@ export type FilaSolicitudExcepcion = {
   estado: EstadoSolicitud;
   resuelta_en: string | null;
   creado_en: string;
+  /** S-145/S-146: aviso "el dueño todavía no responde" reclamado por el barrido. */
+  aviso_espera_en: string | null;
 };
 
 export type FilaUsoIa = {
@@ -200,6 +206,10 @@ export type FilaConversacion = {
   estado: EstadoConversacion;
   contexto: Json;
   expira_en: string;
+  /** S-145: recordatorio reclamado por el barrido de esperas. */
+  recordado_en: string | null;
+  /** S-145: inicio de la espera; `fijar` lo reinicia en cada upsert. */
+  creado_en: string;
 };
 
 export type FilaAuditoria = {
@@ -239,19 +249,27 @@ export type BaseDatos = {
       belo_swaps: Tabla<FilaBeloSwap, "id" | "creado_en" | "estado">;
       intentos_pago: Tabla<
         FilaIntentoPago,
-        "id" | "qr_trxid" | "swap_id" | "estado" | "texto_persona" | "telegram_message_id" | "creado_en"
+        | "id"
+        | "qr_trxid"
+        | "swap_id"
+        | "estado"
+        | "texto_persona"
+        | "telegram_message_id"
+        | "creado_en"
+        | "recordado_en"
+        | "cerrado_por_espera_en"
       >;
       belo_pagos: Tabla<FilaBeloPago, "id" | "qr_trxid" | "creado_en">;
       movimientos: Tabla<FilaMovimiento, "id" | "excepcion_id" | "huella" | "creado_en">;
       solicitudes_excepcion: Tabla<
         FilaSolicitudExcepcion,
-        "id" | "motivo_persona" | "estado" | "resuelta_en" | "creado_en"
+        "id" | "motivo_persona" | "estado" | "resuelta_en" | "creado_en" | "aviso_espera_en"
       >;
       uso_ia: Tabla<FilaUsoIa, "llamadas">;
       uso_ia_dueno: Tabla<FilaUsoIaDueno, "llamadas">;
       uso_ia_global: Tabla<FilaUsoIaGlobal, "llamadas">;
       telegram_updates: Tabla<FilaTelegramUpdate, "recibido_en">;
-      conversaciones: Tabla<FilaConversacion, "contexto">;
+      conversaciones: Tabla<FilaConversacion, "contexto" | "recordado_en" | "creado_en">;
       auditoria: Tabla<FilaAuditoria, "id" | "llave_id" | "datos" | "creado_en">;
     };
     Views: { [_ in never]: never };
