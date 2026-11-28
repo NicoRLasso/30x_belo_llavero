@@ -1,7 +1,7 @@
 ---
 id: S-167
 titulo: Verificación simulada (2 de 3) - canjear el enlace en el servidor y pagar UNA vez por src/pagos/confirmar.ts
-estado: aprobada
+estado: verificado-auto   # verificada (punta a punta local e integración real) y revisada por seguridad; falta Telegram real
 agente: constructor-backend
 complejidad:
   alcance: 2          # cambia el tipo del primer parámetro de confirmarPago (contrato compartido), rutas nuevas y la prueba de estructura
