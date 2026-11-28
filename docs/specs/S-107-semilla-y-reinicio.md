@@ -1,7 +1,7 @@
 ---
 id: S-107
 titulo: Siembra atómica del espacio con datos de ejemplo, reinicio propio y estado por HTTP
-estado: aprobada
+estado: verificado-auto   # falta: repetir contra producción; confirmar con el usuario max_pagos_dia de Gloria (5 -> 10)
 agente: constructor-backend
 complejidad:
   alcance: 1

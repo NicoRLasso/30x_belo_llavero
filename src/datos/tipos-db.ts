@@ -247,6 +247,21 @@ export type BaseDatos = {
         Args: { p_intento: string; p_swap: string; p_clave: string };
         Returns: Json;
       };
+      /** S-107 (`20261128000300_sembrar.sql`). Solo service_role. true si sembró. */
+      sembrar_espacio: {
+        Args: { p_dueno: string };
+        Returns: boolean;
+      };
+      /** S-107, interna: como sembrar_espacio con "ahora" inyectado (pruebas). */
+      sembrar_espacio_en: {
+        Args: { p_dueno: string; p_ahora: string };
+        Returns: boolean;
+      };
+      /** S-107. Devuelve si conservó el vínculo de Gloria. */
+      reiniciar_espacio: {
+        Args: { p_dueno: string; p_mantener_vinculo?: boolean };
+        Returns: boolean;
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
