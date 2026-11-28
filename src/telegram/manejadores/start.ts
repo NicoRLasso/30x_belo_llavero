@@ -9,6 +9,7 @@
 import { aceptarInvitacion } from "@/vinculacion/invitaciones";
 import type { ContextoBot, DepsBot } from "../contexto";
 import { MENSAJE_SIN_LLAVE } from "../enrutador";
+import { enviarMenu } from "../menu";
 import {
   MENSAJE_INVITACION_INVALIDA,
   MENSAJE_LLAVE_NO_ACTIVA,
@@ -27,7 +28,7 @@ export async function manejarStart(ctx: ContextoBot, deps: DepsBot): Promise<voi
 
   if (args.length === 0) {
     if (!ctx.llave) await deps.telegram.enviar(ctx.chatId, MENSAJE_SIN_LLAVE);
-    else if (ctx.llave.estado === "activa") await deps.telegram.enviar(ctx.chatId, MENSAJE_YA_TIENES_LLAVE);
+    else if (ctx.llave.estado === "activa") await enviarMenu(ctx, deps, MENSAJE_YA_TIENES_LLAVE);
     else await deps.telegram.enviar(ctx.chatId, MENSAJE_LLAVE_NO_ACTIVA);
     return;
   }
@@ -43,8 +44,9 @@ export async function manejarStart(ctx: ContextoBot, deps: DepsBot): Promise<voi
     await deps.telegram.enviar(ctx.chatId, mensajeRechazo(r.motivo));
     return;
   }
-  await deps.telegram.enviar(
-    ctx.chatId,
+  await enviarMenu(
+    ctx,
+    deps,
     mensajeBienvenida({
       nombreLlave: r.llave.nombre,
       nombreDueno: r.nombreDueno,
