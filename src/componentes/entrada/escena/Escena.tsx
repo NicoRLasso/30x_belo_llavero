@@ -30,10 +30,10 @@ export function Escena() {
       className="relative m-0 aspect-[16/10] w-full overflow-hidden rounded-tarjeta bg-carbon-2"
     >
       <EscenaIsometrica className="size-full" />
-      <p aria-hidden="true" className="absolute left-2 top-2 rounded-full bg-noche/80 px-2.5 py-1 text-xs font-medium text-texto">
+      <p aria-hidden="true" className="absolute bottom-2 left-2 rounded-full bg-noche/80 px-2.5 py-1 text-xs font-medium text-texto">
         {TEXTOS.escenaAfuera}
       </p>
-      <p aria-hidden="true" className="absolute right-2 top-2 max-w-[48%] rounded-2xl bg-noche/80 px-2.5 py-1 text-right text-xs font-medium leading-snug text-texto">
+      <p aria-hidden="true" className="absolute bottom-2 right-2 max-w-[48%] rounded-2xl bg-noche/80 px-2.5 py-1 text-right text-xs font-medium leading-snug text-texto">
         {TEXTOS.escenaTienda}
       </p>
     </figure>
