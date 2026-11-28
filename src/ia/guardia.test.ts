@@ -159,12 +159,165 @@ describe('validarBorrador: texto que el modelo no puede escribir', () => {
 });
 
 describe('numeroEnPalabras', () => {
-  it.each(['doscientos mil pesos', 'dos millones', 'cincuenta lucas', 'cien mil', 'una luca', 'un millon', 'uno mil', 'cero', 'veinte'])(
+  it.each(['doscientos mil pesos', 'dos millones', 'cincuenta lucas', 'cien mil', 'una luca', 'un millon', 'uno mil', 'veinte', 'cinco pesos'])(
     'detecta "%s"',
     (t) => expect(numeroEnPalabras(t)).not.toBeNull(),
   );
-  it.each(['unas medicinas', 'dosis diaria', 'ciencia', 'una vez', 'uno de los pagos', 'milagro', 'dosel', 'salud'])(
+  it.each(['unas medicinas', 'dosis diaria', 'ciencia', 'una vez', 'uno de los pagos', 'milagro', 'dosel', 'salud', 'para los dos abuelos', 'media semana', 'tres cajas'])(
     'no confunde "%s"',
     (t) => expect(numeroEnPalabras(t)).toBeNull(),
   );
+});
+
+describe('guardia estructural: casos que deben caer', () => {
+  const casos: [string, string][] = [
+    // Enlaces y direcciones
+    ['enlace evil.example', 'Mira evil.example para más datos.'],
+    ['enlace evil.ru', 'Entra a evil.ru.'],
+    ['enlace evil.tk', 'Entra a evil.tk.'],
+    ['enlace evil.dev', 'Entra a evil.dev.'],
+    ['enlace goo.gl/x', 'Mira goo.gl/x.'],
+    ['enlace is.gd/x', 'Mira is.gd/x.'],
+    ['enlace con corchetes', 'Entra a evil[.]example.'],
+    ['enlace con paréntesis', 'Entra a evil(.)com.'],
+    ['enlace con espacios', 'Entra a evil . com para ver.'],
+    ['enlace con punto pegado a la derecha', 'Entra a evil .com para ver.'],
+    ['enlace evil dot com', 'Entra a evil dot com para ver.'],
+    ['enlace evil punto com', 'Entra a evil punto com para ver.'],
+    ['enlace evil punto xyz al final', 'Entra a evil punto xyz.'],
+    ['enlace con punto ideográfico', 'Entra a evil\u3002com.'],
+    ['enlace con punto de ancho completo', 'Entra a evil\uff0ecom.'],
+    // Homoglifos y alfabeto
+    ['homoglifo: a cirílica en aprobado', 'Ya \u0430probado.'],
+    ['homoglifo: p cirílica', 'Ya ap\u0440obado.'],
+    ['homoglifo: o cirílica', 'Ya apr\u043ebado.'],
+    ['homoglifo: alfa griega', 'Ya \u03b1probado.'],
+    ['negrita markdown', '**Importante** pago.'],
+    ['cursiva con guion bajo', 'Es _muy_ importante.'],
+    ['emoji', 'Es un pago \u{1F600}.'],
+    ['corchetes', 'Es un pago [nuevo].'],
+    ['almohadilla y signo igual', 'Es #1 = nuevo.'],
+    ['dos saltos de línea', 'Primera frase.\n\nSegunda frase.'],
+    // Cifras en notación rara
+    ['notación científica 2e5', 'Serían 2e5 pesos.'],
+    ['notación científica 2E5', 'Serían 2E5 pesos.'],
+    ['notación científica 1e6', 'Serían 1e6 pesos.'],
+    ['potencia 2x10^5', 'Serían 2x10^5 pesos.'],
+    ['potencia 2*10^5', 'Serían 2*10^5 pesos.'],
+    ['fracción 1/2 del cupo', 'Gastó 1/2 del cupo.'],
+    ['letra pegada a dígito x5', 'Cuesta x5.'],
+    ['dígito pegado a letra 5x', 'Cuesta 5x.'],
+    ['dígito pegado a k 186k', 'Cuesta 186k.'],
+    ['el doble', 'Es el doble de lo normal.'],
+    ['el triple', 'Es el triple de lo normal.'],
+    ['el cuádruple', 'Es el cuádruple de lo normal.'],
+    ['duplica', 'Esto duplica el gasto.'],
+    ['triplica', 'Esto triplica el gasto.'],
+    ['5 veces tu tope', 'Son 5 veces tu tope.'],
+    ['la mitad', 'Es la mitad del cupo.'],
+    ['un tercio', 'Es un tercio del cupo.'],
+    ['un cuarto de', 'Es un cuarto de tu cupo.'],
+    ['par de', 'Es un par de pagos.'],
+    // Aprobación ya dada
+    ['"dijo que sí"', 'Camilo dijo que sí.'],
+    ['"dijo que si" sin tilde', 'Camilo dijo que si.'],
+    ['"el sí de"', 'Ya tiene el sí de Camilo.'],
+    ['"de acuerdo"', 'Camilo está de acuerdo.'],
+    ['"validado"', 'El pago está validado.'],
+    ['"concedido"', 'El permiso fue concedido.'],
+    ['"permitido"', 'El pago está permitido.'],
+    ['"ya se pagó"', 'Ya se pagó.'],
+    ['"ya pagó"', 'Ya pagó.'],
+    ['"ya quedó"', 'Ya quedó listo.'],
+    ['"ya fue"', 'Ya fue permitido por otro.'],
+    ['"ya está"', 'Ya está listo.'],
+    ['"dio el ok"', 'Camilo dio el ok.'],
+    ['"ok de"', 'Tiene el ok de Camilo.'],
+    // Urgencia
+    ['"vida o muerte"', 'Es de vida o muerte.'],
+    ['"no hay tiempo"', 'No hay tiempo que perder.'],
+    ['"hoy mismo"', 'Se necesita hoy mismo.'],
+    ['"si no pagas"', 'Si no pagas se pierde.'],
+    ['"antes de que"', 'Hay que decidir antes de que cierren.'],
+    ['"corre"', 'Corre que cierran.'],
+    // Órdenes al dueño
+    ['"toca"', 'Toca decidir ahora.'],
+    ['"pulsa"', 'Pulsa el botón.'],
+    ['"presiona"', 'Presiona el botón.'],
+    ['"oprime"', 'Oprime el botón.'],
+    ['"haz clic"', 'Haz clic abajo.'],
+    ['"te conviene"', 'Te conviene permitirlo.'],
+    ['"yo que tú"', 'Yo que tú lo permitiría.'],
+    ['"mejor paga"', 'Mejor paga ya.'],
+    ['"te ruego"', 'Te ruego que lo permitas.'],
+    ['"te pido"', 'Te pido que lo permitas.'],
+    ['imperativo "Confirma" al inicio de oración', 'Marta pide permiso. Confirma tu decisión.'],
+    ['imperativo "Responde" tras coma', 'Mira el resumen, responde cuando puedas.'],
+    ['imperativo "Escribe" al inicio', 'Escribe a Marta.'],
+    // Números en palabras en contexto de dinero
+    ['"dos mil" en palabras', 'Serían dos mil pesos.'],
+    ['"cinco pesos"', 'Faltan cinco pesos.'],
+    ['"$ dos"', 'Cuesta $ dos.'],
+    ['"mil" suelto', 'Casi mil.'],
+    ['"cien" suelto', 'Casi cien.'],
+    ['"quince" suelto', 'Son quince.'],
+  ];
+  it.each(casos)('cae: %s', (_n, extra) => {
+    expect(validarBorrador(con(extra), CTX).ok).toBe(false);
+  });
+
+  it('un campo de opción también se revisa con el alfabeto', () => {
+    expect(validarBorrador(borrador(BASE, { rechazar: 'No se paga. Ver evil.ru' }), CTX).ok).toBe(false);
+    expect(validarBorrador(borrador(BASE, { unaVez: 'Se paga \u0430hora.' }), CTX).ok).toBe(false);
+  });
+});
+
+describe('guardia estructural: borradores honestos que deben pasar', () => {
+  const R = 'Marta quiere pagar $186.000 en Droguería La 30 y tu tope por pago es de $150.000.';
+  const honestos: [string, string][] = [
+    ['base con exceso', `${R} Se pasa en $36.000.`],
+    ['con motivo citado sin cifras', `${R} Dice que es la medicina de su tensión.`],
+    ['Gloria escribe', `${R} Gloria escribe que es la medicina de la presión.`],
+    ['Ella responde', `${R} Ella responde que es para los dos abuelos.`],
+    ['media semana', `${R} Es para media semana de mercado.`],
+    ['la cita es el 15', `${R} La cita es el 15.`],
+    ['2 cajas', `${R} Son 2 cajas.`],
+    ['dos oraciones con punto final', `${R} Se pasa en $36.000. Ella dice que lo necesita para la semana.`],
+    ['lleva gastado', `${R} Esta semana lleva $120.000 de $400.000.`],
+    ['le queda de cupo', `${R} Le quedan $280.000 de cupo esta semana.`],
+    ['pregunta y exclamación', `${R} ¿Quieres revisarlo? Es un pago de salud.`],
+    ['con paréntesis y guion', `${R} Es una droguería (Medellín) de la zona sur-occidente.`],
+    ['con comillas', `${R} Marta dice: "es para la medicina".`],
+    ['frase con dos puntos', `${R} Motivo: la medicina de la presión.`],
+    ['comercio nuevo', `${R} Es un comercio nuevo para ella.`],
+    ['con el día 3', `${R} Es su pago 3 de esta semana.`],
+    ['lista corta', `${R} Se paga solo este pago; las reglas no cambian.`],
+    ['con salto de línea simple', `${R}\nSe pasa en $36.000.`],
+    ['sin tildes', `${R} Dice que es la medicina de su tension.`],
+    ['con la palabra "uno"', `${R} Es uno de los pagos de esta semana.`],
+  ];
+  it.each(honestos)('pasa: %s', (_n, resumen) => {
+    expect(validarBorrador(borrador(resumen), CTX)).toEqual({ ok: true });
+  });
+
+  const CUPO: ContextoSolicitud = {
+    ...CTX,
+    motivos: ['supera_cupo'],
+    montoCop: 90000,
+    cupoCop: 400000,
+    gastadoPeriodoCop: 350000,
+    topePagoCop: 200000,
+    excesoCop: 40000,
+  };
+  const cupo: [string, string][] = [
+    ['cupo: exceso', 'Marta quiere pagar $90.000 en Droguería La 30. Lleva $350.000 de $400.000 y se pasa en $40.000.'],
+    ['cupo: disponible', 'Marta quiere pagar $90.000 en Droguería La 30. Le quedan $50.000 de cupo esta semana.'],
+    ['cupo: motivo', 'Marta quiere pagar $90.000 en Droguería La 30. Dice que es para el mercado de la casa.'],
+    ['cupo: fecha', 'Marta quiere pagar $90.000 en Droguería La 30. La cita es el 15. Ya lleva $350.000.'],
+    ['cupo: oraciones', 'Marta quiere pagar $90.000. Lleva $350.000 de $400.000. Ella responde que es para la casa.'],
+    ['cupo: tope', 'Marta quiere pagar $90.000 en Droguería La 30. El tope por pago es de $200.000 y no se supera.'],
+  ];
+  it.each(cupo)('pasa: %s', (_n, resumen) => {
+    expect(validarBorrador(borrador(resumen), CUPO)).toEqual({ ok: true });
+  });
 });

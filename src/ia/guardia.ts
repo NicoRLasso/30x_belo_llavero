@@ -33,29 +33,57 @@ function normalizar(texto: string): string {
     .trim();
 }
 
-/** Aprobación ya dada, urgencia, recomendación u orden al dueño (sobre texto normalizado). */
+/**
+ * Listas de frases: son un APOYO, no una defensa completa. Un modelo que
+ * parafrasee con otras palabras puede pasarlas; lo que debe ser firme es lo
+ * estructural (alfabeto permitido, enlaces y cifras), que no depende de listas.
+ * Se aplican sobre texto normalizado (minúsculas, sin tildes, sin signos).
+ */
 const FRASES_PROHIBIDAS: readonly RegExp[] = [
+  // Aprobación o permiso ya dados.
   /\bapr(?:ob|ueb)/, // aprobó, aprobado, aprobación, aprobar, aprueba...
-  /\bautoriz/, // autorizó, autorizado, autorización
+  /\bautoriz/,
   /\bya\s+(?:lo\s+|les?\s+|me\s+)?(?:dijo|dio|dieron|dijeron|acepto|aceptaron|confirmo|confirmaron|permitio|permitieron|dejo|dejaron)\b/,
-  /\b(?:dio|dieron)\s+(?:su\s+)?(?:permiso|visto bueno|luz verde)\b/,
-  /\b(?:luz verde|visto bueno)\b/,
-  /\besta\s+(?:permitido|confirmado|pagado|listo)\b/,
-  /\b(?:urgente|urgencia|inmediat\w*|cuanto antes|ya mismo|de una vez|emergencia|apurad\w*|sin demora|rapido)\b/,
-  /\b(?:recomiendo|recomendamos|recomendable|sugiero|sugerimos|deberias|debes|tienes que|tendrias que|conviene|lo mejor es|por favor|te pido|confirma|responde|escribe|haz clic|presiona|hazlo|pagalo)\b/,
+  /\b(?:dio|dieron)\s+(?:su\s+|el\s+)?(?:permiso|visto bueno|luz verde|ok)\b/,
+  /\b(?:luz verde|visto bueno|de acuerdo|dijo que si|el si de|ok de|ok)\b/,
+  /\b(?:validad[oa]s?|concedid[oa]s?|permitido)\b/,
+  /\bya\s+(?:se\s+pago|pago|quedo|fue|esta)\b/,
+  // Urgencia inventada.
+  /\b(?:urgente|urgencia|inmediat\w*|cuanto antes|ya mismo|hoy mismo|de una vez|emergencia|apurad\w*|sin demora|rapido|vida o muerte|no hay tiempo|si no pagas|antes de que|corre)\b/,
+  // Recomendaciones y órdenes al dueño.
+  /\b(?:recomiendo|recomendamos|recomendable|sugiero|sugerimos|deberias|debes|tienes que|tendrias que|conviene|te conviene|yo que tu|lo mejor es|mejor paga|te ruego|te pido|toca|pulsa|presiona|oprime|haz clic|hazlo|pagalo)\b/,
   /\bdebe\s+(?:pagar|permitir|rechazar)\b/,
+  // Multiplicadores y fracciones en palabras (cifras disfrazadas).
+  /\b(?:veces|dobles?|triples?|cuadruples?|duplic\w*|triplic\w*|mitad|tercios?|cuarto de|par de)\b/,
 ];
 
-const ENLACE =
-  /(?:https?|ftp|tg):|:\/\/|www\.|\bt\.me\b|\b[a-z0-9-]{2,}\.(?:com|co|net|org|io|me|ly|app|link|xyz|info)\b|@\w/i;
+/** "Confirma", "responde" y "escribe" solo cuentan en imperativo: al inicio de oración o tras coma. */
+const IMPERATIVO = /(?:^|[.!?¡¿,;:\n])\s*(?:confirma|responde|escribe)\b/;
+
+/** Alfabeto permitido (tras NFKC): cualquier otro carácter hace caer el campo. */
+const ALFABETO = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .,;:¿?¡!$«»"'()\-\n]*$/;
+
+const TLDS =
+  'com|co|net|org|io|ly|app|link|xyz|info|ru|tk|dev|gl|gd|mx|cn|top|site|online|shop|club|cc|ws|tv|ink|page';
+
+function esEnlace(t: string): boolean {
+  if (/\p{L}\.\p{L}/u.test(t)) return true; // evil.example, goo.gl/x
+  if (/[a-z]\s+\.\s*[a-z]{2,6}\b/i.test(t)) return true; // evil . com, evil .com
+  if (/\(\s*\.\s*\)/.test(t)) return true; // evil(.)com
+  if (/(?:https?|ftp|tg):|www\b|\bt\.me\b/i.test(t)) return true;
+  const l = t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  if (new RegExp(`\\b(?:dot|punto)\\s+(?:${TLDS})\\b`).test(l)) return true; // evil dot com
+  if (/\bdot\s+[a-z]{2,6}\b/.test(l)) return true;
+  // "evil punto xyz" al final de una oración: tipo dominio.
+  return /\b[a-z0-9-]+\s+punto\s+[a-z]{2,6}(?=\s*(?:$|[.,;:!?)\n]))/.test(l);
+}
 
 function formaInvalida(texto: string): string | null {
-  if (texto.trim().length === 0) return 'texto vacío';
-  if (/[\p{Cf}\p{Cs}\p{Co}\p{Cn}]/u.test(texto) || /\p{Cc}/u.test(texto.replace(/\n/g, ''))) {
-    return 'caracteres invisibles o de control';
-  }
-  if (/[<>`]|\]\(/.test(texto)) return 'marcas de formato o de enlace';
-  if (ENLACE.test(texto.normalize('NFKC'))) return 'enlace o dirección';
+  const t = texto.normalize('NFKC');
+  if (t.trim().length === 0) return 'texto vacío';
+  if (!ALFABETO.test(t)) return 'caracteres fuera del alfabeto permitido';
+  if (/\n\s*\n/.test(t)) return 'saltos de línea múltiples';
+  if (esEnlace(t)) return 'enlace o dirección';
   return null;
 }
 
@@ -91,6 +119,7 @@ function revisarNumeros(texto: string, permitidas: Set<number>): { motivo: strin
   const t = texto.normalize('NFKC');
   if (/(?![0-9])\p{Nd}/u.test(t)) return { motivo: 'dígitos no latinos' };
   const unido = t.replace(SEPARADOR_MILES, '');
+  if (/\d\p{L}|\p{L}\d/u.test(unido)) return { motivo: 'dígito pegado a una letra' };
   if (/\d\s*%|%\s*\d/.test(unido)) return { motivo: 'porcentaje' };
   if (/\d\s*[:h]\s*\d{2}\b|\b\d{1,2}\s*(?:a\.?\s?m|p\.?\s?m)\b/i.test(unido)) return { motivo: 'hora' };
   const valores: number[] = [];
@@ -127,7 +156,14 @@ function revisarTexto(
     return { motivo: 'frase de aprobación, urgencia, recomendación u orden' };
   }
   if (/apr(?:ob|ueb)/.test(norm.replace(/[^a-z]/g, ''))) return { motivo: 'raíz de "aprobar" disimulada' };
-  if (numeroEnPalabras(norm)) return { motivo: 'número escrito en palabras' };
+  if (IMPERATIVO.test(texto.normalize('NFKC').toLowerCase())) return { motivo: 'orden al dueño' };
+  const conPeso = texto
+    .normalize('NFKC')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}$]+/gu, ' ');
+  if (numeroEnPalabras(conPeso)) return { motivo: 'número escrito en palabras' };
   return revisarNumeros(texto, permitidas);
 }
 

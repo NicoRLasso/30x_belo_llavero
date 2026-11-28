@@ -1,32 +1,43 @@
 /**
- * Detecta números escritos en palabras (es-CO) en un texto ya normalizado
- * (minúsculas, sin tildes). Con límites de palabra para no rechazar "unas",
- * "dosis" ni "ciencia". Es un apoyo contra cifras disfrazadas, no una defensa
- * completa: el modelo recibe la orden de escribir cifras solo con dígitos.
+ * Detecta números escritos en palabras (es-CO) en un texto normalizado
+ * (minúsculas, sin tildes, signos cambiados por espacios; el `$` se conserva).
+ * Con límites de palabra para no rechazar "unas", "dosis" ni "ciencia".
+ *
+ * - Siempre caen: once en adelante, decenas, centenas, "mil", "millón",
+ *   "lucas", "palos", "docena"…
+ * - Del cero al diez ("dos", "cinco") solo caen en contexto de dinero: tras
+ *   `$` o seguidos de "mil", "millón", "pesos", "lucas", "palos"…
+ *   ("para los dos abuelos" pasa).
+ * Es un apoyo contra cifras disfrazadas, no una defensa completa: el modelo
+ * recibe la orden de escribir cifras solo con dígitos.
  */
 
-const UNIDADES = ['cero', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
-const ONCE_A_VEINTE = [
-  'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciseis', 'diecisiete', 'dieciocho', 'diecinueve',
+const PEQUENOS = ['cero', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
+const ONCE_EN_ADELANTE = [
+  'once', 'doce', 'trece', 'catorce', 'quince', 'dieciseis', 'diecisiete', 'dieciocho', 'diecinueve',
   'veinte', 'veintiun', 'veintiuno', 'veintiuna', 'veintidos', 'veintitres', 'veinticuatro', 'veinticinco',
   'veintiseis', 'veintisiete', 'veintiocho', 'veintinueve',
-];
-const DECENAS = ['treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
-const CENTENAS = [
+  'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa',
   'cien', 'ciento', 'doscientos', 'doscientas', 'trescientos', 'trescientas', 'cuatrocientos', 'cuatrocientas',
   'quinientos', 'quinientas', 'seiscientos', 'seiscientas', 'setecientos', 'setecientas', 'ochocientos',
   'ochocientas', 'novecientos', 'novecientas',
+  'mil', 'millon', 'millones', 'billon', 'billones', 'docena', 'docenas', 'lucas', 'luca', 'palos', 'palo',
 ];
-const GRANDES = ['mil', 'millon', 'millones', 'billon', 'billones', 'docena', 'docenas', 'lucas', 'luca', 'palos', 'palo'];
+const DINERO = 'mil|millon|millones|pesos|peso|lucas|luca|palos|palo|cop|dolares|dolar|usd';
 
-const SIMPLES = [...UNIDADES, ...ONCE_A_VEINTE, ...DECENAS, ...CENTENAS, ...GRANDES];
-const PATRON_SIMPLE = new RegExp(`(?<![a-z0-9])(?:${SIMPLES.join('|')})(?![a-z0-9])`);
-// "uno"/"una"/"un" solo cuentan si multiplican: "una luca" ya lo cubre GRANDES.
-const PATRON_UNO = /(?<![a-z0-9])(?:uno|una|un)\s+(?:mil|millon|millones)(?![a-z0-9])/;
-const PATRON_PORCIENTO = /(?<![a-z0-9])(?:por\s+ciento|porcentaje|mitad|medio|media)(?![a-z0-9])/;
+const SIEMPRE = new RegExp(`(?<![a-z0-9])(?:${ONCE_EN_ADELANTE.join('|')})(?![a-z0-9])`);
+const PEQUENO_CON_DINERO = new RegExp(
+  `(?<![a-z0-9])(?:${PEQUENOS.join('|')}|uno|una|un)\\s+(?:${DINERO})(?![a-z0-9])`,
+);
+const PEQUENO_TRAS_PESO = new RegExp(`\\$\\s*(?:${PEQUENOS.join('|')}|uno|una|un)(?![a-z0-9])`);
+const PORCIENTO = /(?<![a-z0-9])(?:por\s+ciento|porcentaje)(?![a-z0-9])/;
 
-/** Devuelve la primera palabra-número encontrada o null. `normalizado`: minúsculas y sin tildes. */
+/** Devuelve la primera palabra-número encontrada o null. */
 export function numeroEnPalabras(normalizado: string): string | null {
-  const m = PATRON_UNO.exec(normalizado) ?? PATRON_SIMPLE.exec(normalizado) ?? PATRON_PORCIENTO.exec(normalizado);
+  const m =
+    SIEMPRE.exec(normalizado) ??
+    PEQUENO_CON_DINERO.exec(normalizado) ??
+    PEQUENO_TRAS_PESO.exec(normalizado) ??
+    PORCIENTO.exec(normalizado);
   return m ? m[0] : null;
 }
