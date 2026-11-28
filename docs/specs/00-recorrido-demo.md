@@ -115,17 +115,7 @@ IA: compara el mensaje con el QR. Aunque el modelo fuera engañado, no tiene nin
 
 ### Paso 6 — Cierre: remesa mensual frente a Llavero (panel)
 
-Tarjeta en el panel, calculada con los movimientos reales del mes de Gloria:
-
-Título: "Remesa mensual frente a Llavero". Subtítulo: "Un ejemplo con los datos de este espacio. No es una comparación de precios de Belo."
-
-- "Gloria pagó este mes **$593.000**" (nota: "Solo se convirtió a pesos lo que se pagó").
-- "Sigue en dólares digitales **1.060,00 USDC**" (nota: "Lo que no se ha gastado no se convirtió").
-- "Costo de conversión de esos pagos, con un supuesto de 1%: **cerca de $6.000**" (nota: "Supuesto ilustrativo de esta demo. Belo no publica su spread: no es un precio de Belo.").
-- Referencia, con su fuente: "Como referencia, enviar una remesa de US$200 de EE. UU. a Colombia cuesta en promedio 4,96%. Aplicado como aproximación al total pagado, serían cerca de $29.400." Es una referencia, no una comparación de precios. La fuente (Portafolio, 19-nov-2026, citando al Banco Mundial) lleva "fecha del dato no indicada" (adenda §14).
-- "42,9% de los adultos en Colombia no tiene cuenta" (Banco Mundial, Global Findex 2025).
-
-Cada cifra muestra su fuente al pie de la tarjeta. No se dice que Llavero sea más barato que una remesa.
+> **Nota (28-nov-2026):** el panel ya no muestra la tarjeta de comparación con una remesa; el paso 6 queda sin tarjeta.
 
 ## 4. Lo que la IA hace y lo que no
 
