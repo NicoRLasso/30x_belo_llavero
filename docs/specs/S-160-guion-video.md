@@ -99,3 +99,4 @@ Pendiente.
 
 - 28-nov: rehecha tras la decisión del usuario (pitch en video producido por agentes, voz con ElevenLabs, dos versiones). Absorbe S-158.
 - 28-nov: tras el shadow (C7), los avisos de espera se vuelven a encender por defecto al terminar de grabar; tarjeta de cierre con la voz y la etiqueta; "sin música"; regla del 4,96 % junto al 1 %; los avisos no se muestran funcionando; lista de tomas partida en S-163a y S-163b.
+- 28-nov: cambio de plan del usuario: el video del pitch lo graba y lo narra él mismo (pantalla + su voz) y lo sube a YouTube; los agentes solo entregan el guion, reorganizado en `docs/pitch/guion-pitch-para-grabar.md` (texto aprobado sin cambios). En el pitch no va "Voz generada con ElevenLabs".
