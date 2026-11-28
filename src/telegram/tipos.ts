@@ -52,6 +52,15 @@ const mensajeSchema = z.object({
       file_size: z.number().int().optional(),
     })
     .optional(),
+  /**
+   * Tipos que el bot no lee (S-135). Solo se mira si están presentes; su contenido
+   * no se valida ni se descarga (no hay getFile para voz ni audio).
+   */
+  voice: z.unknown().optional(),
+  audio: z.unknown().optional(),
+  video_note: z.unknown().optional(),
+  sticker: z.unknown().optional(),
+  animation: z.unknown().optional(),
 });
 
 const callbackSchema = z.object({

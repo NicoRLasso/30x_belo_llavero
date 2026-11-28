@@ -1,0 +1,10 @@
+{
+  "update_id": 900000111,
+  "message": {
+    "message_id": 111,
+    "date": 1795000000,
+    "chat": { "id": 990000001, "type": "private" },
+    "from": { "id": 990000001, "is_bot": false, "first_name": "Prueba" },
+    "video": { "file_id": "vi", "file_unique_id": "u9", "width": 640, "height": 360, "duration": 5, "mime_type": "video/mp4", "file_size": 90000 }
+  }
+}

@@ -9,7 +9,8 @@
  *   6. texto con forma de QR → foto#manejarCodigo
  *   7. conversación `esperando_monto` → monto; `esperando_motivo` → motivo
  *   8. otro texto → texto
- *   9. otro tipo (voz, sticker, ubicación…) → mensaje fijo
+ *   9. otro tipo (voz, audio, nota de video, sticker, animación, documento, ubicación…) → respuesta
+ *      amable con el menú (S-135), según `respuestaParaTipo`
  */
 import 'server-only';
 import { llavePorChat } from '@/datos/llaves';
@@ -29,7 +30,11 @@ import { enviarMenu, responderAyuda, responderCupo, responderPagos } from './men
 import type { Mensaje, Update } from './tipos';
 
 export const MENSAJE_SIN_LLAVE = 'Este chat no tiene una llave. Pídele a quien te la dio un enlace de invitación.';
-export const MENSAJE_TIPO_NO_SOPORTADO = 'Por ahora solo entiendo texto, botones y fotos de QR.';
+/** Respuestas del paso 9 (S-135): dicen qué hacer, sin transcribir ni descargar nada. */
+export const RESPUESTA_AUDIO = 'Todavía no puedo escuchar audios. Escríbeme con palabras, o mándame la foto del QR para pagar.';
+export const RESPUESTA_STICKER = 'Para pagar, mándame la foto del QR del comercio. Si necesitas algo más, toca un botón.';
+export const RESPUESTA_ARCHIVO = 'Ese archivo no lo puedo abrir. Mándame una foto del QR del comercio.';
+export const RESPUESTA_OTRO = 'Eso no lo puedo leer. Escríbeme o mándame la foto del QR del comercio.';
 
 const COMANDO_START = /^\/start(?:@[A-Za-z0-9_]+)?(?:\s|$)/;
 /** `/comando` o `/comando@NombreDelBot`, con o sin argumentos. */
@@ -39,6 +44,22 @@ const MAX_AYUDA_CORTA = 30;
 export const TEXTO_COMANDO_DESCONOCIDO = 'No te entendí bien.';
 
 export type TipoUpdate = 'mensaje' | 'callback';
+
+function presente(valor: unknown): boolean {
+  return valor !== undefined && valor !== null;
+}
+
+/**
+ * Respuesta del paso 9 según el tipo de mensaje (S-135). Pura: no llama a nada.
+ * Voz, audio y nota de video → audio; sticker y animación → sticker;
+ * documento que no es imagen → archivo; cualquier otro (ubicación, contacto…) → otro.
+ */
+export function respuestaParaTipo(mensaje: Mensaje): string {
+  if (presente(mensaje.voice) || presente(mensaje.audio) || presente(mensaje.video_note)) return RESPUESTA_AUDIO;
+  if (presente(mensaje.sticker) || presente(mensaje.animation)) return RESPUESTA_STICKER;
+  if (presente(mensaje.document)) return RESPUESTA_ARCHIVO;
+  return RESPUESTA_OTRO;
+}
 
 /** Tipo de update que el bot atiende; `null` para cualquier otro (se ignora). */
 export function tipoDeUpdate(update: Update): TipoUpdate | null {
@@ -156,6 +177,6 @@ export async function enrutar(update: Update, deps: DepsBot): Promise<void> {
     return manejarTexto(ctx, deps);
   }
 
-  // 9. Otro tipo de mensaje.
-  await deps.telegram.enviar(chatId, MENSAJE_TIPO_NO_SOPORTADO);
+  // 9. Otro tipo de mensaje: respuesta amable con los botones del menú (S-135).
+  if (update.message) return enviarMenu(ctx, deps, respuestaParaTipo(update.message));
 }

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClienteAdmin } from '@/datos/admin';
 import type { Llave } from '@/datos/llaves';
 import type { ContextoBot, Conversacion, DepsBot } from './contexto';
-import { updateSchema, type Update } from './tipos';
+import { updateSchema, type Mensaje, type Update } from './tipos';
 
 vi.mock('server-only', () => ({}));
 
@@ -43,13 +43,28 @@ vi.mock('./menu', () => ({
   enviarMenu: m.enviarMenu,
 }));
 
-const { enrutar, MENSAJE_SIN_LLAVE, MENSAJE_TIPO_NO_SOPORTADO } = await import('./enrutador');
+const {
+  enrutar,
+  MENSAJE_SIN_LLAVE,
+  RESPUESTA_AUDIO,
+  RESPUESTA_STICKER,
+  RESPUESTA_ARCHIVO,
+  RESPUESTA_OTRO,
+  respuestaParaTipo,
+} = await import('./enrutador');
 
 const manejadores = [m.start, m.imagen, m.codigo, m.monto, m.motivo, m.texto, m.pago, m.permiso, m.menu, m.ayuda, m.cupo, m.pagos, m.enviarMenu];
 
 function fixture(nombre: string): Update {
   const crudo: unknown = JSON.parse(readFileSync(join(__dirname, 'fixtures', `${nombre}.json`), 'utf8'));
   return updateSchema.parse(crudo);
+}
+
+/** Mensaje validado por `updateSchema` con campos extra (los campos que el esquema no lee se descartan). */
+function mensajeCon(extra: Record<string, unknown>): Mensaje {
+  const update = updateSchema.parse({ update_id: 1, message: { message_id: 1, chat: { id: 1 }, ...extra } });
+  if (!update.message) throw new Error('el update no trae mensaje');
+  return update.message;
 }
 
 const LLAVE: Llave = {
@@ -293,10 +308,47 @@ describe('enrutador, reglas 1 a 8', () => {
     });
   });
 
-  it.each(['voz', 'sticker', 'ubicacion', 'documento-pdf'])('8. %s: mensaje fijo, ningún manejador', async (nombre) => {
+  it.each([
+    ['voz', RESPUESTA_AUDIO],
+    ['audio', RESPUESTA_AUDIO],
+    ['video-nota', RESPUESTA_AUDIO],
+    ['sticker', RESPUESTA_STICKER],
+    ['animacion', RESPUESTA_STICKER],
+    ['documento-pdf', RESPUESTA_ARCHIVO],
+    ['video', RESPUESTA_OTRO],
+    ['ubicacion', RESPUESTA_OTRO],
+    ['contacto', RESPUESTA_OTRO],
+    ['encuesta', RESPUESTA_OTRO],
+  ])('9. %s: respuesta amable con el menú, ningún manejador ni IA', async (nombre, texto) => {
     await enrutar(fixture(nombre), deps);
-    for (const h of manejadores) expect(h).not.toHaveBeenCalled();
-    expect(deps.telegram.enviar).toHaveBeenCalledWith(990000001, MENSAJE_TIPO_NO_SOPORTADO);
+    for (const h of manejadores) {
+      if (h !== m.enviarMenu) expect(h).not.toHaveBeenCalled();
+    }
+    expect(m.enviarMenu).toHaveBeenCalledTimes(1);
+    const ctx = m.enviarMenu.mock.calls[0]?.[0] as ContextoBot;
+    expect(m.enviarMenu.mock.calls[0]?.[1]).toBe(deps);
+    expect(m.enviarMenu.mock.calls[0]?.[2]).toBe(texto);
+    expect(ctx.chatId).toBe(990000001);
+    expect(deps.telegram.enviar).not.toHaveBeenCalled();
+  });
+
+  it('9. los textos de S-135 son exactos', () => {
+    expect(RESPUESTA_AUDIO).toBe('Todavía no puedo escuchar audios. Escríbeme con palabras, o mándame la foto del QR para pagar.');
+    expect(RESPUESTA_STICKER).toBe('Para pagar, mándame la foto del QR del comercio. Si necesitas algo más, toca un botón.');
+    expect(RESPUESTA_ARCHIVO).toBe('Ese archivo no lo puedo abrir. Mándame una foto del QR del comercio.');
+    expect(RESPUESTA_OTRO).toBe('Eso no lo puedo leer. Escríbeme o mándame la foto del QR del comercio.');
+  });
+
+  it('9. respuestaParaTipo elige el texto por campo, con prioridad voz > sticker > archivo', () => {
+    const documento = { file_id: 'd', file_unique_id: 'd' };
+    expect(respuestaParaTipo(mensajeCon({ voice: {} }))).toBe(RESPUESTA_AUDIO);
+    expect(respuestaParaTipo(mensajeCon({ audio: {} }))).toBe(RESPUESTA_AUDIO);
+    expect(respuestaParaTipo(mensajeCon({ video_note: {} }))).toBe(RESPUESTA_AUDIO);
+    expect(respuestaParaTipo(mensajeCon({ sticker: {} }))).toBe(RESPUESTA_STICKER);
+    expect(respuestaParaTipo(mensajeCon({ animation: {} }))).toBe(RESPUESTA_STICKER);
+    expect(respuestaParaTipo(mensajeCon({ document: documento }))).toBe(RESPUESTA_ARCHIVO);
+    expect(respuestaParaTipo(mensajeCon({ voice: {}, document: documento }))).toBe(RESPUESTA_AUDIO);
+    expect(respuestaParaTipo(mensajeCon({ location: { latitude: 1, longitude: 1 } }))).toBe(RESPUESTA_OTRO);
   });
 
   it('update de tipo desconocido (edited_message): se ignora sin tocar la base', async () => {

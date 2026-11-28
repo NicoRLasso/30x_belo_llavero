@@ -1,0 +1,10 @@
+{
+  "update_id": 900000110,
+  "message": {
+    "message_id": 110,
+    "date": 1795000000,
+    "chat": { "id": 990000001, "type": "private" },
+    "from": { "id": 990000001, "is_bot": false, "first_name": "Prueba" },
+    "audio": { "file_id": "au", "file_unique_id": "u8", "duration": 12, "mime_type": "audio/mpeg", "file_size": 48000 }
+  }
+}
