@@ -1,7 +1,7 @@
 ---
 id: S-106
 titulo: Belo simulado sobre Supabase con pago atómico y libro de movimientos idempotente
-estado: aprobada
+estado: hecho
 agente: constructor-backend
 complejidad:
   alcance: 2
