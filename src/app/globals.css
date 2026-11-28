@@ -12,18 +12,22 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/*
+ * S-153: el tema ya no depende del modo oscuro del sistema operativo. Cada superficie fija el suyo:
+ * entrada y /demo/qr (claros, con fondo y texto propios en su raiz) y panel (claro, con bg-stone-100 y
+ * text-stone-900 en su marco). Antes un bloque prefers-color-scheme: dark ponia el body casi negro
+ * (#0a0a0a) y dejaba ilegible todo texto que heredaba color de un fondo claro. Este bloque ya no existe:
+ * no reintroducirlo.
+ */
+:root {
+  color-scheme: light;
 }
 
 /*
  * S-149 - Sistema visual inspirado en Belo (tema oscuro para la entrada y la escena).
  * Fuente de los valores: docs/research/belo-marca-y-pitch.md, Tema 1 (leidos de belo.app el 28-nov-2026).
  * Prototipo no oficial: sin logo ni "sonrisa" de Belo. Los hex se leen en src/estilo/contraste.test.ts:
- * mantenerlos en hex, un token por linea. Los tokens no cambian el aspecto del panel hasta S-153.
+ * mantenerlos en hex, un token por linea. S-153 los asigna al panel.
  */
 @theme {
   /* Entrada (oscuro) */
@@ -71,10 +75,26 @@
   --color-ambar: #9a5b00; /* acento de "simulado" sobre claro */
   --shadow-suave: 0 10px 40px -12px rgb(93 24 209 / 0.18);
   --shadow-boton: 0 8px 24px -8px rgb(93 24 209 / 0.5);
+
+  /* S-153: la escala teal que usa el panel toma la violeta de marca. Para revertir basta con borrar este bloque. */
+  --color-teal-50: var(--color-marca-50);
+  --color-teal-100: var(--color-marca-100);
+  --color-teal-200: var(--color-marca-200);
+  --color-teal-300: var(--color-marca-300);
+  --color-teal-400: var(--color-marca-400);
+  --color-teal-500: var(--color-marca-500);
+  --color-teal-600: var(--color-marca-600);
+  --color-teal-700: var(--color-marca-700);
+  --color-teal-800: var(--color-marca-800);
+  --color-teal-900: var(--color-marca-900);
+  --color-teal-950: var(--color-marca-950);
+
+  /* S-153: texto de cuerpo en tema claro (gris violaceo) */
+  --color-gris-violeta: #4a4560;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-marca);
 }

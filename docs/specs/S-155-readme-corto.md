@@ -1,7 +1,7 @@
 ---
 id: S-155
 titulo: README corto para el jurado y el detalle movido a docs/arquitectura.md y docs/como-se-construyo.md
-estado: aprobada
+estado: verificado-auto   # enlaces y frases comprobados; faltan la URL del pitch, la captura y la ficha de GitHub (aprobación del usuario)
 agente: pitch
 complejidad:
   alcance: 1

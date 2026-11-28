@@ -1,4 +1,4 @@
-/** Encabezado del panel: marca propia (sin logo ni colores de Belo) y etiqueta de prototipo siempre visible. */
+/** Encabezado del panel: marca propia (sin logo de Belo; paleta según S-149) y etiqueta de prototipo siempre visible. */
 export function Encabezado() {
   return (
     <header className="flex flex-col gap-2">

@@ -1,3 +1,7 @@
+Histórico: estado del 28-nov en la mañana; lo vigente está en el README.
+
+> Este archivo es un registro del proceso de construcción, no una descripción del producto. Varias cifras y pendientes que aparecen aquí (número de pruebas, límite de 300 espacios por día, avisos de espera sin encender, recomendaciones de seguridad por aplicar) ya cambiaron o se resolvieron. Para el estado actual, ver el [README](../../README.md), [arquitectura](../arquitectura.md) y [cómo se construyó](../como-se-construyo.md).
+
 # Informe de la construcción nocturna
 
 Sábado 28 de noviembre de 2026. Se actualiza durante la noche; el estado más reciente está al final de la sección "Estado".
@@ -71,13 +75,13 @@ Unos quince espacios de prueba de agentes a los que se les negó el borrado (no 
 
 ### Incidentes de la noche
 
-- Dos veces un error de shell mostró la cadena de conexión de la base en la salida local de un agente. No llegó al repo ni al historial (revisado en 112 commits). Rota la contraseña.
+- Dos veces un error de shell mostró la cadena de conexión de la base en la salida local de un agente. No llegó al repo ni al historial (revisado en todo el historial). Rota la contraseña.
 - `main` estuvo en rojo unos minutos: fusioné la batería y mi comando hizo commit y push aunque la revisión automática había fallado. Lo revertí y `main` volvió a verde. La causa de fondo era real (el módulo de IA importaba tipos del módulo de excepciones) y se corrigió antes de reintegrar. Desde entonces cada integración se detiene si la revisión falla.
 - Dos agentes cargaron las credenciales por una vía que les había pedido no usar; sin fuga.
 
 ## Revisión de seguridad del lote en `main` (commit bc3b22f)
 
-Veredicto: **apto con condiciones** para publicar la URL. Sin secretos en el árbol ni en el historial (112 commits), sin hallazgos críticos; RLS, funciones, pago atómico e invitaciones bien cerrados. `pnpm audit --prod` limpio.
+Veredicto: **apto con condiciones** para publicar la URL. Sin secretos en el árbol ni en el historial (revisado en todo el historial), sin hallazgos críticos; RLS, funciones, pago atómico e invitaciones bien cerrados. `pnpm audit --prod` limpio.
 
 Antes de enviar la URL al jurado (las tres necesitan tu decisión o tu mano):
 
