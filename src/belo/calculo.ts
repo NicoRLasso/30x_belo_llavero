@@ -63,13 +63,3 @@ export function calcularConversion(
     costoConversionCop: Number(costo),
   };
 }
-
-/** 9736882 -> "9,74 USDC" (coma decimal, punto de miles). */
-export function formatoUsdc(micro: number): string {
-  const centavos = Math.round(micro / 10_000);
-  const enteros = Math.floor(centavos / 100)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  const dec = (centavos % 100).toString().padStart(2, "0");
-  return `${enteros},${dec} USDC`;
-}

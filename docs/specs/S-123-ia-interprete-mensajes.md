@@ -1,7 +1,7 @@
 ---
 id: S-123
 titulo: IA - intérprete del mensaje y comparador con el QR, con salida estructurada y respaldo
-estado: aprobada
+estado: verificado-auto   # falta: pruebas con llave real y revisión humana del Hito 2; revisor de seguridad en lote
 agente: constructor-backend
 complejidad:
   alcance: 1
