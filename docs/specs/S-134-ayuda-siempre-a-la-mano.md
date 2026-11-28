@@ -1,7 +1,7 @@
 ---
 id: S-134
 titulo: Ayuda siempre a la mano - comandos, palabras de ayuda, ayuda tras dos mensajes no entendidos y saludo que explica cómo pagar
-estado: aprobada
+estado: verificado-auto   # aprobada en segunda verificación; falta registrar los comandos del bot (lo corre el orquestador con visto bueno del usuario) y prueba en Telegram real
 agente: constructor-backend
 complejidad:
   alcance: 2
