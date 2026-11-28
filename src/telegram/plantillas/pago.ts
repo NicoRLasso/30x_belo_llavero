@@ -217,3 +217,21 @@ export function mensajeCupoRestante(restanteCop: number, cupoCop: number, period
 export function mensajeNoSePuedePagar(motivos: readonly string[]): string {
   return [MENSAJE_PAGO_YA_NO_POSIBLE, ...motivos].join('\n');
 }
+
+// ---------------------------------------------------------------------------
+// S-124: aviso cuando lo que dice la persona no coincide con el QR
+// ---------------------------------------------------------------------------
+
+/**
+ * Línea que va al principio del mensaje del pago. Solo usa la categoría (lista
+ * cerrada) y los datos del QR ya saneados; nada de lo que escribió la persona.
+ * Es un aviso: no cambia la decisión, que sale del MCC.
+ */
+export function lineaNoCoincide(p: {
+  categoriaMencionada: Categoria | null;
+  comercio: string;
+  categoriaQr: Categoria;
+}): string {
+  const que = p.categoriaMencionada ? nombreCategoria(p.categoriaMencionada).toLowerCase() : 'otra cosa';
+  return `Ojo: dices que pagas ${que}, pero este QR es de ${entreComillas(p.comercio)} (${nombreCategoria(p.categoriaQr)}). Revisa antes de seguir.`;
+}
