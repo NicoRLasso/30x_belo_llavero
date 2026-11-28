@@ -1,7 +1,7 @@
 ---
 id: S-132
 titulo: Mensaje de pago simple, con el valor escrito resaltado y en palabras, y QR ya pagado avisado al leerlo
-estado: aprobada
+estado: verificado-auto   # segunda verificación aprobada; la recotización conserva el valor escrito resaltado (decisión del usuario); falta recorrido real de seis pasos
 agente: constructor-backend
 complejidad:
   alcance: 2

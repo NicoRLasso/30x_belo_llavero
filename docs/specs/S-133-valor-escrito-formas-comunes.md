@@ -1,7 +1,7 @@
 ---
 id: S-133
 titulo: Valor escrito a mano - aceptar las formas comunes sin leer mal, con mínimo y sin IA
-estado: aprobada
+estado: verificado-auto   # tercera verificación aprobada; un texto de más de 100 caracteres se rechaza en vez de recortarse; falta Telegram real
 agente: constructor-backend
 complejidad:
   alcance: 1
