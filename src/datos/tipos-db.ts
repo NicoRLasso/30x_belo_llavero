@@ -1,6 +1,7 @@
 /**
  * Tipos de las filas de la base, escritos a mano a partir de
- * `supabase/migrations/20261128000100_esquema.sql` (S-103). Sin `gen types`.
+ * `supabase/migrations/20261128000100_esquema.sql` (S-103) y
+ * `20261128000200_belo_funciones.sql` (S-106). Sin `gen types`.
  *
  * Correspondencias:
  * - `bigint` (pesos enteros y micro-USDC) → `number`: PostgREST los devuelve
@@ -150,6 +151,8 @@ export type FilaMovimiento = {
   categoria: Categoria;
   comercio_nuevo: boolean;
   excepcion_id: string | null;
+  /** S-106: huella de la petición ({ swapId, comercioLlave, qrTrxid, montoCop }). */
+  huella: Json | null;
   creado_en: string;
 };
 
@@ -227,7 +230,7 @@ export type BaseDatos = {
         "id" | "qr_trxid" | "swap_id" | "estado" | "texto_persona" | "telegram_message_id" | "creado_en"
       >;
       belo_pagos: Tabla<FilaBeloPago, "id" | "qr_trxid" | "creado_en">;
-      movimientos: Tabla<FilaMovimiento, "id" | "excepcion_id" | "creado_en">;
+      movimientos: Tabla<FilaMovimiento, "id" | "excepcion_id" | "huella" | "creado_en">;
       solicitudes_excepcion: Tabla<
         FilaSolicitudExcepcion,
         "id" | "motivo_persona" | "estado" | "resuelta_en" | "creado_en"
@@ -238,7 +241,13 @@ export type BaseDatos = {
       auditoria: Tabla<FilaAuditoria, "id" | "llave_id" | "datos" | "creado_en">;
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      /** S-106 (`20261128000200_belo_funciones.sql`). Solo service_role. */
+      belo_ejecutar_pago: {
+        Args: { p_intento: string; p_swap: string; p_clave: string };
+        Returns: Json;
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };
