@@ -1,0 +1,22 @@
+{
+  "update_id": 900000105,
+  "message": {
+    "message_id": 105,
+    "date": 1795000000,
+    "chat": {
+      "id": 990000001,
+      "type": "private"
+    },
+    "from": {
+      "id": 990000001,
+      "is_bot": false,
+      "first_name": "Prueba"
+    },
+    "document": {
+      "file_id": "doc-pdf",
+      "file_unique_id": "u5",
+      "mime_type": "application/pdf",
+      "file_size": 12345
+    }
+  }
+}

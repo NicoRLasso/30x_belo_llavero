@@ -1,0 +1,17 @@
+{
+  "update_id": 900000101,
+  "message": {
+    "message_id": 101,
+    "date": 1795000000,
+    "chat": {
+      "id": 990000001,
+      "type": "private"
+    },
+    "from": {
+      "id": 990000001,
+      "is_bot": false,
+      "first_name": "Prueba"
+    },
+    "text": "/start abcDEF123_-"
+  }
+}

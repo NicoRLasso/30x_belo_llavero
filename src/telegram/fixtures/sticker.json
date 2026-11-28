@@ -1,0 +1,25 @@
+{
+  "update_id": 900000108,
+  "message": {
+    "message_id": 108,
+    "date": 1795000000,
+    "chat": {
+      "id": 990000001,
+      "type": "private"
+    },
+    "from": {
+      "id": 990000001,
+      "is_bot": false,
+      "first_name": "Prueba"
+    },
+    "sticker": {
+      "file_id": "st",
+      "file_unique_id": "u7",
+      "width": 512,
+      "height": 512,
+      "is_animated": false,
+      "is_video": false,
+      "type": "regular"
+    }
+  }
+}
