@@ -1,7 +1,7 @@
 ---
 id: S-136
 titulo: El bot solo atiende chats privados, y un botón solo lo puede tocar el dueño del chat
-estado: aprobada
+estado: verificado-auto   # falta: revisor de seguridad del lote y prueba en Telegram real
 agente: constructor-backend
 complejidad:
   alcance: 1
