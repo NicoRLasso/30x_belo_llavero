@@ -97,6 +97,7 @@ describe('manejarMonto', () => {
     ['doce mil', 'Escríbelo con números'],
     ['20 dólares', 'El valor va en pesos'],
     ['99999999999', 'demasiado alto'],
+    ['no son 18 mil', 'Escríbelo solo con números, por ejemplo 18500 o 18 mil.'],
   ])('rechaza %j sin proponer: repite la pregunta', async (texto, fragmento) => {
     const { d, enviados } = deps();
     await manejarMonto(ctx(texto), d);

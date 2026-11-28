@@ -19,6 +19,7 @@ export type MotivoMontoEscrito =
   | 'decimales'
   | 'en_palabras'
   | 'otra_moneda'
+  | 'texto_extra'
   | 'bajo_minimo'
   | 'muy_alto';
 
@@ -32,7 +33,32 @@ const CIFRA = /\d(?:[.,]?\d)*/g;
 const MULTIPLICADOR = /^\s*(millones|millon|mil|lucas|luca|k)(?![a-z])/;
 /** "18 mil 500": el resto va con exactamente tres dígitos (con menos sería ambiguo: "18 mil 50"). */
 const COMPUESTO = /^\s+(\d{3})(?!\d|[.,]\d)/;
-const OTRA_MONEDA = /(?<![a-z])(?:usd|us\$|dolar|dolares|euro|euros)(?![a-z])/;
+const OTRA_MONEDA = new RegExp(
+  '(?<![a-z])(?:usd|us\\$|dolar|dolares|dollar|dollars|dlls|dls|euro|euros|eur|mxn|cad|gbp|brl|ars|clp|pen|vef|libra|libras|yen|yuan|' +
+    'bolivar|bolivares|sol|soles|real|reales|' +
+    'mexicano|mexicanos|mexicana|mexicanas|argentino|argentinos|argentina|argentinas|chileno|chilenos|uruguayo|uruguayos|' +
+    'dominicano|dominicanos|cubano|cubanos|filipino|filipinos|peruano|peruanos|venezolano|venezolanos|' +
+    'mexico|argentina|chile|uruguay|cuba|peru|venezuela)(?![a-z])',
+);
+/**
+ * Lo único que puede acompañar al valor (lista cerrada). Cualquier otra palabra,
+ * símbolo o letra pegada al número pide de nuevo: "no son 18 mil", "casi 18 mil",
+ * "18 mil y pico", "18500 cada uno" no se pueden leer como 18.000 / 18.500.
+ */
+const FRASES_INOFENSIVAS = /(?<![a-z])(?:el valor es|por favor|buenos dias|buenas tardes|buenas noches)(?![a-z])/g;
+const PALABRAS_INOFENSIVAS = new Set([
+  'son', 'es', 'el', 'valor', 'vale', 'cuesta', 'como', 'mijo', 'mija', 'pesos', 'peso', 'cop', 'colombianos',
+  'colombiano', 'porfa', 'gracias', 'hola', 'buenas',
+]);
+
+function restoInofensivo(fuera: string): boolean {
+  const limpio = fuera
+    .replace(FRASES_INOFENSIVAS, ' ')
+    .replace(/[$.,;:!?\u00a1\u00bf()]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w !== '');
+  return limpio.every((w) => PALABRAS_INOFENSIVAS.has(w));
+}
 const SIGNO_MENOS = /(?<![\w])[-−]\s?\d/;
 
 const FACTOR: Record<string, number> = {
@@ -49,6 +75,12 @@ type Cifra = { tipo: 'entero' | 'miles'; n: number } | { tipo: 'invalida' };
 /** Clasifica una cifra: entero plano, miles bien agrupados (con `,00`/`.00` final opcional) o inválida. */
 function clasificarCifra(f: string): Cifra {
   const base = f.replace(/[.,]00$/, '');
+  if (base !== f) {
+    // ",00"/".00" solo con el otro separador de miles ("18.500,00", "18,500.00") o en un entero
+    // plano, y solo desde 10.000: "1.250,00" o "18.500.00" son ambiguos y se piden de nuevo.
+    const sepCentavos = f.at(-3) ?? '';
+    if (base.includes(sepCentavos) || Number(base.replace(/[.,]/g, '')) < 10_000) return { tipo: 'invalida' };
+  }
   if (/^\d+$/.test(base)) {
     // Más de 12 dígitos: fuera de rango sin convertir (evita perder precisión).
     if (base.length > 12) return { tipo: 'miles', n: Number.POSITIVE_INFINITY };
@@ -71,6 +103,9 @@ export function leerMontoEscrito(texto: string): ResultadoMonto {
   const expresiones: Expresion[] = [];
   // Texto para los detectores de palabras: sin los multiplicadores que pertenecen a una cifra.
   const libre: string[] = [];
+  // Texto fuera de las expresiones de valor, y dónde empezó/terminó cada una.
+  const fuera: string[] = [];
+  const tramos: [number, number][] = [];
   let desde = 0;
 
   for (const m of t.matchAll(CIFRA)) {
@@ -81,6 +116,8 @@ export function leerMontoEscrito(texto: string): ResultadoMonto {
     let decimales = cifra.tipo === 'invalida';
 
     libre.push(t.slice(desde, fin));
+    fuera.push(t.slice(desde, m.index));
+    const inicio = m.index;
     const mult = MULTIPLICADOR.exec(t.slice(fin));
     const palabra = mult?.[1];
     if (mult && palabra) {
@@ -98,9 +135,11 @@ export function leerMontoEscrito(texto: string): ResultadoMonto {
       }
     }
     expresiones.push(decimales ? { decimales: true } : { valor });
+    tramos.push([inicio, fin]);
     desde = fin;
   }
   libre.push(t.slice(desde));
+  fuera.push(t.slice(desde));
 
   const textoLibre = libre.join(' ');
   if (numeroEnPalabras(textoLibre.replace(/[^a-z0-9$]+/g, ' ')) !== null) return pedir('en_palabras');
@@ -111,6 +150,13 @@ export function leerMontoEscrito(texto: string): ResultadoMonto {
   const [unica] = expresiones;
   if (expresiones.length > 1 || !unica) return pedir('varios_numeros');
   if ('decimales' in unica) return pedir('decimales');
+
+  // Lista blanca: solo relleno inofensivo alrededor del valor y nada de letras o dígitos pegados.
+  const [inicio, fin] = tramos[0] ?? [0, 0];
+  const pegado = /[a-z0-9]/;
+  if (!restoInofensivo(fuera.join(' ')) || pegado.test(t[inicio - 1] ?? '') || pegado.test(t[fin] ?? '')) {
+    return pedir('texto_extra');
+  }
 
   const cop = unica.valor;
   if (!Number.isSafeInteger(cop)) return pedir('muy_alto');

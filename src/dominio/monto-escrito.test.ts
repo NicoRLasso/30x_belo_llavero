@@ -28,6 +28,17 @@ describe('leerMontoEscrito: formas que se entienden', () => {
     ['1 millón', 1_000_000],
     ['1 millon', 1_000_000],
     ['  $18.500  ', 18_500],
+    ['018500', 18_500],
+    ['18500 por favor', 18_500],
+    ['hola, son 18500 pesos, gracias', 18_500],
+    ['el valor es 18500', 18_500],
+    ['cuesta 18.500', 18_500],
+    ['18 mil porfa', 18_000],
+    ['son 18500 mija', 18_500],
+    ['18500 pesos colombianos', 18_500],
+    ['18.500,00', 18_500],
+    ['18,500.00', 18_500],
+    ['18500.00', 18_500],
   ])('%j -> %i', (texto, esperado) => {
     expect(leerMontoEscrito(texto)).toEqual({ tipo: 'ok', cop: esperado });
   });
@@ -65,6 +76,34 @@ describe('leerMontoEscrito: se pide de nuevo, nunca se adivina', () => {
     ['12.110.001', 'muy_alto'],
     ['99999999999999999999', 'muy_alto'],
     ['13 millones', 'muy_alto'],
+    // El texto que cambia lo que se quiso decir: nunca se lee como 18.000 / 18.500.
+    ['el doble de 9000', 'texto_extra'],
+    ['la mitad de 18 mil', 'texto_extra'],
+    ['no son 18 mil', 'texto_extra'],
+    ['menos de 18 mil', 'texto_extra'],
+    ['más de 18 mil', 'texto_extra'],
+    ['casi 18 mil', 'texto_extra'],
+    ['hasta 18 mil', 'texto_extra'],
+    ['no pago 18500', 'texto_extra'],
+    ['18 mil y pico', 'texto_extra'],
+    ['18 mil aprox', 'texto_extra'],
+    ['18 mil más o menos', 'texto_extra'],
+    ['18 mil de iva', 'texto_extra'],
+    ['18500 cada uno', 'texto_extra'],
+    ['18500 por persona', 'texto_extra'],
+    ['18500 %', 'texto_extra'],
+    ['18500-', 'texto_extra'],
+    ['+18500', 'texto_extra'],
+    ['18500a', 'texto_extra'],
+    ['a18500', 'texto_extra'],
+    ['18.500.00', 'decimales'],
+    ['1.250,00', 'decimales'],
+    // Otra moneda.
+    ['18500 eur', 'otra_moneda'],
+    ['18500 MXN', 'otra_moneda'],
+    ['18500 dlls', 'otra_moneda'],
+    ['18500 pesos mexicanos', 'otra_moneda'],
+    ['18500 pesos argentinos', 'otra_moneda'],
   ])('%j -> %s', (texto, motivo) => {
     expect(leerMontoEscrito(texto)).toEqual({ tipo: 'pedir_de_nuevo', motivo });
   });

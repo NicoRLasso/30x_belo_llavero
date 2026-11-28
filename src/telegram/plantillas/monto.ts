@@ -20,6 +20,8 @@ export function mensajeMontoNoEntendido(motivo: MotivoMontoEscrito): string {
       return 'El valor mínimo es $1.000. Escribe el valor completo, por ejemplo 18500 o 18 mil.';
     case 'muy_alto':
       return 'Ese valor es demasiado alto para un pago. Revísalo y escríbelo otra vez.';
+    case 'texto_extra':
+      return 'No estoy seguro del valor. Escríbelo solo con números, por ejemplo 18500 o 18 mil.';
     case 'sin_numero':
     case 'varios_numeros':
     case 'decimales':
