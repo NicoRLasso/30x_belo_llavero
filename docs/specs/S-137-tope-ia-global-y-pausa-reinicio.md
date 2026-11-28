@@ -84,4 +84,5 @@ Revisada el 28-nov. Corregido: orden fijo (migración aplicada y verificada en p
 
 ## Historial
 
-—
+- 28-nov, constructor: migración en el commit c652076 (sin aplicar); código en la rama worktree-agent-a6399ce43cb637c26. **Orden obligatorio:** (1) el orquestador aplica la migración dos veces y verifica con la consulta de Verificación (esperado 2); (2) solo después se integra el código en main. Anotar aquí fecha y hora de ambos pasos.
+- 28-nov, constructor: desviación de la spec: `uso_ia_dueno.dueno_id` referencia `espacios (dueno_id)` y no `duenos`, porque `reiniciar_espacio` borra y recrea la fila de `duenos` y la cascada vaciaría el contador (incumpliría el criterio "reiniciar no baja el contador"). La fila de `espacios` se conserva en el reinicio.
