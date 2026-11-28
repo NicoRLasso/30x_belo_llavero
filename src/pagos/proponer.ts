@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { obtenerBelo } from '@/belo';
 import { ErrorBelo, type BeloGateway, type Swap } from '@/belo/gateway';
 import { registrar } from '@/datos/auditoria';
+import { ErrorPagosQr, qrYaPagado } from '@/datos/pagos-qr';
 import type { ClienteAdmin } from '@/datos/admin';
 import {
   actualizarIntento,
@@ -39,6 +40,7 @@ import {
   mensajeRequiereExcepcion,
   MENSAJE_PIDE_MONTO,
   MENSAJE_PROPUESTA_REEMPLAZADA,
+  MENSAJE_QR_YA_PAGADO_AL_LEER,
   MENSAJE_SIN_COTIZACION,
   propuesta,
   textoMotivoBloqueo,
@@ -95,6 +97,7 @@ export type ResultadoProponer =
   | { tipo: 'error_qr' }
   | { tipo: 'llave_congelada' }
   | { tipo: 'pide_monto' }
+  | { tipo: 'qr_ya_pagado' }
   | { tipo: 'sin_cotizacion' }
   | { tipo: 'propuesto' | 'requiere_excepcion' | 'bloqueado'; intentoId: string };
 
@@ -106,14 +109,25 @@ export const ContextoMonto = z.object({
   fallos: z.number().int().min(0).default(0),
 });
 
-function datosComercio(qr: QrBreB, montoCop: number): DatosComercio {
+/** `montoEscrito`: el QR no traía valor y lo escribió la persona. */
+function datosComercio(qr: QrBreB, montoCop: number, montoEscrito: boolean): DatosComercio {
   return {
+    montoEscrito,
     nombre: qr.nombreComercio,
     ciudad: qr.ciudad,
     llave: qr.llaveComercio,
     categoria: categoriaDeMcc(qr.mcc),
     montoCop,
   };
+}
+
+async function yaPagadoPorLlave(deps: DepsProponer, llaveId: string, trxid: string): Promise<boolean> {
+  try {
+    return await qrYaPagado(deps.db, llaveId, trxid);
+  } catch (e) {
+    console.error(`[proponer] no se pudo comprobar si el QR ya se pagó: ${e instanceof ErrorPagosQr ? e.codigo : 'error'}`);
+    return false;
+  }
 }
 
 export async function proponerDesdeCadena(entrada: EntradaProponer, deps: DepsProponer): Promise<ResultadoProponer> {
@@ -135,6 +149,13 @@ export async function proponerDesdeCadena(entrada: EntradaProponer, deps: DepsPr
     return { tipo: 'llave_congelada' };
   }
 
+  // 3a. QR dinámico que esta llave ya pagó: se avisa al leerlo, no al tocar Pagar. Es solo un
+  // aviso (la función de pago atómica sigue rechazando el doble pago): si la lectura falla, se sigue.
+  if (qr.trxid !== null && (await yaPagadoPorLlave(deps, llave.id, qr.trxid))) {
+    await enviar(MENSAJE_QR_YA_PAGADO_AL_LEER);
+    return { tipo: 'qr_ya_pagado' };
+  }
+
   // 3. QR sin monto: pedirlo. Un monto escrito por la persona solo vale si el QR no trae uno.
   let montoCop = qr.montoCop;
   if (montoCop === null) {
@@ -152,7 +173,7 @@ export async function proponerDesdeCadena(entrada: EntradaProponer, deps: DepsPr
   }
 
   // 4. Categoría por MCC, estado fresco de la llave y reglas.
-  const comercio = datosComercio(qr, montoCop);
+  const comercio = datosComercio(qr, montoCop, qr.montoCop === null);
   const log = (m: string) => console.error(m);
   const estado = await estadoDeLlave(llave.id, deps.ahora(), { cliente: () => deps.db, log });
   const reglas = reglasDe(llave);
@@ -195,7 +216,8 @@ export async function proponerDesdeCadena(entrada: EntradaProponer, deps: DepsPr
     categoria: comercio.categoria,
     montoCop,
     qrTrxid: qr.trxid,
-    decision,
+    // Marca sin migración (como `recotizado`): la recotización la lee para mostrar el valor resaltado.
+    decision: comercio.montoEscrito ? { ...decision, montoEscrito: true } : decision,
     swapId: swap?.id ?? null,
     estado: decision.tipo === 'permitido' ? 'propuesto' : 'bloqueado',
     textoPersona,
@@ -213,7 +235,7 @@ export async function proponerDesdeCadena(entrada: EntradaProponer, deps: DepsPr
   let tipo: 'propuesto' | 'requiere_excepcion' | 'bloqueado';
   if (decision.tipo === 'permitido' && swap) {
     tipo = 'propuesto';
-    texto = propuesta({ comercio, swap, dueno, avisos: decision.avisos });
+    texto = propuesta({ comercio, dueno, avisos: decision.avisos });
     botones = [
       [
         { texto: 'Pagar', datos: datosBoton(PREFIJOS_CALLBACK.pagar, intento.id) },

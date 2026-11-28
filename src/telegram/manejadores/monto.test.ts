@@ -77,6 +77,8 @@ describe('manejarMonto', () => {
     ['35000', 35_000],
     ['35.000', 35_000],
     ['12500', 12_500],
+    ['18 mil', 18_000],
+    ['son 18.500 mijo', 18_500],
   ])('acepta %s', async (texto, esperado) => {
     const { d } = deps();
     await manejarMonto(ctx(texto), d);
@@ -87,29 +89,55 @@ describe('manejarMonto', () => {
     );
   });
 
-  it.each(['35 mil', '0', '-5', '35,000', '12.5', '1e5', 'doce mil', '99999999999'])(
-    'rechaza %j sin proponer: repite la pregunta una vez',
-    async (texto) => {
-      const { d, enviados } = deps();
-      await manejarMonto(ctx(texto), d);
-      expect(m.proponer).not.toHaveBeenCalled();
-      expect(m.borrar).not.toHaveBeenCalled();
-      expect(m.fijar).toHaveBeenCalledWith(990000001, 'esperando_monto', {
-        cadena: 'CADENA',
-        textoPersona: 'pan',
-        fallos: 1,
-      });
-      expect(enviados[0]).toContain('No entendí el monto');
-    },
-  );
+  it.each([
+    ['35,5', 'No estoy seguro del valor'],
+    ['0', 'El valor mínimo es $1.000'],
+    ['-5', 'No estoy seguro del valor'],
+    ['1e5', 'No estoy seguro del valor'],
+    ['doce mil', 'Escríbelo con números'],
+    ['20 dólares', 'El valor va en pesos'],
+    ['99999999999', 'demasiado alto'],
+    ['no son 18 mil', 'Escríbelo solo con números, por ejemplo 18500 o 18 mil.'],
+  ])('rechaza %j sin proponer: repite la pregunta', async (texto, fragmento) => {
+    const { d, enviados } = deps();
+    await manejarMonto(ctx(texto), d);
+    expect(m.proponer).not.toHaveBeenCalled();
+    expect(m.borrar).not.toHaveBeenCalled();
+    expect(m.fijar).toHaveBeenCalledWith(990000001, 'esperando_monto', {
+      cadena: 'CADENA',
+      textoPersona: 'pan',
+      fallos: 1,
+    });
+    expect(enviados[0]).toContain(fragmento);
+  });
 
-  it('el segundo monto inválido borra la conversación', async () => {
+  it('un texto nulo (sin texto) cuenta como inválido', async () => {
+    const { d, enviados } = deps();
+    await manejarMonto(ctx(null), d);
+    expect(m.proponer).not.toHaveBeenCalled();
+    expect(enviados[0]).toContain('No estoy seguro del valor');
+  });
+
+  it('dos inválidos se permiten y la tercera respuesta inválida borra la conversación', async () => {
     const { d, enviados } = deps();
     await manejarMonto(ctx('doce mil', 1), d);
+    expect(m.fijar).toHaveBeenCalledWith(990000001, 'esperando_monto', expect.objectContaining({ fallos: 2 }));
+    expect(m.borrar).not.toHaveBeenCalled();
+
+    vi.clearAllMocks();
+    await manejarMonto(ctx('doce mil', 2), d);
     expect(m.proponer).not.toHaveBeenCalled();
     expect(m.borrar).toHaveBeenCalledWith(990000001);
     expect(m.fijar).not.toHaveBeenCalled();
-    expect(enviados[0]).toContain('Manda de nuevo la foto');
+    expect(enviados.at(-1)).toContain('Manda de nuevo la foto');
+  });
+
+  it('un inválido y luego "18 mil" propone 18.000', async () => {
+    const { d } = deps();
+    await manejarMonto(ctx('hola'), d);
+    expect(m.fijar).toHaveBeenCalledTimes(1);
+    await manejarMonto(ctx('18 mil', 1), d);
+    expect(m.proponer).toHaveBeenCalledWith(expect.objectContaining({ montoCop: 18_000 }), d);
   });
 
   it('un contexto de conversación corrupto la borra', async () => {

@@ -1,13 +1,16 @@
 /**
- * Textos del flujo de pago (S-114; los amplían S-115 y S-124). Texto plano,
- * sin `parse_mode`. Todas las cifras salen de variables del código; ninguna de
- * un modelo. El nombre del comercio se muestra siempre entre comillas, ya
- * saneado por el lector del QR, para que no parezca parte del mensaje del bot.
+ * Textos del flujo de pago (S-114; los amplían S-115, S-124 y S-132). Texto
+ * plano, sin `parse_mode`. Todas las cifras salen de variables del código;
+ * ninguna de un modelo. El nombre del comercio va siempre detrás de la etiqueta
+ * `Comercio: `, en su propio renglón y legible (`nombreComercioVisible`), para
+ * que no parezca parte del mensaje del bot. El detalle de USDC, tasa y costo de
+ * conversión no sale en el chat de la persona: queda en el panel del dueño.
  * Ningún texto presenta el QR como "verificado": el CRC no autentica.
  */
-import { calcularConversion } from '@/belo/calculo';
 import type { Swap } from '@/belo/gateway';
-import { formatoCop, formatoUsdc } from '@/dominio/dinero';
+import { formatoCop } from '@/dominio/dinero';
+import { pesosEnPalabras } from '@/dominio/numero-a-palabras';
+import { nombreComercioVisible } from './comercio';
 import type { Aviso, Categoria, MotivoBloqueo, MotivoExcepcion } from '@/dominio/tipos';
 import type { ErrorQr } from '@/qr/brebe';
 
@@ -33,11 +36,10 @@ export const MENSAJE_CRC_INVALIDO =
   'Ese QR no pasó la verificación. No lo pagues y pídele otro al comercio.';
 export const MENSAJE_MONEDA_NO_COP = 'Ese QR no es en pesos colombianos.';
 export const MENSAJE_PIDE_MONTO =
-  'Este QR no trae monto. Escribe cuánto vas a pagar, solo números, por ejemplo 12500.';
-export const MENSAJE_MONTO_INVALIDO =
-  'No entendí el monto. Escríbelo solo con números, por ejemplo 12500 o 12.500.';
-export const MENSAJE_MONTO_ABANDONADO =
-  'No pude entender el monto. Manda de nuevo la foto o el código del QR para empezar otra vez.';
+  'Este QR no trae el valor. Escribe cuánto vas a pagar, por ejemplo 18500 o 18 mil.';
+/** Al leer un QR dinámico (con `trxid`) que esta llave ya pagó: aviso, no seguridad. */
+export const MENSAJE_QR_YA_PAGADO_AL_LEER =
+  'Ese QR ya se pagó. Si es un cobro nuevo, pídele al comercio un QR nuevo.';
 export const MENSAJE_FOTO_NO_DESCARGADA = 'No pude descargar la foto. Intenta de nuevo en un momento.';
 export const MENSAJE_FOTO_PESADA = 'La foto es muy pesada. Manda una más liviana.';
 export const MENSAJE_NO_ES_IMAGEN = 'Ese archivo no es una foto que pueda leer. Manda una foto JPG o PNG del QR.';
@@ -56,25 +58,27 @@ export function mensajeLlaveCongelada(dueno: string): string {
   return `Tu llave está congelada. Habla con ${dueno}.`;
 }
 
-/** Comillas dobles dentro del nombre se cambian por simples para no romper las comillas del mensaje. */
-function entreComillas(texto: string): string {
-  return `"${texto.replaceAll('"', "'")}"`;
-}
-
 export interface DatosComercio {
   nombre: string;
   ciudad: string;
   llave: string;
   categoria: Categoria;
   montoCop: number;
+  /** El QR no traía valor y lo escribió la persona: se resalta y se escribe en palabras. */
+  montoEscrito: boolean;
 }
 
-/** Encabezado que se ve SIEMPRE antes de confirmar: nombre entre comillas, ciudad, categoría, monto y llave. */
+/**
+ * Encabezado que se ve SIEMPRE antes de confirmar: comercio y valor. Con valor
+ * escrito por la persona son tres renglones (valor resaltado y en palabras,
+ * con el mismo número que va al intento). La llave del comercio no se muestra.
+ */
 export function encabezadoComercio(c: DatosComercio): string {
-  return (
-    `${entreComillas(c.nombre)}, ${c.ciudad} · ${nombreCategoria(c.categoria)} · ${formatoCop(c.montoCop)}\n` +
-    `Llave del comercio: ${c.llave}`
-  );
+  const comercio = `Comercio: ${nombreComercioVisible(c.nombre)}, ${nombreComercioVisible(c.ciudad)} (${nombreCategoria(c.categoria)})`;
+  if (c.montoEscrito) {
+    return [comercio, `VALOR QUE ESCRIBISTE: ${formatoCop(c.montoCop)}`, `(${pesosEnPalabras(c.montoCop)})`].join('\n');
+  }
+  return `${comercio}\nValor: ${formatoCop(c.montoCop)}`;
 }
 
 /** 3594.58 -> "3.594,58". */
@@ -90,21 +94,12 @@ function lineaNuevo(avisos: readonly Aviso[]): string[] {
   return avisos.includes('comercio_nuevo') ? [LINEA_COMERCIO_NUEVO] : [];
 }
 
-export function propuesta(p: {
-  comercio: DatosComercio;
-  swap: Swap;
-  dueno: string;
-  avisos: readonly Aviso[];
-}): string {
-  const { swap } = p;
-  const segundos = Math.max(0, Math.round((Date.parse(swap.venceEn) - Date.parse(swap.creadoEn)) / 1000));
-  const costo = calcularConversion(swap.montoCop, swap.tasaReferencia, swap.spread).costoConversionCop;
-  return [
-    encabezadoComercio(p.comercio),
-    `Se pagan con ${formatoUsdc(swap.usdcMicro)} de ${p.dueno} a una tasa de ${formatoTasa(swap.tasaAplicada)}, bloqueada por ${segundos} segundos.`,
-    `Costo de conversión: ${formatoCop(costo)}.`,
-    ...lineaNuevo(p.avisos),
-  ].join('\n');
+export function propuesta(p: { comercio: DatosComercio; dueno: string; avisos: readonly Aviso[] }): string {
+  const cierre =
+    p.comercio.montoEscrito
+      ? 'Si está bien, toca Pagar. Si no, toca Cancelar y vuelve a mandar el QR.'
+      : `Se paga con la plata de ${p.dueno}. Toca Pagar para confirmar.`;
+  return [encabezadoComercio(p.comercio), ...lineaNuevo(p.avisos), cierre].join('\n');
 }
 
 export interface ContextoMotivos {
@@ -176,37 +171,42 @@ export const MENSAJE_PAGO_CANCELADO = 'Pago cancelado. No se movió plata.';
 export const MENSAJE_QR_YA_PAGADO = 'Ese QR ya se pagó.';
 export const MENSAJE_PAGO_FALLIDO =
   'No pude completar el pago ahora. No se movió plata. Intenta de nuevo en un momento.';
-export const MENSAJE_TASA_CAMBIO = 'La tasa cambió. Revisa la nueva cotización y toca Pagar otra vez.';
+export const MENSAJE_TASA_CAMBIO = 'La cotización se actualizó. Toca Pagar otra vez.';
 export const MENSAJE_PAGO_YA_NO_POSIBLE = 'Este pago ya no se puede hacer.';
 
 export function mensajeSaldoInsuficiente(dueno: string): string {
   return `${dueno} no tiene saldo suficiente ahora.`;
 }
 
-/** Cotización vencida: el mismo mensaje se edita con la tasa y el costo nuevos; hay que confirmar otra vez. */
+/** Hora de Colombia con segundos ("10:42:15"): así cada recotización cambia el texto y Telegram no rechaza la edición. */
+function horaColombia(iso: string): string | null {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return null;
+  return new Date(t).toLocaleTimeString('en-GB', { timeZone: 'America/Bogota', hour12: false });
+}
+
+/** Cotización vencida: el mismo mensaje se edita con la hora de la cotización nueva; hay que confirmar otra vez. */
 export function recotizada(p: { comercio: DatosComercio; swap: Swap }): string {
-  const { swap } = p;
-  const segundos = Math.max(0, Math.round((Date.parse(swap.venceEn) - Date.parse(swap.creadoEn)) / 1000));
-  const costo = calcularConversion(swap.montoCop, swap.tasaReferencia, swap.spread).costoConversionCop;
+  const hora = horaColombia(p.swap.creadoEn);
+  const actualice = hora === null ? 'Actualicé la cotización.' : `Actualicé la cotización (${hora}).`;
   return [
     encabezadoComercio(p.comercio),
-    `La cotización anterior venció. Nueva tasa: ${formatoTasa(swap.tasaAplicada)}, bloqueada por ${segundos} segundos. Se pagan con ${formatoUsdc(swap.usdcMicro)}.`,
-    `Costo de conversión: ${formatoCop(costo)}.`,
+    `${actualice} Toca Pagar para confirmar.`,
   ].join('\n');
 }
 
-/** Comprobante: todas las cifras vienen de la respuesta de la función de pago. */
+/** Comprobante: el monto sale del intento; el detalle de la conversión queda en el panel. */
 export function comprobante(p: {
   montoCop: number;
   comercioNombre: string;
-  usdcMicro: number;
-  costoConversionCop: number;
   movimientoId: string;
+  /** Ya no se muestran (están en el panel); se aceptan para no cambiar a quien llama. */
+  usdcMicro?: number;
+  costoConversionCop?: number;
 }): string {
   return (
-    `Listo. Pagaste ${formatoCop(p.montoCop)} a ${entreComillas(p.comercioNombre)}. ` +
-    `Se convirtieron ${formatoUsdc(p.usdcMicro)}. Costo de conversión: ${formatoCop(p.costoConversionCop)}. ` +
-    `Comprobante: ${p.movimientoId.slice(0, 8)}.`
+    `Listo. Pagaste ${formatoCop(p.montoCop)} en ${nombreComercioVisible(p.comercioNombre)}. ` +
+    `Pago simulado · comprobante ${p.movimientoId.slice(0, 8)}.`
   );
 }
 
@@ -234,5 +234,5 @@ export function lineaNoCoincide(p: {
   categoriaQr: Categoria;
 }): string {
   const que = p.categoriaMencionada ? nombreCategoria(p.categoriaMencionada).toLowerCase() : 'otra cosa';
-  return `Ojo: dices que pagas ${que}, pero este QR es de ${entreComillas(p.comercio)} (${nombreCategoria(p.categoriaQr)}). Revisa antes de seguir.`;
+  return `Ojo: dices que pagas ${que}, pero este QR es de ${nombreComercioVisible(p.comercio)} (${nombreCategoria(p.categoriaQr)}). Revisa antes de seguir.`;
 }

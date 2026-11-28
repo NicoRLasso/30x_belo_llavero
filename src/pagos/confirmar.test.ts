@@ -309,7 +309,7 @@ describe('confirmarPago: camino feliz', () => {
     expect(m.intentos.get(INTENTO_ID)?.estado).toBe('pagado');
     expect(t.editados).toHaveLength(1);
     expect(t.editados[0]?.texto).toBe(
-      'Listo. Pagaste $35.000 a "TIENDA DON JOSE". Se convirtieron 9,74 USDC. Costo de conversión: $354. Comprobante: bbbbbbbb.',
+      'Listo. Pagaste $35.000 en Tienda Don Jose. Pago simulado · comprobante bbbbbbbb.',
     );
     expect(t.editados[0]?.botones).toBeUndefined();
     expect(t.enviados.map((x) => x.texto)).toEqual(['Te quedan $393.000 de $800.000 este mes.']);
@@ -329,9 +329,14 @@ describe('confirmarPago: camino feliz', () => {
     expect(t.cotizar).toHaveBeenCalledOnce();
     expect(f.swap_id).not.toBe(swapViejo);
     expect(f.estado).toBe('propuesto');
-    expect(t.editados[0]?.texto).toContain('La cotización anterior venció. Nueva tasa: 3.594,58, bloqueada por 40 segundos.');
-    expect(t.editados[0]?.texto).toContain('Se pagan con 9,74 USDC.');
-    expect(t.editados[0]?.texto).toContain('Costo de conversión: $354.');
+    // 15:00:41 UTC = 10:00:41 en Colombia: la hora de la cotización nueva, con segundos.
+    expect(t.editados[0]?.texto).toBe(
+      [
+        'Comercio: Tienda Don Jose, Pereira (Mercado)',
+        'Valor: $35.000',
+        'Actualicé la cotización (10:00:41). Toca Pagar para confirmar.',
+      ].join('\n'),
+    );
     expect(t.editados[0]?.botones?.flat().map((b) => b.datos)).toEqual([
       `pagar:${INTENTO_ID}:${(f.swap_id ?? '').slice(0, 8)}`,
       `cancelar:${INTENTO_ID}`,
@@ -353,7 +358,44 @@ describe('confirmarPago: camino feliz', () => {
     await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
     expect(t.cotizar).toHaveBeenCalledOnce();
     expect(t.movimientos).toHaveLength(0);
-    expect(t.editados[0]?.texto).toContain('La cotización anterior venció.');
+    expect(t.editados[0]?.texto).toContain('Actualicé la cotización (');
+  });
+
+  it('recotización de un valor escrito: sigue resaltado y en palabras; número = palabras = intento', async () => {
+    const f = sembrarIntento({ decision: { tipo: 'permitido', avisos: [], montoEscrito: true } }, 18_500);
+    const t = montar();
+    reloj = new Date(T0.getTime() + 41_000);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.ejecutar).not.toHaveBeenCalled();
+    expect(t.editados[0]?.texto).toBe(
+      [
+        'Comercio: Tienda Don Jose, Pereira (Mercado)',
+        'VALOR QUE ESCRIBISTE: $18.500',
+        '(dieciocho mil quinientos pesos)',
+        'Actualicé la cotización (10:00:41). Toca Pagar para confirmar.',
+      ].join('\n'),
+    );
+    expect(f.monto_cop).toBe(18_500);
+    // La marca sobrevive a la recotización (y se sigue marcando como recotizado).
+    expect(f.decision).toMatchObject({ montoEscrito: true, recotizado: true });
+  });
+
+  it('recotización de un QR con valor: formato "Valor"', async () => {
+    sembrarIntento();
+    const t = montar();
+    reloj = new Date(T0.getTime() + 41_000);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.editados[0]?.texto).toContain('Valor: $35.000');
+    expect(t.editados[0]?.texto).not.toContain('VALOR QUE ESCRIBISTE');
+  });
+
+  it('un intento antiguo sin la marca se trata como no escrito', async () => {
+    sembrarIntento({ decision: { tipo: 'permitido', avisos: [] } }, 18_500);
+    const t = montar();
+    reloj = new Date(T0.getTime() + 41_000);
+    await confirmarPago(ctxDe(), INTENTO_ID, t.deps);
+    expect(t.editados[0]?.texto).toContain('Valor: $18.500');
+    expect(t.editados[0]?.texto).not.toContain('VALOR QUE ESCRIBISTE');
   });
 });
 
@@ -539,7 +581,7 @@ describe('cancelarIntento', () => {
 });
 
 describe('un toque solo paga con la cotización que mostraba su botón', () => {
-  const MSG_TASA = 'La tasa cambió. Revisa la nueva cotización y toca Pagar otra vez.';
+  const MSG_TASA = 'La cotización se actualizó. Toca Pagar otra vez.';
   const sufijoActual = (): string => sufijoDeSwap(m.intentos.get(INTENTO_ID)?.swap_id ?? '');
 
   /** Intento con la cotización original ya vencida (41 s). */
@@ -592,7 +634,7 @@ describe('un toque solo paga con la cotización que mostraba su botón', () => {
     expect(m.intentos.get(INTENTO_ID)?.estado).toBe('propuesto');
   });
 
-  it('sufijo bien formado que no coincide: "La tasa cambió", sin pago', async () => {
+  it('sufijo bien formado que no coincide: "La cotización se actualizó", sin pago', async () => {
     sembrarIntento();
     const t = montar();
     await confirmarPago(ctxDe(), INTENTO_ID, t.deps, 'deadbeef');
@@ -617,7 +659,7 @@ describe('un toque solo paga con la cotización que mostraba su botón', () => {
     await Promise.all(Array.from({ length: 10 }, () => confirmarPago(ctxDe(), INTENTO_ID, t.deps)));
     expect(t.ejecutar).not.toHaveBeenCalled();
     expect(f.swap_id).not.toBe(viejo);
-    const ediciones = t.editados.filter((e) => e.texto.includes('venció'));
+    const ediciones = t.editados.filter((e) => e.texto.includes('Actualicé la cotización'));
     expect(ediciones).toHaveLength(1);
     expect(ediciones[0]?.botones?.flat()[0]?.datos).toBe(`pagar:${INTENTO_ID}:${sufijoActual()}`);
   });
