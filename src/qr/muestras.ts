@@ -3,7 +3,7 @@
  * inventados; las cadenas se construyen con el formato de la especificación
  * pública EASPBV v1.5-2026. No son QR de comercios reales ni están certificados.
  */
-import { construirQrBreB, type CamposMuestra } from './brebe';
+import { construirQrBreB, type CamposMuestra } from './generador';
 
 export type IdMuestra = 'don-jose' | 'drogueria' | 'licorera' | 'panaderia';
 

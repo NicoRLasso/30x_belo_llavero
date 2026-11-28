@@ -3,7 +3,8 @@ import path from 'node:path';
 import jsQR from 'jsqr';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { construirQrBreB, crc16, leerQrBreB, pareceCodigoQr, type CamposMuestra, type QrBreB } from './brebe';
+import { crc16, leerQrBreB, pareceCodigoQr, type QrBreB } from './brebe';
+import { construirQrBreB, type CamposMuestra } from './generador';
 import { MUESTRAS, cadenaMuestra } from './muestras';
 
 /** Recalcula el CRC de una cadena modificada para que solo falle lo que se prueba. */
@@ -162,6 +163,173 @@ describe('textos del comercio son datos', () => {
     const original = muestra('licorera').campos;
     const cadena = construirQrBreB({ ...original, nombreComercio: '\u2028\u2029\u202E\u200B\uFEFF' });
     expect(leerQrBreB(cadena)).toMatchObject({ ok: false, error: 'TLV_MAL_FORMADO' });
+  });
+});
+
+// Los caracteres invisibles se construyen con fromCodePoint para que no haya
+// ninguno literal en el archivo fuente.
+const cp = (...puntos: number[]): string => String.fromCodePoint(...puntos);
+const tlv = (tag: string, valor: string): string => `${tag}${String(valor.length).padStart(2, '0')}${valor}`;
+const MAL = { ok: false, error: 'TLV_MAL_FORMADO' } as const;
+
+describe('A2: política de texto en nombre y ciudad', () => {
+  const original = muestra('licorera').campos;
+  const leerNombre = (nombre: string) => leerQrBreB(construirQrBreB({ ...original, nombreComercio: nombre }));
+
+  const rechazados: ReadonlyArray<readonly [string, string]> = [
+    ['solo U+061C', cp(0x061c)],
+    ['solo espacios', '   '],
+    ['solo NBSP + U+3164', cp(0x00a0, 0x3164)],
+    ['solo U+00AD', cp(0x00ad)],
+    ['solo selectores de variación y U+034F', cp(0xfe0f, 0x034f, 0xe0100)],
+  ];
+  for (const [caso, nombre] of rechazados) {
+    it(`nombre ${caso} → TLV_MAL_FORMADO`, () => {
+      expect(leerNombre(nombre)).toMatchObject(MAL);
+    });
+  }
+
+  it('quita caracteres de etiqueta (U+E0041)', () => {
+    expect(leerNombre(`TIENDA${cp(0xe0041, 0xe0042)}`)).toEqual({
+      ok: true,
+      qr: { ...esperado(original), nombreComercio: 'TIENDA' },
+    });
+  });
+
+  it('quita un sustituto huérfano (U+D800)', () => {
+    expect(leerNombre(`TIENDA${String.fromCharCode(0xd800)}`)).toEqual({
+      ok: true,
+      qr: { ...esperado(original), nombreComercio: 'TIENDA' },
+    });
+  });
+
+  it('limita a 2 las marcas combinantes seguidas', () => {
+    const r = leerNombre(`A${cp(0x0301).repeat(24)}`);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(/\p{M}{3}/u.test(r.qr.nombreComercio)).toBe(false);
+    expect(Array.from(r.qr.nombreComercio).length).toBeLessThanOrEqual(3);
+    expect(r.qr.nombreComercio.startsWith(cp(0x00c1))).toBe(true);
+  });
+
+  it('unifica espacios Unicode y colapsa', () => {
+    expect(leerNombre(`  LA${cp(0x00a0, 0x2003)}ESPIGA  `)).toEqual({
+      ok: true,
+      qr: { ...esperado(original), nombreComercio: 'LA ESPIGA' },
+    });
+  });
+
+  it('"Panadería Ñandú 😀 Ünico" queda intacto', () => {
+    const nombre = `Panader${cp(0xed)}a ${cp(0xd1)}and${cp(0xfa)} ${cp(0x1f600)} ${cp(0xdc)}nico`;
+    expect(leerNombre(nombre)).toEqual({ ok: true, qr: { ...esperado(original), nombreComercio: nombre } });
+  });
+
+  it('normaliza a NFC', () => {
+    expect(leerNombre(`PANADERI${cp(0x0301)}A`)).toEqual({
+      ok: true,
+      qr: { ...esperado(original), nombreComercio: `PANADER${cp(0xcd)}A` },
+    });
+  });
+
+  it('ciudad solo con U+200B → TLV_MAL_FORMADO', () => {
+    expect(leerQrBreB(construirQrBreB({ ...original, ciudad: cp(0x200b) }))).toMatchObject(MAL);
+  });
+});
+
+describe('A1: listas blancas de llave, trxid y red', () => {
+  const dro = muestra('drogueria').campos;
+  const conLlave = (llave: CamposMuestra['llave']) => leerQrBreB(construirQrBreB({ ...dro, llave }));
+
+  for (const [caso, valor] of [
+    ['salto de línea', 'DEMO\n0001'],
+    ['U+202E', `${cp(0x202e)}DEMO0001`],
+    ['<b>', '<b>DEMO</b>'],
+  ] as const) {
+    it(`llave con ${caso} → TLV_MAL_FORMADO`, () => {
+      expect(conLlave({ tipo: 'merchant_id', valor })).toMatchObject(MAL);
+    });
+  }
+
+  it('acepta llaves válidas de cada tipo', () => {
+    const validas: CamposMuestra['llave'][] = [
+      { tipo: 'identificacion', valor: '1234567890' },
+      { tipo: 'celular', valor: '+573001234567' },
+      { tipo: 'celular', valor: '3001234567' },
+      { tipo: 'correo', valor: 'pagos.tienda@ejemplo.co' },
+      { tipo: 'alfanumerica', valor: '@donjose' },
+      { tipo: 'merchant_id', valor: 'DEMO0000002' },
+      { tipo: 'codigo_comercio', valor: 'CU-12345' },
+    ];
+    for (const llave of validas) {
+      expect(conLlave(llave)).toEqual({ ok: true, qr: esperado({ ...dro, llave }) });
+    }
+  });
+
+  it('rechaza llaves que no cumplen su tipo', () => {
+    const invalidas: CamposMuestra['llave'][] = [
+      { tipo: 'identificacion', valor: '12A45' },
+      { tipo: 'celular', valor: '300 123 4567' },
+      { tipo: 'correo', valor: 'pagos tienda@ejemplo.co' },
+      { tipo: 'correo', valor: 'sin-arroba' },
+      { tipo: 'alfanumerica', valor: 'a'.repeat(31) },
+    ];
+    for (const llave of invalidas) {
+      expect(conLlave(llave)).toMatchObject(MAL);
+    }
+  });
+
+  it('trxid con * → TLV_MAL_FORMADO', () => {
+    expect(leerQrBreB(construirQrBreB({ ...dro, trxid: 'DEMO*001' }))).toMatchObject(MAL);
+  });
+
+  it('trxid con salto de línea → TLV_MAL_FORMADO', () => {
+    expect(leerQrBreB(construirQrBreB({ ...dro, trxid: 'DEMO\n001' }))).toMatchObject(MAL);
+  });
+
+  it('red en minúsculas → TLV_MAL_FORMADO', () => {
+    expect(leerQrBreB(construirQrBreB({ ...dro, red: 'ach' }))).toMatchObject(MAL);
+  });
+
+  it('red fuera de la tabla 1.4 → TLV_MAL_FORMADO', () => {
+    expect(leerQrBreB(construirQrBreB({ ...dro, red: 'XYZ' }))).toMatchObject(MAL);
+  });
+});
+
+describe('M1: identificadores de los tags 26, 49 y 50', () => {
+  const base = cadenaMuestra(muestra('don-jose'));
+  const tag26 = tlv('26', tlv('00', 'CO.COM.RBM.LLA') + tlv('05', 'DEMO0000001'));
+
+  it('el tag 26 de la muestra es el esperado', () => {
+    expect(base).toContain(tag26);
+  });
+
+  it('identificador de red ajeno en el tag 26 → TLV_MAL_FORMADO', () => {
+    const cuerpo = sinCrc(base).replace('CO.COM.RBM.LLA', 'CO.COM.XYZ.LLA');
+    expect(leerQrBreB(conCrc(cuerpo))).toMatchObject(MAL);
+  });
+
+  it('dos sub-llaves en el tag 26 → TLV_MAL_FORMADO', () => {
+    const doble = tlv('26', tlv('00', 'CO.COM.RBM.LLA') + tlv('05', 'DEMO0000001') + tlv('02', '3001234567'));
+    const cuerpo = sinCrc(base).replace(tag26, doble);
+    expect(cuerpo).toContain(doble);
+    expect(leerQrBreB(conCrc(cuerpo))).toMatchObject(MAL);
+  });
+
+  it('identificador del tag 49 que no corresponde a la red → TLV_MAL_FORMADO', () => {
+    const cuerpo = sinCrc(base).replace('CO.COM.ACH.RED', 'CO.COM.RBM.RED');
+    expect(leerQrBreB(conCrc(cuerpo))).toMatchObject(MAL);
+  });
+
+  it('identificador ajeno en el tag 50 → TLV_MAL_FORMADO', () => {
+    const campos: CamposMuestra = { ...muestra('don-jose').campos, llave: { tipo: 'codigo_comercio', valor: 'CU1' } };
+    const cuerpo = sinCrc(construirQrBreB(campos)).replace('CO.COM.RBM.CU', 'CO.COM.XYZ.CU');
+    expect(leerQrBreB(conCrc(cuerpo))).toMatchObject(MAL);
+  });
+
+  it('el tag 91 no se verifica: alterarlo no cambia la lectura', () => {
+    const cuerpo = sinCrc(base).replace(/0164[0-9A-F]{64}$/, `0164${'0'.repeat(64)}`);
+    expect(cuerpo).not.toBe(sinCrc(base));
+    expect(leerQrBreB(conCrc(cuerpo))).toEqual(leerQrBreB(base));
   });
 });
 

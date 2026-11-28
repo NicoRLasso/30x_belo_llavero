@@ -35,7 +35,7 @@ export default function QrDemoPage() {
         ))}
       </ul>
       <footer className="text-center text-sm text-neutral-500">
-        QR de muestra construidos con la especificación pública EMVCo de Bre-B. No son de comercios reales.
+        QR de muestra con formato EMVCo según la especificación pública de ACH Colombia/EASPBV para Bre-B. No son de comercios reales.
       </footer>
     </main>
   );
