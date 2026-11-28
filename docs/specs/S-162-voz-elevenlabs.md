@@ -89,3 +89,6 @@ Pendiente.
 ## Historial
 
 - 28-nov: tras el shadow, consulta de cuota antes de la corrida completa (aborta si no alcanza) y nota sobre las condiciones de voces de la biblioteca compartida.
+- 28-nov: documentación leída (elevenlabs.io/docs, 28-nov-2026). Texto a voz: `POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128` (api-reference/text-to-speech/convert), cabecera `xi-api-key`, cuerpo `text`, `model_id`, `language_code`. Cuota: `GET https://api.elevenlabs.io/v1/user/subscription` (api-reference/user/subscription/get), campos `character_count` y `character_limit` (restante = límite menos conteo). Modelos válidos (overview/models): eleven_v4, eleven_v4_turbo, eleven_v3, eleven_v3_conversational, eleven_multilingual_v2, eleven_flash_v2_5, eleven_flash_v2; `eleven_v4` existe. Tipo de voz no consultado.
+- 28-nov: prueba real con `--prueba "Hola. Así funciona Belo Llavero."`: HTTP 200, MP3 de 2,88 s; la consulta de cuota devolvió 200 y quedaban 7.342 caracteres.
+- 28-nov: tras el revisor, se añaden topes de texto (2.000 por segmento, 12.000 por archivo), `redirect: "error"` en todas las llamadas y la carpeta de salida se crea después de la consulta de cuota.

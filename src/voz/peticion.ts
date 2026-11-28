@@ -15,6 +15,8 @@ export const TIEMPO_ESPERA_MS = 60_000;
 export const PAUSA_ENTRE_PETICIONES_MS = 500;
 export const FRASE_PRUEBA = "Hola. Esta es la voz de prueba del recorrido de Belo Llavero.";
 export const MAX_FRASE_PRUEBA = 200;
+export const MAX_CARACTERES_SEGMENTO = 2000;
+export const MAX_CARACTERES_ARCHIVO = 12_000;
 
 /** Ids de modelo de texto a voz que lista la documentación oficial. */
 export const MODELOS_TTS_DOCUMENTADOS = [
@@ -80,11 +82,14 @@ export const Segmentos = z
   .array(
     z.object({
       id: z.string().regex(/^[a-z0-9-]+$/, "id en minúsculas, dígitos y guiones"),
-      texto: z.string().trim().min(1, "texto vacío"),
+      texto: z.string().trim().min(1, "texto vacío").max(MAX_CARACTERES_SEGMENTO, "texto demasiado largo"),
     }),
   )
   .min(1, "el archivo no tiene segmentos")
   .superRefine((segs, ctx) => {
+    if (segs.reduce((n, s) => n + s.texto.length, 0) > MAX_CARACTERES_ARCHIVO) {
+      ctx.addIssue({ code: "custom", message: `el guion pasa de ${MAX_CARACTERES_ARCHIVO} caracteres en total` });
+    }
     const vistos = new Set<string>();
     segs.forEach((s, i) => {
       if (vistos.has(s.id)) ctx.addIssue({ code: "custom", message: `id repetido: ${s.id}`, path: [i, "id"] });
@@ -203,7 +208,10 @@ export function leerArgumentos(argv: readonly string[]): Opciones {
 }
 
 export interface Dependencias {
-  fetchFn: (url: string, init: PeticionHttp["init"] & { signal: AbortSignal }) => Promise<Response>;
+  fetchFn: (
+    url: string,
+    init: PeticionHttp["init"] & { signal: AbortSignal; redirect: "error" },
+  ) => Promise<Response>;
   existe: (ruta: string) => Promise<boolean>;
   leer: (ruta: string) => Promise<string>;
   escribir: (ruta: string, datos: Uint8Array) => Promise<void>;
@@ -217,7 +225,11 @@ export const CARPETA_SALIDA = ".media/voz";
 async function enviar(deps: Dependencias, config: ConfigVoz, p: PeticionHttp, reintentar: boolean): Promise<Response> {
   let resp: Response;
   try {
-    resp = await deps.fetchFn(p.url, { ...p.init, signal: AbortSignal.timeout(TIEMPO_ESPERA_MS) });
+    resp = await deps.fetchFn(p.url, {
+      ...p.init,
+      redirect: "error",
+      signal: AbortSignal.timeout(TIEMPO_ESPERA_MS),
+    });
   } catch (e: unknown) {
     const motivo = e instanceof Error ? e.name : "error";
     throw new ErrorVoz(`Fallo de red o tiempo de espera agotado (${enmascarar(motivo, config.ELEVENLABS_API_KEY)}).`);
@@ -264,11 +276,11 @@ export async function ejecutar(
 ): Promise<void> {
   const config = leerConfig(env);
   const op = leerArgumentos(argv);
-  await deps.crearCarpeta(CARPETA_SALIDA);
 
   if (op.prueba) {
     const frase = op.fraseprueba ?? FRASE_PRUEBA;
     const audio = await sintetizar(deps, config, frase);
+    await deps.crearCarpeta(CARPETA_SALIDA);
     const ruta = `${CARPETA_SALIDA}/prueba.mp3`;
     await deps.escribir(ruta, audio);
     deps.log(`Prueba escrita en ${ruta} (${frase.length} caracteres, ${audio.length} bytes, ${duracionAprox(audio.length)}).`);
@@ -297,6 +309,7 @@ export async function ejecutar(
     deps.log(`Cuota: ${restante} caracteres restantes; el guion pendiente usa ${caracteres(pendientes)}.`);
   }
 
+  await deps.crearCarpeta(CARPETA_SALIDA);
   const filas: string[] = ["id | caracteres | duración"];
   for (const [i, s] of pendientes.entries()) {
     if (i > 0) await deps.esperar(PAUSA_ENTRE_PETICIONES_MS);

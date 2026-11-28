@@ -33,9 +33,6 @@ supabase/.branches/
 .vscode/*
 !.vscode/extensions.json
 
-# Medios generados (S-162): voz y grabaciones
-.media/
-
 # Next.js (S-101)
 .env*.local
 next-env.d.ts

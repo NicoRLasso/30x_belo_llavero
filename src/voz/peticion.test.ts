@@ -39,8 +39,11 @@ function montar(opts: {
   const salida: string[] = [];
   const escritos: string[] = [];
   const existentes = new Set(opts.existentes ?? []);
+  const redirects: string[] = [];
+  const carpetas: string[] = [];
   const deps: Dependencias = {
     fetchFn: (url, init) => {
+      redirects.push(init.redirect);
       llamadas.push({ url, method: init.method, headers: init.headers, body: init.body });
       if (url.endsWith("/v1/user/subscription")) {
         return Promise.resolve(Response.json(opts.cuota ?? { character_count: 0, character_limit: 100000 }));
@@ -57,11 +60,14 @@ function montar(opts: {
       existentes.add(r);
       return Promise.resolve();
     },
-    crearCarpeta: () => Promise.resolve(),
+    crearCarpeta: (r) => {
+      carpetas.push(r);
+      return Promise.resolve();
+    },
     esperar: () => Promise.resolve(),
     log: (l) => salida.push(l),
   };
-  return { deps, llamadas, salida, escritos };
+  return { deps, llamadas, salida, escritos, redirects, carpetas };
 }
 
 describe("configuración", () => {
@@ -121,6 +127,26 @@ describe("ejecución", () => {
     await expect(ejecutar(m.deps, ENV, [])).rejects.toThrow(/Cuota insuficiente: faltan \d+ caracteres, quedan 10\./);
     expect(m.llamadas.every((l) => l.url.endsWith("/v1/user/subscription"))).toBe(true);
     expect(m.escritos).toHaveLength(0);
+    expect(m.carpetas).toHaveLength(0);
+  });
+
+  it("pasa redirect: error en la consulta de cuota y en la voz", async () => {
+    const m = montar({});
+    await ejecutar(m.deps, ENV, []);
+    expect(m.redirects.length).toBe(3);
+    expect(new Set(m.redirects)).toEqual(new Set(["error"]));
+  });
+
+  it("rechaza un segmento de un millón de caracteres antes de cualquier petición", async () => {
+    const m = montar({});
+    m.deps.leer = () => Promise.resolve(JSON.stringify([{ id: "a", texto: "x".repeat(1_000_000) }]));
+    await expect(ejecutar(m.deps, ENV, [])).rejects.toThrow(/demasiado largo/);
+    expect(m.llamadas).toHaveLength(0);
+  });
+
+  it("rechaza un guion cuyo total pasa del tope", () => {
+    const segs = Array.from({ length: 7 }, (_, i) => ({ id: `s${i}`, texto: "x".repeat(1900) }));
+    expect(() => leerSegmentos(JSON.stringify(segs))).toThrow(/en total/);
   });
 
   it("genera dos MP3 y una segunda corrida no llama a la API", async () => {
