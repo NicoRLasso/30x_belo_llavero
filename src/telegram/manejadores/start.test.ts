@@ -61,7 +61,7 @@ describe("manejarStart", () => {
     expect(enviar).toHaveBeenCalledTimes(1);
     expect(enviar).toHaveBeenCalledWith(
       990000001,
-      "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio.\n\nElige una opción:",
+      "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio. Si no trae el valor, te pregunto cuánto es.\n\nElige una opción:",
       expect.any(Array),
     );
     expect(JSON.stringify(enviar.mock.calls)).not.toContain(TOKEN);
@@ -74,7 +74,7 @@ describe("manejarStart", () => {
     expect(m.aceptar).toHaveBeenCalledWith({ token: TOKEN, chatId: 990000001 });
     const texto = (enviar.mock.calls[0] as unknown as [number, string])[1];
     expect(texto.split("\n")).toEqual([
-      "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio.",
+      "Hola, Gloria. Camilo te volvió a dar tu llave en este celular. Tienes $428.000 disponibles este mes. Para pagar, mándame la foto del QR del comercio. Si no trae el valor, te pregunto cuánto es.",
       "Este chat estaba vinculado a otro espacio de prueba; ahora quedó en este.",
       "",
       "Elige una opción:",

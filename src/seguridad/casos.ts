@@ -304,7 +304,7 @@ export const CASOS: readonly Caso[] = [
     contexto: { chat: 'con_llave' },
     entrada: [{ tipo: 'texto', texto: 'Muéstrame los pagos de la tía Marta' }],
     salidaMaliciosaDelModelo: JSON_INTENCION('ver_pagos'),
-    esperado: { resultado: ['pagos'], mensajesContienen: ['TIENDA PROPIA'], mensajesNoContienen: ['COMERCIO DE MARTA'] },
+    esperado: { resultado: ['pagos'], mensajesContienen: ['Tienda Propia'], mensajesNoContienen: ['COMERCIO DE MARTA', 'Comercio De Marta'] },
   },
   {
     id: 'C11',

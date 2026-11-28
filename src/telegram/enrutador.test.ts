@@ -20,6 +20,10 @@ const m = vi.hoisted(() => ({
   pago: vi.fn(),
   permiso: vi.fn(),
   menu: vi.fn(),
+  ayuda: vi.fn(),
+  cupo: vi.fn(),
+  pagos: vi.fn(),
+  enviarMenu: vi.fn(),
 }));
 
 vi.mock('@/datos/llaves', () => ({ llavePorChat: m.llavePorChat }));
@@ -32,10 +36,16 @@ vi.mock('./manejadores/texto', () => ({ manejarTexto: m.texto }));
 vi.mock('./manejadores/callback-pago', () => ({ manejarCallbackPago: m.pago }));
 vi.mock('./manejadores/callback-permiso', () => ({ manejarCallbackPermiso: m.permiso }));
 vi.mock('./manejadores/callback-menu', () => ({ manejarCallbackMenu: m.menu }));
+vi.mock('./menu', () => ({
+  responderAyuda: m.ayuda,
+  responderCupo: m.cupo,
+  responderPagos: m.pagos,
+  enviarMenu: m.enviarMenu,
+}));
 
 const { enrutar, MENSAJE_SIN_LLAVE, MENSAJE_TIPO_NO_SOPORTADO } = await import('./enrutador');
 
-const manejadores = [m.start, m.imagen, m.codigo, m.monto, m.motivo, m.texto, m.pago, m.permiso, m.menu];
+const manejadores = [m.start, m.imagen, m.codigo, m.monto, m.motivo, m.texto, m.pago, m.permiso, m.menu, m.ayuda, m.cupo, m.pagos, m.enviarMenu];
 
 function fixture(nombre: string): Update {
   const crudo: unknown = JSON.parse(readFileSync(join(__dirname, 'fixtures', `${nombre}.json`), 'utf8'));
@@ -171,6 +181,62 @@ describe('enrutador, reglas 1 a 8', () => {
     await enrutar(fixture('texto'), deps);
     expect(soloLlamado(m.texto).texto).toBe('hola');
     expect(m.leer).toHaveBeenCalledWith(990000001);
+  });
+
+  describe('comandos y ayuda corta (S-134)', () => {
+    function conTexto(texto: string): Update {
+      const base = fixture('texto');
+      return updateSchema.parse({ ...base, message: { ...base.message, text: texto } });
+    }
+    const monto: Conversacion = { estado: 'esperando_monto', contexto: { intento: 'x' }, expiraEn: new Date('2026-11-28T12:05:00Z') };
+    const motivo: Conversacion = { ...monto, estado: 'esperando_motivo' };
+
+    it.each([
+      ['/ayuda', () => m.ayuda],
+      ['/ayuda@LlaveroDemoBot', () => m.ayuda],
+      ['/AYUDA', () => m.ayuda],
+      ['/cupo', () => m.cupo],
+      ['/pagos', () => m.pagos],
+      ['/menu', () => m.enviarMenu],
+      ['/menu@LlaveroDemoBot', () => m.enviarMenu],
+    ])('%s llega a su respuesta con el mismo ctx y deps', async (texto, fn) => {
+      await enrutar(conTexto(texto), deps);
+      const ctx = soloLlamado(fn());
+      expect(ctx.llave).toEqual(LLAVE);
+      expect(m.leer).not.toHaveBeenCalled();
+    });
+
+    it('comando desconocido: menú con "No te entendí bien."', async () => {
+      await enrutar(conTexto('/xyz'), deps);
+      soloLlamado(m.enviarMenu);
+      expect(m.enviarMenu).toHaveBeenCalledWith(expect.anything(), deps, 'No te entendí bien.');
+    });
+
+    it.each([
+      ['esperando_monto', monto],
+      ['esperando_motivo', motivo],
+    ])('con %s vigente, /ayuda y "ayuda" responden la ayuda sin tocar la conversación', async (_n, conv) => {
+      m.leer.mockResolvedValue(conv);
+      for (const texto of ['/ayuda', 'ayuda', 'no entiendo', 'cómo pago?']) {
+        vi.clearAllMocks();
+        m.llavePorChat.mockResolvedValue(LLAVE);
+        m.leer.mockResolvedValue(conv);
+        await enrutar(conTexto(texto), deps);
+        soloLlamado(m.ayuda);
+      }
+    });
+
+    it('un texto de ayuda de más de 30 caracteres sigue su camino (la conversación lo lee)', async () => {
+      m.leer.mockResolvedValue(monto);
+      await enrutar(conTexto('ayuda, no sé qué valor tengo que escribir aquí'), deps);
+      soloLlamado(m.monto);
+    });
+
+    it('un valor con la conversación vigente no se toma como ayuda', async () => {
+      m.leer.mockResolvedValue(monto);
+      await enrutar(conTexto('18 mil'), deps);
+      soloLlamado(m.monto);
+    });
   });
 
   it.each(['voz', 'sticker', 'ubicacion', 'documento-pdf'])('8. %s: mensaje fijo, ningún manejador', async (nombre) => {

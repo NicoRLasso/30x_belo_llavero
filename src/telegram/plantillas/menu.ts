@@ -5,6 +5,7 @@
  */
 import { formatoCop } from "@/dominio/dinero";
 import type { Categoria, Periodo } from "@/dominio/tipos";
+import { nombreComercioVisible } from "./comercio";
 
 export const OPCIONES_MENU = ["cupo", "pagos", "ayuda"] as const;
 export type OpcionMenu = (typeof OPCIONES_MENU)[number];
@@ -13,13 +14,6 @@ export const TEXTO_MENU = "Elige una opción:";
 export const TEXTO_NO_ENTENDI = "No te entendí bien. Elige una opción:";
 export const MENSAJE_SIN_PAGOS = "Todavía no tienes pagos.";
 export const MENSAJE_FALLO_CONSULTA = "No pude consultar eso ahora. Intenta de nuevo en un momento.";
-
-export const AYUDA =
-  "Así funciona tu llave:\n" +
-  "- Para pagar, mándame la foto del QR del comercio o pega el código.\n" +
-  "- Cada pago se confirma con un botón antes de hacerse.\n" +
-  "- Si algo supera tus reglas, puedes pedirle permiso a quien te dio la llave.\n" +
-  "- Las reglas solo las cambia quien te dio la llave.";
 
 const NOMBRE_CATEGORIA: Record<Categoria, string> = {
   mercado: "Mercado",
@@ -47,6 +41,19 @@ function cuando(periodo: Periodo): string {
 function primerNombre(nombre: string | null): string {
   const n = (nombre ?? "").trim().split(/\s+/)[0];
   return n ? n : "quien te dio la llave";
+}
+
+/** Ayuda de cómo pagar (S-134). Sin IA; el nombre del dueño cae a "quien te dio la llave". */
+export function ayuda(primerNombreDueno: string | null): string {
+  const dueno = primerNombre(primerNombreDueno);
+  return (
+    "Así pagas con tu llave:\n" +
+    "1. Tómale una foto al QR del comercio y mándamela aquí.\n" +
+    "2. Si el QR no trae el valor, te pregunto cuánto es: escríbelo, por ejemplo 18500 o 18 mil.\n" +
+    "3. Revisa el comercio y el valor, y toca Pagar.\n" +
+    `Si un pago no te cabe, te ayudo a pedirle permiso a ${dueno}. Las reglas de tu llave solo las cambia ${dueno}.\n` +
+    "También puedes escribir /cupo, /pagos o /ayuda."
+  );
 }
 
 export interface DatosCupo {
@@ -89,17 +96,11 @@ export function fechaCorta(iso: string): string {
   return `${l.getUTCDate()} ${MESES[l.getUTCMonth()] ?? ""}`;
 }
 
-function limpiarComercio(nombre: string): string {
-  // Sin saltos de línea ni comillas que rompan el formato; largo acotado.
-  const limpio = nombre.replace(/[\p{Cc}\p{Cf}"]/gu, " ").replace(/\s+/g, " ").trim();
-  return limpio.length > 40 ? `${limpio.slice(0, 39)}…` : limpio;
-}
-
-/** Últimos pagos: `27 nov · "TIENDA DON JOSE" · $35.000`. */
+/** Últimos pagos: `27 nov · Tienda Don Jose · $35.000`. */
 export function pagos(lineas: LineaPago[]): string {
   if (lineas.length === 0) return MENSAJE_SIN_PAGOS;
   const filas = lineas.map(
-    (p) => `${fechaCorta(p.creadoEn)} · "${limpiarComercio(p.comercioNombre)}" · ${formatoCop(p.montoCop)}`,
+    (p) => `${fechaCorta(p.creadoEn)} · ${nombreComercioVisible(p.comercioNombre)} · ${formatoCop(p.montoCop)}`,
   );
   return `Tus últimos pagos:\n${filas.join("\n")}`;
 }

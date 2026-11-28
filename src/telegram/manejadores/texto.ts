@@ -11,12 +11,13 @@
  * registros ni la auditoría guardan el texto de la persona.
  */
 import 'server-only';
+import { z } from 'zod';
 import { registrar } from '@/datos/auditoria';
 import { nombreDeDueno } from '@/datos/intentos';
 import type { ContextoBot, DepsBot } from '../contexto';
 import { despachar, intencionValida } from '../despachador';
 import { intencionBasica } from '../intencion-basica';
-import { BOTONES_MENU, enviarMenu, responderCupo, responderPagos } from '../menu';
+import { BOTONES_MENU, enviarMenu, responderAyuda, responderCupo, responderPagos } from '../menu';
 import { TEXTO_NO_ENTENDI } from '../plantillas/menu';
 import { esperarIa, reservarLlamadaIa } from '../tope-ia';
 
@@ -46,6 +47,52 @@ async function auditar(ctx: ContextoBot, deps: DepsBot, evento: string, datos: R
   );
 }
 
+/** Eventos que cuentan como "respuesta reciente" para la ayuda automática (S-134). */
+const EVENTOS_RECIENTES = new Set([
+  'texto_no_entendido',
+  'menu_cupo',
+  'menu_pagos',
+  'menu_ayuda',
+  'ia_propuso',
+  'pago_propuesto',
+  'pago_bloqueado',
+  'regla_por_chat_rechazada',
+]);
+const VENTANA_AYUDA_MS = 10 * 60_000;
+const FilasEventos = z.array(z.object({ evento: z.string(), creado_en: z.string() }));
+
+/**
+ * ¿El evento anterior de la llave (de la lista, últimos 10 min) fue un texto no
+ * entendido? Si la lectura falla, `false`: se responde "No te entendí" como antes.
+ */
+async function anteriorNoEntendido(ctx: ContextoBot, deps: DepsBot): Promise<boolean> {
+  if (!ctx.llave) return false;
+  try {
+    const desde = new Date(deps.ahora().getTime() - VENTANA_AYUDA_MS).toISOString();
+    const { data, error } = await deps.db
+      .from('auditoria')
+      .select('evento, creado_en')
+      .eq('llave_id', ctx.llave.id)
+      .gte('creado_en', desde)
+      .order('creado_en', { ascending: false })
+      .limit(20);
+    if (error) return false;
+    const filas = FilasEventos.safeParse(data);
+    if (!filas.success) return false;
+    const [ultimo] = filas.data.filter((f) => EVENTOS_RECIENTES.has(f.evento)).slice(0, 2);
+    return ultimo?.evento === 'texto_no_entendido';
+  } catch {
+    return false;
+  }
+}
+
+/** "No te entendí bien…"; si el mensaje anterior tampoco se entendió, la ayuda completa. */
+async function noEntendido(ctx: ContextoBot, deps: DepsBot): Promise<void> {
+  if (await anteriorNoEntendido(ctx, deps)) return responderAyuda(ctx, deps);
+  await auditar(ctx, deps, 'texto_no_entendido', {});
+  return enviarMenu(ctx, deps, TEXTO_NO_ENTENDI);
+}
+
 export async function manejarTexto(ctx: ContextoBot, deps: DepsBot): Promise<void> {
   const llave = ctx.llave;
   if (!llave) return; // sin llave nunca se llama a la IA
@@ -58,13 +105,14 @@ export async function manejarTexto(ctx: ContextoBot, deps: DepsBot): Promise<voi
     await deps.telegram.enviar(ctx.chatId, textoReglasSoloDueno(await primerNombreDelDueno(ctx, deps)), BOTONES_MENU);
     return;
   }
+  if (basica === 'ayuda') return responderAyuda(ctx, deps);
   if (basica === 'cupo') return responderCupo(ctx, deps);
   if (basica === 'pagos') return responderPagos(ctx, deps);
   if (basica === 'menu') return enviarMenu(ctx, deps);
 
   // Sin IA configurada en el bot: el menú de siempre.
   const ia = deps.ia;
-  if (!ia || texto === '') return enviarMenu(ctx, deps, TEXTO_NO_ENTENDI);
+  if (!ia || texto === '') return noEntendido(ctx, deps);
 
   // 2. Tope diario de la llave (fallo del conteo = tope: no se llama).
   if (!(await reservarLlamadaIa(llave, { db: deps.db, ahora: deps.ahora }))) {
@@ -77,7 +125,7 @@ export async function manejarTexto(ctx: ContextoBot, deps: DepsBot): Promise<voi
   const intencion = intencionValida(bruto);
   if (!intencion) {
     await auditar(ctx, deps, 'ia_respaldo', {});
-    return enviarMenu(ctx, deps, TEXTO_NO_ENTENDI);
+    return noEntendido(ctx, deps);
   }
   await auditar(ctx, deps, 'ia_propuso', { intencion });
   await despachar(ctx, intencion, deps);

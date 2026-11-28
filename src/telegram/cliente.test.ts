@@ -5,6 +5,8 @@ import {
   enviarMensaje,
   ErrorTelegram,
   infoWebhook,
+  COMANDOS_BOT,
+  registrarComandos,
   registrarWebhook,
   responderCallback,
 } from './cliente';
@@ -139,6 +141,31 @@ describe('otros métodos', () => {
       allowed_updates: ['message', 'callback_query'],
       drop_pending_updates: true,
     });
+  });
+
+  it('registrarComandos envía exactamente cupo, pagos y ayuda a setMyCommands', async () => {
+    fetchMock.mockResolvedValueOnce(ok(true));
+    await registrarComandos(COMANDOS_BOT);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`https://api.telegram.org/bot${TOKEN}/setMyCommands`);
+    expect(JSON.parse(init.body as string)).toEqual({
+      commands: [
+        { command: 'cupo', description: 'Cuánto me queda' },
+        { command: 'pagos', description: 'Mis pagos' },
+        { command: 'ayuda', description: 'Cómo pagar con tu llave' },
+      ],
+    });
+  });
+
+  it('registrarComandos: los errores no incluyen el token', async () => {
+    fetchMock.mockResolvedValueOnce(fallo(401, `Unauthorized bot${TOKEN}`));
+    const e = await registrarComandos(COMANDOS_BOT).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ErrorTelegram);
+    expect((e as ErrorTelegram).codigo).toBe(401);
+    expect((e as ErrorTelegram).message).not.toContain(TOKEN);
+    fetchMock.mockRejectedValueOnce(new Error(`fetch failed https://api.telegram.org/bot${TOKEN}/setMyCommands`));
+    const e2 = await registrarComandos(COMANDOS_BOT).catch((x: unknown) => x);
+    expect(String((e2 as Error).message)).not.toContain(TOKEN);
   });
 
   it('infoWebhook devuelve el resultado', async () => {

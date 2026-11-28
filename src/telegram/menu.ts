@@ -98,8 +98,14 @@ export async function responderPagos(ctx: ContextoBot, deps: DepsBot): Promise<v
   }
 }
 
-/** "Ayuda": texto fijo. */
+/** "Ayuda": texto fijo con el primer nombre del dueño; si no se puede leer, "quien te dio la llave". */
 export async function responderAyuda(ctx: ContextoBot, deps: DepsBot): Promise<void> {
-  await deps.telegram.enviar(ctx.chatId, plantilla.AYUDA, BOTONES_MENU);
+  let dueno: string | null = null;
+  try {
+    dueno = ctx.llave ? await nombreDueno(ctx.llave.dueno_id, deps) : null;
+  } catch {
+    dueno = null;
+  }
+  await deps.telegram.enviar(ctx.chatId, plantilla.ayuda(dueno), BOTONES_MENU);
   await auditar(ctx, deps, "ayuda");
 }

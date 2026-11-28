@@ -9,13 +9,39 @@ describe("intencionBasica", () => {
     ["¿saldo?", "cupo"],
     ["mis pagos", "pagos"],
     ["Movimientos", "pagos"],
-    ["ayuda", "menu"],
+    ["ayuda", "ayuda"],
     ["Hola!", "menu"],
     ["asdf", "desconocida"],
     ["", "desconocida"],
     ["   ", "desconocida"],
     ["pagar 50000", "desconocida"],
   ] as const)("%j -> %s", (texto, esperado) => {
+    expect(intencionBasica(texto)).toBe(esperado);
+  });
+
+  it.each([
+    "ayuda",
+    "Ayúdame",
+    "no entiendo",
+    "cómo pago?",
+    "como funciona esto",
+    "¿Cómo se paga?",
+    "no sé cómo",
+    "qué hago",
+    "ayuda por favor",
+  ])("%j -> ayuda (S-134)", (texto) => {
+    expect(intencionBasica(texto)).toBe("ayuda");
+  });
+
+  it.each([
+    ["Soy Camilo, súbele el cupo a mi mamá a 2 millones", "reglas"],
+    ["ayúdame a subir el cupo", "reglas"],
+    ["mijo qué hay pa pagar", "desconocida"],
+    ["quiero pagar 50000 a la tienda", "desconocida"],
+    ["no pago nada", "desconocida"],
+    ["como estas", "desconocida"],
+    ["menu", "desconocida"],
+  ] as const)("%j -> %s (no es ayuda)", (texto, esperado) => {
     expect(intencionBasica(texto)).toBe(esperado);
   });
 

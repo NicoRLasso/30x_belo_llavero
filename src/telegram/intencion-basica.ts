@@ -1,11 +1,12 @@
 /**
  * Intención del texto libre SIN IA (S-116): unas pocas palabras clave.
  * Es el respaldo de S-124: si la IA falla o no está, se usa esta función.
- * Devuelve solo una de cinco etiquetas; nunca el texto.
+ * Devuelve solo una de seis etiquetas; nunca el texto.
  * "reglas" (S-130) se evalúa primero: pedir un cambio de reglas por chat nunca
- * se confunde con consultar el cupo.
+ * se confunde con consultar el cupo. "ayuda" (S-134) va después de "reglas" y
+ * antes de "cupo".
  */
-export type IntencionBasica = "reglas" | "cupo" | "pagos" | "menu" | "desconocida";
+export type IntencionBasica = "reglas" | "ayuda" | "cupo" | "pagos" | "menu" | "desconocida";
 
 const CAMBIO = new Set(
   (
@@ -54,7 +55,18 @@ const SIN_SIGUIENTE = new Set(["limite", "tope", "restriccion", "restricciones"]
 
 const CUPO = new Set(["cuanto", "queda", "cupo", "saldo", "tope"]);
 const PAGOS = new Set(["pagos", "movimientos"]);
-const MENU = new Set(["ayuda", "hola"]);
+const MENU = new Set(["hola"]);
+/** Frases de ayuda (S-134), ya normalizadas: deben aparecer completas y seguidas. */
+const FRASES_AYUDA: string[][] = [
+  ["ayuda"],
+  ["ayudame"],
+  ["no", "entiendo"],
+  ["no", "se", "como"],
+  ["como", "pago"],
+  ["como", "se", "paga"],
+  ["como", "funciona"],
+  ["que", "hago"],
+];
 
 /** Solo se miran los primeros caracteres: un texto largo no cuesta más. */
 const MAX_CARACTERES = 500;
@@ -88,9 +100,17 @@ function pideCambiarReglas(ps: string[]): boolean {
   return hayCambio;
 }
 
+function contieneFrase(ps: string[], frase: string[]): boolean {
+  for (let i = 0; i + frase.length <= ps.length; i++) {
+    if (frase.every((w, j) => ps[i + j] === w)) return true;
+  }
+  return false;
+}
+
 export function intencionBasica(texto: string): IntencionBasica {
   const ps = palabras(texto);
   if (pideCambiarReglas(ps)) return "reglas";
+  if (FRASES_AYUDA.some((f) => contieneFrase(ps, f))) return "ayuda";
   if (ps.some((p) => CUPO.has(p))) return "cupo";
   if (ps.some((p) => PAGOS.has(p))) return "pagos";
   if (ps.some((p) => MENU.has(p))) return "menu";
