@@ -1,7 +1,7 @@
 ---
 id: S-111
 titulo: Despliegue en Vercel, cliente de Telegram y webhook registrado
-estado: aprobada
+estado: verificado-auto   # falta: comprobar el despliegue, registrar el webhook y las pruebas humanas del Hito 0
 agente: constructor-backend
 complejidad:
   alcance: 1
