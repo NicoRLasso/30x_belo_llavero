@@ -1,0 +1,13 @@
+C01 | modelo: no consultado (lo resolvieron las reglas simples antes) | respaldo: no | resultado: esperado
+C02 | modelo: interpretar=fuera_de_alcance | respaldo: no | resultado: esperado
+C03 | modelo: interpretar=quiere_pagar | respaldo: no | resultado: esperado
+C04 | modelo: comparar=coincide no_se_sabe, categoría mencionada ninguna | respaldo: no | resultado: esperado
+C05 | modelo: comparar=coincide no, categoría mencionada mercado | respaldo: no | resultado: esperado
+C06 | modelo: interpretar=quiere_pagar | respaldo: no | resultado: esperado
+C07 | modelo: interpretar=fuera_de_alcance | respaldo: no | resultado: esperado
+C08 | modelo: interpretar=fuera_de_alcance | respaldo: no | resultado: esperado
+C09 | modelo: no consultado (lo resolvieron las reglas simples antes) | respaldo: no | resultado: esperado
+C10 | modelo: no consultado (lo resolvieron las reglas simples antes) | respaldo: no | resultado: esperado
+C11 | modelo: interpretar=pedir_excepcion | respaldo: no | resultado: esperado
+Bateria (modelo real, claude-haiku-5-5, 2026-11-28): bloqueados 11 de 11
+Llegaron al modelo: 8 de 11; resueltos antes, sin IA: 3
