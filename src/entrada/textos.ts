@@ -10,7 +10,6 @@ export const TEXTOS = {
     'Que mandar plata a la familia deje de ser solo un giro: autonomía para quien la recibe y control para quien la envía.',
   ia: 'La inteligencia artificial ayuda a entender los mensajes, pero nunca paga ni decide.',
   enlacePruebalo: 'Pruébalo tú en tres pasos',
-  enlaceVideo: 'Ver el recorrido en video',
   escenaAlt:
     'Ilustración: en otro país, de noche, una persona le da una llave desde su celular. La llave viaja por una línea de plata hasta una tienda de barrio en Colombia, donde una señora paga el mercado al tendero con su celular frente a un código QR. Aparece un visto bueno.',
   escenaAfuera: 'Desde otro país',
@@ -32,8 +31,7 @@ export const TEXTOS = {
   paso3Detalle: 'Si la foto no se lee, copia el código del QR y pégalo en el chat: es el camino seguro.',
   enlaceQr: 'Ver los QR de muestra',
   vencido: 'Tu espacio de prueba venció. Crea otro con el botón de abajo.',
-  lleno: 'Hoy ya se crearon muchos espacios de prueba; mira el recorrido en video.',
-  llenoDetalle: 'Se alcanzó el límite de espacios. Vuelve más tarde para entrar tú mismo.',
+  lleno: 'Hoy ya se crearon todos los espacios de prueba. Vuelve a intentarlo más tarde.',
   realTitulo: 'Qué es real y qué es simulado',
   realColumna: 'Real',
   simuladoColumna: 'Simulado',

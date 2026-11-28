@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { URL_REPOSITORIO } from '@/entrada/config';
 import { ETIQUETA_PROTOTIPO, TEXTOS } from '@/entrada/textos';
 import { Escena } from './escena/Escena';
-import { Video } from './Video';
 
 export type VarianteEntrada = 'normal' | 'vencido' | 'lleno';
 
@@ -43,7 +42,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
   const lleno = variante === 'lleno';
   return (
     <div className="flex-1 bg-noche font-marca text-texto">
-      <main className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-2 lg:gap-x-14 lg:gap-y-24 lg:py-16">
+      <main className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-x-14 lg:gap-y-24 lg:py-16">
         <header className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className="flex flex-col items-start gap-5 sm:gap-6">
             <p className="max-w-full rounded-2xl bg-aviso-fondo px-3 py-1.5 text-xs font-medium leading-snug text-aviso-texto sm:text-sm">
@@ -60,15 +59,17 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
               {TEXTOS.intencion}
             </p>
             <p className="max-w-xl text-sm leading-6 text-texto-suave">{TEXTOS.ia}</p>
+            {lleno ? null : (
             <a
-              href={lleno ? '#video' : '#pruebalo'}
+              href="#pruebalo"
               className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-white/30 px-6 text-base font-semibold text-titular hover:bg-white/10 ${FOCO}`}
             >
-              {lleno ? TEXTOS.enlaceVideo : TEXTOS.enlacePruebalo}
+              {TEXTOS.enlacePruebalo}
               <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 5v14M6 13l6 6 6-6" />
               </svg>
             </a>
+            )}
           </div>
         </header>
 
@@ -76,7 +77,6 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
           <section id="pruebalo" aria-label={TEXTOS.pruebaloTitulo} className="flex scroll-mt-6 flex-col gap-2 lg:col-span-2">
             <Aviso>
               <p className="font-medium">{TEXTOS.lleno}</p>
-              <p className="mt-1">{TEXTOS.llenoDetalle}</p>
             </Aviso>
           </section>
         ) : (
@@ -132,10 +132,6 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
 
         <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:self-center">
           <Escena />
-        </div>
-
-        <div id="video" className="scroll-mt-6 lg:col-span-2">
-          <Video />
         </div>
 
         <section aria-labelledby="titulo-real" className="flex flex-col gap-6 lg:col-span-2">

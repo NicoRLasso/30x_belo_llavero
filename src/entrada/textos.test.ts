@@ -8,7 +8,6 @@ import { Escena } from '@/componentes/entrada/escena/Escena';
 import { Video } from '@/componentes/entrada/Video';
 import { buscarPalabrasProhibidas } from '@/dominio/palabras-prohibidas';
 import { cadenaMuestra, MUESTRAS } from '@/qr/muestras';
-import { URL_VIDEO } from './config';
 import { DEMUESTRA_QR, ETIQUETA_PROTOTIPO, TEXTOS } from './textos';
 
 const BOTON = createElement('button', { type: 'submit' }, TEXTOS.botonProbar);
@@ -46,9 +45,11 @@ describe('página de entrada (S-128)', () => {
     expect(h).not.toContain('dangerouslySetInnerHTML');
   });
 
-  it('sin video muestra el recuadro "próximamente" (URL_VIDEO vacío)', () => {
-    expect(URL_VIDEO).toBe('');
-    expect(html('normal')).toContain('Video del recorrido: próximamente');
+  it('la página ya no lleva la sección de video', () => {
+    for (const v of VARIANTES) {
+      expect(html(v)).not.toContain('id="video"');
+      expect(html(v)).not.toContain('próximamente');
+    }
   });
 
   it('con video https usa iframe o video; con otro esquema ignora el enlace', () => {
@@ -125,13 +126,12 @@ describe('página de entrada nueva (S-150)', () => {
       expect(h).toContain(TEXTOS.intencion);
       expect(h).toContain(TEXTOS.ia);
       expect(h).toContain(TEXTOS.escenaAfuera);
-      expect(h).toContain('id="video"');
       expect(h).toContain('sobre la cuenta del dueño');
     }
     expect(html('normal')).toContain('href="#pruebalo"');
     expect(html('normal')).toContain('href="/demo/qr"');
-    expect(html('lleno')).toContain('href="#video"');
-    expect(html('lleno')).toContain(TEXTOS.enlaceVideo);
+    expect(html('lleno')).not.toContain('href="#');
+    expect(html('lleno')).not.toContain('href="/demo/qr"');
   });
 
   it('la escena es un figure con el texto alternativo', () => {
