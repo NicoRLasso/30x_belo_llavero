@@ -6,6 +6,7 @@ import { cadenaMuestra, MUESTRAS } from '@/qr/muestras';
 
 export const metadata: Metadata = {
   title: 'QR de muestra · Belo Llavero',
+  robots: { index: false, follow: false },
 };
 
 const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });

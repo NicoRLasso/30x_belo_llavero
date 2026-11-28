@@ -76,6 +76,14 @@ describe('página de entrada (S-128)', () => {
     expect(varianteDe({ lleno: ['1', '1'] })).toBe('normal');
   });
 
+  it('las listas de real y simulado dicen solo lo que es cierto', () => {
+    expect(TEXTOS.real).toContain('La comprensión de mensajes con IA: solo interpreta; no decide ni paga');
+    expect(TEXTOS.real).toContain('La actualización en vivo del panel');
+    expect(TEXTOS.simulado).toContain('La verificación de identidad del dueño: no se hace en el prototipo; se da por hecha.');
+    expect(html('normal')).not.toContain('barandas');
+    expect(DEMUESTRA_QR.licorera).toBe('Categoría no permitida: no pasa sin el permiso del dueño.');
+  });
+
   it('cada QR de muestra tiene su explicación y la cadena copiada es la del .txt', () => {
     for (const m of MUESTRAS) {
       expect(DEMUESTRA_QR[m.id]).toBeTruthy();

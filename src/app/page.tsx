@@ -7,6 +7,7 @@ import { TEXTOS } from '@/entrada/textos';
 export const metadata: Metadata = {
   title: TEXTOS.metaTitulo,
   description: TEXTOS.metaDescripcion,
+  robots: { index: false, follow: false },
   openGraph: {
     title: TEXTOS.metaTitulo,
     description: TEXTOS.metaDescripcion,

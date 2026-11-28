@@ -33,8 +33,8 @@ export const TEXTOS = {
     'La lectura del QR con el formato público de Bre-B',
     'Las reglas de la llave',
     'La aprobación del dueño',
-    'La IA, con barandas',
-    'El tiempo real en el panel',
+    'La comprensión de mensajes con IA: solo interpreta; no decide ni paga',
+    'La actualización en vivo del panel',
   ],
   simulado: [
     'La cuenta Belo',
@@ -42,7 +42,7 @@ export const TEXTOS = {
     'La conversión y el pago al comercio',
     'Los QR: son de muestra',
     'El costo de conversión (1 %): es ilustrativo',
-    'La verificación de identidad: es simplificada',
+    'La verificación de identidad del dueño: no se hace en el prototipo; se da por hecha.',
   ],
   pie: 'Código del proyecto en GitHub',
   pieAviso: 'Proyecto hecho para un hackathon. No es un producto de Belo ni está respaldado por Belo.',
@@ -62,6 +62,6 @@ export const TEXTOS = {
 export const DEMUESTRA_QR: Readonly<Record<string, string>> = {
   'don-jose': 'Pago normal: está dentro de las reglas y pasa directo.',
   drogueria: 'Supera el tope: el dueño recibe la solicitud y decide.',
-  licorera: 'Categoría no permitida: la regla lo frena.',
+  licorera: 'Categoría no permitida: no pasa sin el permiso del dueño.',
   panaderia: 'Sin monto: el bot pregunta cuánto se va a pagar.',
 };
