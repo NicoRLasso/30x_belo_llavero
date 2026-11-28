@@ -4,10 +4,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Entrada, varianteDe, type VarianteEntrada } from '@/componentes/entrada/Entrada';
+import { Escena } from '@/componentes/entrada/escena/Escena';
 import { Video } from '@/componentes/entrada/Video';
 import { buscarPalabrasProhibidas } from '@/dominio/palabras-prohibidas';
 import { cadenaMuestra, MUESTRAS } from '@/qr/muestras';
-import { URL_VIDEO } from './config';
 import { DEMUESTRA_QR, ETIQUETA_PROTOTIPO, TEXTOS } from './textos';
 
 const BOTON = createElement('button', { type: 'submit' }, TEXTOS.botonProbar);
@@ -22,7 +22,7 @@ function texto(v: VarianteEntrada): string {
 }
 
 const VARIANTES: VarianteEntrada[] = ['normal', 'vencido', 'lleno'];
-const NO_DEBEN_APARECER = [/agente/i, /verificado/i, /garantizado/i, /rendimiento/i, /autorizado/i, /superfinanciera/i];
+const NO_DEBEN_APARECER = [/agente/i, /verificado/i, /garantizado/i, /rendimiento/i, /autorizado/i, /superfinanciera/i, /QR verificado/i, /más barato/i, /Belo ofrece/i];
 
 describe('página de entrada (S-128)', () => {
   it.each(VARIANTES)('el texto visible de la variante %s no tiene palabras prohibidas', (v) => {
@@ -45,9 +45,11 @@ describe('página de entrada (S-128)', () => {
     expect(h).not.toContain('dangerouslySetInnerHTML');
   });
 
-  it('sin video muestra el recuadro "próximamente" (URL_VIDEO vacío)', () => {
-    expect(URL_VIDEO).toBe('');
-    expect(html('normal')).toContain('Video del recorrido: próximamente');
+  it('la página ya no lleva la sección de video', () => {
+    for (const v of VARIANTES) {
+      expect(html(v)).not.toContain('id="video"');
+      expect(html(v)).not.toContain('próximamente');
+    }
   });
 
   it('con video https usa iframe o video; con otro esquema ignora el enlace', () => {
@@ -90,5 +92,52 @@ describe('página de entrada (S-128)', () => {
       const txt = readFileSync(join(process.cwd(), 'public', 'qr-demo', `${m.id}.txt`), 'utf8');
       expect(cadenaMuestra(m)).toBe(txt);
     }
+  });
+});
+
+describe('página de entrada nueva (S-150)', () => {
+  it('el titular no lleva ejemplos ni personajes', () => {
+    expect(TEXTOS.frase).not.toMatch(/mam[aá]|camilo|gloria/i);
+    expect(TEXTOS.frase).toBe('Comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.');
+  });
+
+  it('real y simulado son idénticos a los de S-128', () => {
+    expect(TEXTOS.real).toEqual([
+      'El bot de Telegram',
+      'La lectura del QR con el formato público de Bre-B',
+      'Las reglas de la llave',
+      'La aprobación del dueño',
+      'La comprensión de mensajes con IA: solo interpreta; no decide ni paga',
+      'La actualización en vivo del panel',
+    ]);
+    expect(TEXTOS.simulado).toEqual([
+      'La cuenta Belo',
+      'Los dólares digitales',
+      'La conversión y el pago al comercio',
+      'Los QR: son de muestra',
+      'El costo de conversión (1 %): es ilustrativo',
+      'La verificación de identidad del dueño: no se hace en el prototipo; se da por hecha.',
+    ]);
+  });
+
+  it('la portada lleva intención, línea de IA, escena y los enlaces de ancla según la variante', () => {
+    for (const v of VARIANTES) {
+      const h = html(v);
+      expect(h).toContain(TEXTOS.intencion);
+      expect(h).toContain(TEXTOS.ia);
+      expect(h).toContain(TEXTOS.escenaAfuera);
+      expect(h).toContain('sobre la cuenta del dueño');
+    }
+    expect(html('normal')).toContain('href="#pruebalo"');
+    expect(html('normal')).toContain('href="/demo/qr"');
+    expect(html('lleno')).not.toContain('href="#');
+    expect(html('lleno')).not.toContain('href="/demo/qr"');
+  });
+
+  it('la escena es un figure con el texto alternativo', () => {
+    const h = renderToStaticMarkup(createElement(Escena));
+    expect(h).toContain('<figure');
+    expect(h).toContain('role="img"');
+    expect(h).toContain('aria-label="Ilustración: en otro país');
   });
 });
