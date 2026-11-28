@@ -1,7 +1,7 @@
 ---
 id: S-120
 titulo: Panel - reglas, congelar e invitar por HTTP, y recuadro "Pruébalo tú"
-estado: aprobada
+estado: verificado-auto   # falta: prueba con Telegram real y clic en navegador (Hito 1); repetir "congelar no paga un intento propuesto" con S-115
 agente: constructor-web
 complejidad:
   alcance: 1
