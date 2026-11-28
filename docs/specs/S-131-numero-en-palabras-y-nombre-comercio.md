@@ -1,7 +1,7 @@
 ---
 id: S-131
 titulo: Funciones de presentación - valor en palabras y nombre de comercio legible
-estado: aprobada
+estado: hecho   # el salto de línea dentro de un nombre se elimina sin dejar espacio; el lector del QR ya los quita antes
 agente: constructor-backend
 complejidad:
   alcance: 1
