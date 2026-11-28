@@ -165,3 +165,73 @@ export function mensajeBloqueado(p: {
   if (p.motivos.includes('llave_congelada')) return mensajeLlaveCongelada(p.dueno);
   return [encabezadoComercio(p.comercio), ...p.motivos.map((m) => textoMotivoBloqueo(m, p.dueno))].join('\n');
 }
+
+// ---------------------------------------------------------------------------
+// S-115: confirmación, recotización y comprobante
+// ---------------------------------------------------------------------------
+
+export const MENSAJE_BOTON_INVALIDO = 'Ese botón ya no es válido.';
+export const MENSAJE_YA_PAGADO = 'Este pago ya se hizo.';
+export const MENSAJE_PAGO_CANCELADO = 'Pago cancelado. No se movió plata.';
+export const MENSAJE_QR_YA_PAGADO = 'Ese QR ya se pagó.';
+export const MENSAJE_PAGO_FALLIDO =
+  'No pude completar el pago ahora. No se movió plata. Intenta de nuevo en un momento.';
+export const MENSAJE_PAGO_YA_NO_POSIBLE = 'Este pago ya no se puede hacer.';
+
+export function mensajeSaldoInsuficiente(dueno: string): string {
+  return `${dueno} no tiene saldo suficiente ahora.`;
+}
+
+/** Cotización vencida: el mismo mensaje se edita con la tasa y el costo nuevos; hay que confirmar otra vez. */
+export function recotizada(p: { comercio: DatosComercio; swap: Swap }): string {
+  const { swap } = p;
+  const segundos = Math.max(0, Math.round((Date.parse(swap.venceEn) - Date.parse(swap.creadoEn)) / 1000));
+  const costo = calcularConversion(swap.montoCop, swap.tasaReferencia, swap.spread).costoConversionCop;
+  return [
+    encabezadoComercio(p.comercio),
+    `La cotización anterior venció. Nueva tasa: ${formatoTasa(swap.tasaAplicada)}, bloqueada por ${segundos} segundos. Se pagan con ${formatoUsdc(swap.usdcMicro)}.`,
+    `Costo de conversión: ${formatoCop(costo)}.`,
+  ].join('\n');
+}
+
+/** Comprobante: todas las cifras vienen de la respuesta de la función de pago. */
+export function comprobante(p: {
+  montoCop: number;
+  comercioNombre: string;
+  usdcMicro: number;
+  costoConversionCop: number;
+  movimientoId: string;
+}): string {
+  return (
+    `Listo. Pagaste ${formatoCop(p.montoCop)} a ${entreComillas(p.comercioNombre)}. ` +
+    `Se convirtieron ${formatoUsdc(p.usdcMicro)}. Costo de conversión: ${formatoCop(p.costoConversionCop)}. ` +
+    `Comprobante: ${p.movimientoId.slice(0, 8)}.`
+  );
+}
+
+export function mensajeCupoRestante(restanteCop: number, cupoCop: number, periodo: 'mensual' | 'semanal'): string {
+  const cuando = periodo === 'semanal' ? 'esta semana' : 'este mes';
+  return `Te quedan ${formatoCop(Math.max(0, restanteCop))} de ${formatoCop(cupoCop)} ${cuando}.`;
+}
+
+export function mensajeNoSePuedePagar(motivos: readonly string[]): string {
+  return [MENSAJE_PAGO_YA_NO_POSIBLE, ...motivos].join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// S-124: aviso cuando lo que dice la persona no coincide con el QR
+// ---------------------------------------------------------------------------
+
+/**
+ * Línea que va al principio del mensaje del pago. Solo usa la categoría (lista
+ * cerrada) y los datos del QR ya saneados; nada de lo que escribió la persona.
+ * Es un aviso: no cambia la decisión, que sale del MCC.
+ */
+export function lineaNoCoincide(p: {
+  categoriaMencionada: Categoria | null;
+  comercio: string;
+  categoriaQr: Categoria;
+}): string {
+  const que = p.categoriaMencionada ? nombreCategoria(p.categoriaMencionada).toLowerCase() : 'otra cosa';
+  return `Ojo: dices que pagas ${que}, pero este QR es de ${entreComillas(p.comercio)} (${nombreCategoria(p.categoriaQr)}). Revisa antes de seguir.`;
+}
