@@ -65,6 +65,18 @@ Antes de enviar la URL al jurado (las tres necesitan tu decisión o tu mano):
 
 Puede esperar (lo corrijo en lote si lo apruebas): exigir chat privado y que quien toca un botón sea el dueño del chat; cabeceras de seguridad (CSP, `frame-ancestors`, `nosniff`); exigir `Origin` en las rutas del panel; límite de frecuencia en invitaciones y reinicios; secreto del webhook de 32 caracteres mínimo; `server-only` en los clientes de Telegram e IA; más patrones en el hook de git; limpiar `telegram_updates` antiguos; proteger o quitar `/api/salud/qr`.
 
+## Revisión de seguridad del segundo lote (pago, permiso, resolución, bandeja, IA y página de entrada)
+
+Veredicto: **apto con condiciones**. Sin hallazgos críticos: no hay ninguna ruta que mueva dinero sin que la persona toque el botón; el único punto que ejecuta pagos es el botón "Pagar"; la resolución de excepciones y el tope de IA están bien cerrados; sin secretos en los commits nuevos.
+
+Antes de enviar la URL (no los corregí: requieren una migración o un cambio fuera de las specs aprobadas, y acordamos no hacerlos de noche):
+
+1. **El tope de 30 llamadas de IA por llave se puede reiniciar (alta, gasto).** "Reiniciar demo" recrea las llaves con identificadores nuevos y el contador vuelve a cero; con un chat automatizado alguien podría gastar IA sin tope. Hoy lo contiene solo el límite de gasto de tu cuenta de Anthropic: confírmalo. Corrección propuesta: un tope global diario (unas 2.000 llamadas) en la misma función que cuenta, y un mínimo de 60 s entre reinicios. Necesita una migración pequeña.
+2. **El bot atiende grupos (media).** Con un enlace de invitación, alguien puede vincular la llave a un grupo donde esté el bot y cualquier miembro podría pagar dentro de las reglas. Corrección de pocas líneas: aceptar solo chats privados y que quien toca el botón sea el dueño del chat.
+3. **"Sobre la cuenta verificada del dueño"** en la página de entrada: el revisor señala que contradice "la verificación de identidad no se hace en el prototipo". Esa frase la fijamos tú y yo en el concepto; decide si se cambia a "sobre la cuenta del dueño".
+
+Puede esperar: el máximo de pagos por día y la categoría solo se validan en TypeScript, no en la base (dos pagos simultáneos podrían exceder el máximo diario por uno; el dinero sigue acotado por el cupo); una excepción aprobada no caduca; el panel dice "ya puede pagar" tras subir el límite aunque el pago no quepa; el comprobante del bot no dice "simulado"; cabeceras de seguridad pendientes.
+
 ## Cómo fue
 
 - Cada spec pasa por un verificador independiente; las que tocan dinero, acceso o secretos pasan además por revisión de seguridad.
