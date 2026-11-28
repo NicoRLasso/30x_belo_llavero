@@ -13,7 +13,7 @@
  * ortográficas y deletreos) -> frases -> números.
  */
 import { buscarPalabrasProhibidas } from '@/dominio/palabras-prohibidas';
-import type { Borrador, ContextoSolicitud } from '@/excepciones/borrador-plantilla';
+import type { Borrador, ContextoSolicitud } from '@/dominio/solicitud-excepcion';
 import { numeroEnPalabras } from './numeros-en-palabras';
 
 export type ResultadoGuardia = { ok: true } | { ok: false; motivo: string };

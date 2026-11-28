@@ -6,7 +6,7 @@
  * de mostrarse. Devuelve null ante cualquier fallo (el llamador usa la plantilla).
  */
 import { formatoCop } from '@/dominio/dinero';
-import type { Borrador, ContextoSolicitud } from '@/excepciones/borrador-plantilla';
+import type { Borrador, ContextoSolicitud } from '@/dominio/solicitud-excepcion';
 import { consultarModelo, limpiarEntrada } from './cliente';
 import { esquemaBorrador } from './esquemas';
 import { subirLimiteAplica } from './guardia';

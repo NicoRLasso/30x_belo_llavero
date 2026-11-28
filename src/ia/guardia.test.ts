@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Borrador, ContextoSolicitud } from '@/excepciones/borrador-plantilla';
+import type { Borrador, ContextoSolicitud } from '@/dominio/solicitud-excepcion';
 import { numeroEnPalabras } from './numeros-en-palabras';
 import { cifrasPermitidas, validarBorrador } from './guardia';
 

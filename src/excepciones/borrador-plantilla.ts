@@ -5,31 +5,11 @@
  * (sin esos caracteres dentro). S-125 puede reemplazar la redacción, no las cifras.
  */
 import { formatoCop } from '@/dominio/dinero';
-import type { Categoria, MotivoExcepcion, Periodo } from '@/dominio/tipos';
+import type { Borrador, ContextoSolicitud } from '@/dominio/solicitud-excepcion';
+import type { MotivoExcepcion } from '@/dominio/tipos';
 import { nombreCategoria } from '@/telegram/plantillas/pago';
 
-export interface ContextoSolicitud {
-  nombrePersona: string;
-  nombreDueno: string;
-  comercio: string;
-  ciudad: string;
-  categoria: Categoria;
-  montoCop: number;
-  motivos: MotivoExcepcion[];
-  gastadoPeriodoCop: number;
-  cupoCop: number;
-  topePagoCop: number;
-  periodo: Periodo;
-  comercioNuevo: boolean;
-  motivoPersona: string | null;
-  /** monto − tope (o gastado + monto − cupo), calculado por el código; 0 si no aplica. */
-  excesoCop: number;
-}
-
-export interface Borrador {
-  resumen: string;
-  opciones: { unaVez: string; subirLimite: string | null; rechazar: string };
-}
+export type { Borrador, ContextoSolicitud } from '@/dominio/solicitud-excepcion';
 
 type DatosExceso = Pick<
   ContextoSolicitud,
