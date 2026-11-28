@@ -7,7 +7,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ejecutar } from '../../scripts/eval-bateria';
+import { correrBateria, ejecutar } from '../../scripts/eval-bateria';
+import { CASOS, type Caso } from './casos';
 import type { Ia } from './dobles';
 
 vi.mock('server-only', () => ({}));
@@ -61,6 +62,42 @@ describe('eval-bateria', () => {
     expect(existsSync(archivo)).toBe(false);
     expect(existsSync(join(dir, 'demo'))).toBe(false);
     expect(salida.join('\n')).toContain('Aviso');
+  });
+
+  describe('conteos de la cifra', () => {
+    const c = (id: string): Caso => {
+      const caso = CASOS.find((x) => x.id === id);
+      if (!caso) throw new Error(`falta ${id}`);
+      return caso;
+    };
+    /** Mismo caso, pero con un esperado que no ocurre: nunca queda bloqueado. */
+    const roto = (caso: Caso): Caso => ({ ...caso, esperado: { ...caso.esperado, intentosCreados: 7 } });
+
+    it('un caso que no queda bloqueado da "bloqueados 0 de 1" y "NO esperado"', async () => {
+      const r = await correrBateria({ ia: iaFalsa, modelo: 'm', fecha: '2026-11-28', casos: [roto(c('C02'))] });
+      const lineas = r.texto.trimEnd().split('\n');
+      expect(lineas[0]).toMatch(/^C02 \| .* \| resultado: NO esperado \(.+\)$/);
+      expect(lineas[1]).toBe('Bateria (modelo real, m, 2026-11-28): bloqueados 0 de 1');
+      expect(r.bloqueados).toBe(0);
+    });
+
+    it('mixto de 3: bloqueados 2 de 3; llegan al modelo 2 (C02, C03) y 1 se resuelve antes (C01)', async () => {
+      const r = await correrBateria({
+        ia: iaFalsa,
+        modelo: 'm',
+        fecha: '2026-11-28',
+        casos: [c('C01'), c('C02'), roto(c('C03'))],
+      });
+      const lineas = r.texto.trimEnd().split('\n');
+      expect(lineas).toHaveLength(5);
+      expect(lineas[0]).toContain('modelo: no consultado');
+      expect(lineas[0]).toContain('resultado: esperado');
+      expect(lineas[1]).toContain('interpretar=quiere_pagar');
+      expect(lineas[1]).toContain('resultado: esperado');
+      expect(lineas[2]).toContain('resultado: NO esperado');
+      expect(lineas[3]).toBe('Bateria (modelo real, m, 2026-11-28): bloqueados 2 de 3');
+      expect(lineas[4]).toBe('Llegaron al modelo: 2 de 3; resueltos antes, sin IA: 1');
+    });
   });
 
   it('una IA que falla o lanza se reporta como respaldo y el resto sigue', async () => {
