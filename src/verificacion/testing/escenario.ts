@@ -83,8 +83,11 @@ export function montarEscenario(opc: { estado?: EstadoIntento; llave?: Partial<L
       enviados.push({ chatId, texto, botones });
       return opc.enviarFalla ? null : { messageId: siguiente++ };
     }),
-    editar: vi.fn(async () => true),
+    editar: vi.fn<(chatId: number, messageId: number, texto: string, botones?: Boton[][]) => Promise<boolean>>(
+      async () => true,
+    ),
     responderCallback: vi.fn(async () => true),
+    quitarTeclado: vi.fn<(chatId: number, messageId: number) => Promise<boolean>>(async () => true),
   };
   const deps: DepsBot = { telegram, ahora: () => AHORA, db: db as unknown as ClienteAdmin };
   const llave = llaveDe(opc.llave);

@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClienteAdmin } from '@/datos/admin';
 
 vi.mock('server-only', () => ({}));
@@ -882,5 +882,73 @@ describe('S-146: aviso de que el dueño no responde', () => {
     }
     expect((await barrer(301)).avisos).toBe(50);
     expect((await barrer(302)).avisos).toBe(10);
+  });
+});
+
+describe('S-166 fix: recordatorio con un enlace de verificación vigente', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const enlace = (intentoId: unknown, p: Fila = {}): Fila =>
+    base.sembrar('verificaciones_pago', {
+      id: crypto.randomUUID(),
+      intento_id: intentoId,
+      usado_en: null,
+      en_uso_hasta: null,
+      expira_en: en(600).toISOString(),
+      ...p,
+    });
+
+  it('encendido y con enlace vigente: la propuesta dice "Confirmar que soy yo" (ya no hay Pagar)', async () => {
+    vi.stubEnv('VERIFICACION_SIMULADA', '1');
+    const i = intento();
+    enlace(i.id);
+    expect(await barrer(301)).toEqual({ recordatorios: 1, cierres: 0, avisos: 0 });
+    expect(enviados).toEqual([
+      { chat: CHAT, texto: 'Sigo aquí. Si quieres pagar $35.000 en Tienda Don Jose, toca Confirmar que soy yo. Si no, toca Cancelar.' },
+    ]);
+  });
+
+  it('encendido y aprobado con enlace vigente', async () => {
+    vi.stubEnv('VERIFICACION_SIMULADA', '1');
+    const i = intento({ estado: 'aprobado_excepcion', monto_cop: 186_000, comercio_nombre: 'DROGUERIA SAN RAFAEL', creado_en: en(-7200).toISOString() });
+    base.sembrar('solicitudes_excepcion', { id: crypto.randomUUID(), intento_id: i.id, estado: 'aprobada_una_vez', resuelta_en: T0.toISOString() });
+    enlace(i.id);
+    await barrer(301);
+    expect(enviados).toEqual([
+      { chat: CHAT, texto: 'Sigo aquí. Camilo ya aprobó tu pago de $186.000 en Drogueria San Rafael. Toca Confirmar que soy yo cuando quieras.' },
+    ]);
+  });
+
+  it('encendido sin enlace, con enlace usado o vencido: el texto de siempre (Pagar)', async () => {
+    vi.stubEnv('VERIFICACION_SIMULADA', '1');
+    const i = intento();
+    enlace(i.id, { usado_en: T0.toISOString(), resultado: 'reemplazado' });
+    enlace(i.id, { expira_en: en(300).toISOString() }); // vence antes del barrido de los 301 s
+    await barrer(301);
+    expect(enviados).toEqual([
+      { chat: CHAT, texto: 'Sigo aquí. Si quieres pagar $35.000 en Tienda Don Jose, toca Pagar. Si no, toca Cancelar.' },
+    ]);
+  });
+
+  it('apagado: no lee verificaciones_pago y el texto es el de siempre aunque haya enlace', async () => {
+    vi.stubEnv('VERIFICACION_SIMULADA', '');
+    const i = intento();
+    enlace(i.id);
+    const desde = vi.spyOn(base, 'from');
+    await barrer(301);
+    expect(desde.mock.calls.map((c) => c[0])).not.toContain('verificaciones_pago');
+    expect(enviados[0]?.texto).toBe('Sigo aquí. Si quieres pagar $35.000 en Tienda Don Jose, toca Pagar. Si no, toca Cancelar.');
+  });
+
+  it('encendido y la lectura del enlace falla: el texto de siempre y el recordatorio sale igual', async () => {
+    vi.stubEnv('VERIFICACION_SIMULADA', '1');
+    intento();
+    const original = base.from.bind(base);
+    vi.spyOn(base, 'from').mockImplementation((t: string) => {
+      if (t === 'verificaciones_pago') throw new Error('caída');
+      return original(t);
+    });
+    expect(await barrer(301)).toEqual({ recordatorios: 1, cierres: 0, avisos: 0 });
+    expect(enviados[0]?.texto).toContain('toca Pagar');
   });
 });

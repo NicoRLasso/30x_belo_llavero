@@ -91,7 +91,8 @@ describe('emitirEnlace: camino feliz', () => {
   it('dos emisiones: la primera queda reemplazada y solo la segunda está vigente', async () => {
     const { db, deps, ctxDe, enviados } = montarEscenario();
     await emitirEnlace(ctxDe(), INTENTO, deps, null);
-    await emitirEnlace(ctxDe(), INTENTO, deps, null);
+    // Fix S-166: dentro de 5 s es un doble toque y no se emite otro; la segunda va 6 s después.
+    await emitirEnlace(ctxDe(), INTENTO, { ...deps, ahora: () => new Date(AHORA.getTime() + 6_000) }, null);
     const [a, b] = verificaciones(db);
     expect(a?.usado_en).not.toBeNull();
     expect(a?.resultado).toBe('reemplazado');

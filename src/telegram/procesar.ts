@@ -10,7 +10,7 @@
 import 'server-only';
 import { crearClienteAdmin, type ClienteAdmin } from '@/datos/admin';
 import { compararConQr, interpretar } from '@/ia';
-import { editarMensaje, enviarMensaje, ErrorTelegram, responderCallback } from './cliente';
+import { editarMensaje, editarTeclado, enviarMensaje, ErrorTelegram, responderCallback } from './cliente';
 import type { DepsBot, TelegramTolerante } from './contexto';
 import { chatDeUpdate, enrutar, tipoDeUpdate } from './enrutador';
 import type { Update } from './tipos';
@@ -36,7 +36,9 @@ export function telegramTolerante(
     enviarMensaje: typeof enviarMensaje;
     editarMensaje: typeof editarMensaje;
     responderCallback: typeof responderCallback;
-  } = { enviarMensaje, editarMensaje, responderCallback },
+    /** S-166: opcional para que los dobles de siempre sigan sirviendo. */
+    editarTeclado?: typeof editarTeclado;
+  } = { enviarMensaje, editarMensaje, responderCallback, editarTeclado },
 ): TelegramTolerante {
   return {
     async enviar(chatId, texto, botones) {
@@ -62,6 +64,16 @@ export function telegramTolerante(
         return true;
       } catch (e) {
         registrarFallo('answerCallbackQuery', e);
+        return false;
+      }
+    },
+    async quitarTeclado(chatId, messageId) {
+      if (!cliente.editarTeclado) return false;
+      try {
+        await cliente.editarTeclado(chatId, messageId);
+        return true;
+      } catch (e) {
+        registrarFallo('editMessageReplyMarkup', e);
         return false;
       }
     },

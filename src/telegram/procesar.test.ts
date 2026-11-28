@@ -62,6 +62,25 @@ describe('telegramTolerante', () => {
   });
 });
 
+describe('S-166 fix: telegramTolerante.quitarTeclado', () => {
+  it('true si Telegram acepta; false y registro sin descripción si falla; false sin el método', async () => {
+    const editarTeclado = vi.fn().mockResolvedValue(undefined);
+    const bien = telegramTolerante({ ...clienteQueFalla(), editarTeclado });
+    await expect(bien.quitarTeclado?.(1, 2)).resolves.toBe(true);
+    expect(editarTeclado).toHaveBeenCalledWith(1, 2);
+
+    const mal = telegramTolerante({
+      ...clienteQueFalla(),
+      editarTeclado: vi.fn(() => Promise.reject(new ErrorTelegram('editMessageReplyMarkup', 400, 'Bad Request: secreto'))),
+    });
+    await expect(mal.quitarTeclado?.(1, 2)).resolves.toBe(false);
+    expect(registros()).toContain('editMessageReplyMarkup falló (código 400)');
+    expect(registros()).not.toContain('secreto');
+
+    await expect(telegramTolerante(clienteQueFalla()).quitarTeclado?.(1, 2)).resolves.toBe(false);
+  });
+});
+
 function depsCon(telegram: DepsBot['telegram']): DepsBot {
   return { telegram, ahora: () => new Date(), db: {} as unknown as ClienteAdmin };
 }

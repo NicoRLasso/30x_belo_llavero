@@ -24,6 +24,11 @@ export interface TelegramTolerante {
   editar(chatId: number, messageId: number, texto: string, botones?: Boton[][]): Promise<boolean>;
   /** `true` si Telegram aceptó la respuesta. Nunca corta el flujo. */
   responderCallback(callbackId: string, texto?: string): Promise<boolean>;
+  /**
+   * S-166 (opcional): quita el teclado de un mensaje sin tocar su texto.
+   * `true` si Telegram aceptó la edición.
+   */
+  quitarTeclado?(chatId: number, messageId: number): Promise<boolean>;
 }
 
 export interface DepsBot {
