@@ -242,7 +242,8 @@ describe('flujo con motivo', () => {
     expect(s.motivo_persona).toBe('es la medicina de la presión de todo el mes');
     expect(s.borrador_origen).toBe('plantilla');
     expect(s.borrador.resumen).toBe(
-      'Gloria quiere pagar $186.000 en DROGUERIA SAN RAFAEL (Pereira, Salud). ' +
+      // Con VERIFICACION_SIMULADA=1 el comercio se redacta con el formato del panel (fix del 28-nov).
+      `Gloria quiere pagar $186.000 en ${process.env.VERIFICACION_SIMULADA === '1' ? 'Drogueria San Rafael' : 'DROGUERIA SAN RAFAEL'} (Pereira, Salud). ` +
         'Supera su tope por pago de $150.000 en $36.000. Lleva $407.000 de $800.000 este mes. ' +
         'Es un comercio nuevo. Dice: «es la medicina de la presión de todo el mes».',
     );
