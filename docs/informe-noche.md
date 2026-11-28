@@ -27,7 +27,7 @@ El máximo de pagos diarios de Gloria pasó de 5 a 10. Motivo: un espacio creado
 
 ## Estado
 
-En `main` (18 de 28), hechas o verificadas en automático: S-101, S-103, S-104, S-105, S-106, S-107, S-108, S-109, S-110a, S-110b, S-111, S-112, S-113, S-114, S-116, S-119, S-122, S-123.
+En `main` (24 de 28), hechas o verificadas en automático: S-101, S-103 a S-124 (salvo las descartadas), con S-115, S-117, S-118, S-121 y S-124 integradas tras verificación contra la base real. Pendientes: S-125 (segunda corrección, con Opus), S-126 (corrección de la batería), S-128 (textos corregidos, falta segunda pasada) y S-129 (batería con el modelo real).
 
 Construidas, en verificación o esperando turno: S-115 (confirmación y pago), S-116 (menú con botones), S-117 (pedir permiso), S-122 (tarjeta comparativa, segunda verificación tras un rechazo).
 

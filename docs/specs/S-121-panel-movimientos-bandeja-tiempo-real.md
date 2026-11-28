@@ -1,7 +1,7 @@
 ---
 id: S-121
 titulo: Panel - movimientos con costo de conversión, bandeja de excepciones y tiempo real aislado por espacio
-estado: aprobada
+estado: verificado-auto   # falta: indicador En vivo y llegada de la solicitud en navegador real (Hito 1)
 agente: constructor-web
 complejidad:
   alcance: 1

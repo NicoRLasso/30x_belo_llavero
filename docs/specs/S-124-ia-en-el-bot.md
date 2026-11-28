@@ -1,7 +1,7 @@
 ---
 id: S-124
 titulo: IA en el bot - texto libre a acción y aviso cuando el mensaje no coincide con el QR
-estado: aprobada
+estado: verificado-auto   # falta: modelo real (S-129) y pasos 3 y 5 en Telegram real (Hito 2)
 agente: constructor-backend
 complejidad:
   alcance: 1

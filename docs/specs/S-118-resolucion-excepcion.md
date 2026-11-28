@@ -1,7 +1,7 @@
 ---
 id: S-118
 titulo: Resolución de la excepción por el dueño - aprobar una vez, subir el límite o rechazar
-estado: aprobada
+estado: verificado-auto   # falta: aprobar desde el panel y pagar en Telegram real (Hito 1)
 agente: constructor-backend
 complejidad:
   alcance: 1

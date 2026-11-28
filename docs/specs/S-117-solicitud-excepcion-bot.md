@@ -1,7 +1,7 @@
 ---
 id: S-117
 titulo: Solicitud de excepción desde Telegram con motivo y borrador de plantilla
-estado: aprobada
+estado: verificado-auto   # falta: paso 4 en Telegram real (Hito 1)
 agente: constructor-backend
 complejidad:
   alcance: 1

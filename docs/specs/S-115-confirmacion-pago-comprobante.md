@@ -1,7 +1,7 @@
 ---
 id: S-115
 titulo: Confirmación con botón, recotización si venció y comprobante
-estado: aprobada
+estado: verificado-auto   # falta: doble toque y recotización a los 45 s en Telegram real (Hito 1)
 agente: constructor-backend
 complejidad:
   alcance: 1
