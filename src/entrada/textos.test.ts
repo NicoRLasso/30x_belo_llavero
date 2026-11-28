@@ -116,7 +116,10 @@ describe('página de entrada nueva (S-150)', () => {
   it('la sección de la llave explica cupo, reglas, destinatarios y qué pasa si algo se sale', () => {
     const t = TEXTOS.llaveIdeas.map((i) => `${i.titulo} ${i.texto}`).join(' ');
     expect(TEXTOS.llaveIdeas).toHaveLength(4);
-    for (const palabra of ['cupo', 'tope por pago', 'otro país', 'botón', 'dueño']) expect(t).toContain(palabra);
+    for (const palabra of ['cupo', 'tope por pago', 'botón', 'dueño', 'congelar', 'no al dueño', 'Telegram', 'solo entiende']) expect(t).toContain(palabra);
+    const casos = TEXTOS.paraQuienCasos.join(' ');
+    for (const palabra of ['otro país', 'estudia', 'código QR', 'Bre-B', 'No es para empresas']) expect(casos).toContain(palabra);
+    expect(casos).not.toMatch(/cualquier comercio|efectivo|retiro/i);
   });
 
   it('la portada lleva intención, línea de IA, escena y los enlaces de ancla según la variante', () => {

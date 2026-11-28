@@ -37,9 +37,9 @@ function Icono({ children, className = 'size-7' }: { children: ReactNode; classN
 
 const ICONOS_IDEAS: ReactNode[] = [
   <path key="a" d="M12 3v18M4 8h16M6 21h12M7 8l-3 6a3 3 0 0 0 6 0L7 8ZM17 8l-3 6a3 3 0 0 0 6 0l-3-6Z" />,
-  <path key="b" d="M16 20v-1.5a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 20v-1.5a4 4 0 0 0-3-3.9M15.5 4.2a3.5 3.5 0 0 1 0 6.6" />,
   <path key="c" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8" />,
   <path key="d" d="M12 3 5 6v5.5c0 4.4 2.9 8.2 7 9.5 4.1-1.3 7-5.1 7-9.5V6l-7-3ZM9 12l2.2 2.2L15 10.5" />,
+  <path key="b" d="M16 20v-1.5a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 20v-1.5a4 4 0 0 0-3-3.9M15.5 4.2a3.5 3.5 0 0 1 0 6.6" />,
 ];
 
 function Aviso({ children }: { children: ReactNode }) {
@@ -154,6 +154,17 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
                 </li>
               ))}
             </ul>
+            <div className="flex flex-col gap-5 border-t border-white/10 pt-8">
+              <h3 className="text-xl font-semibold text-titular">{TEXTOS.paraQuienTitulo}</h3>
+              <ul className="grid gap-5 md:grid-cols-3 md:gap-8">
+                {TEXTOS.paraQuienCasos.map((c) => (
+                  <li key={c} className="flex gap-3 text-base leading-6 text-texto-suave">
+                    <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-menta" />
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 

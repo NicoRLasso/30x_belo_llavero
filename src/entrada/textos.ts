@@ -5,10 +5,10 @@ export const TEXTOS = {
   marca: 'Belo Llavero',
   frase: 'Comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.',
   paraQuien:
-    'El dueño de la cuenta le da una llave a alguien de su confianza: un cupo y unas reglas para pagar. Quien la recibe le manda al bot de Telegram la foto del QR de la tienda y paga con un botón, sobre la cuenta del dueño, aunque no tenga cuenta bancaria propia.',
+    'El dueño de la cuenta le da una llave a alguien de su confianza. Esa persona le manda al bot de Telegram la foto del QR de una tienda y paga ella misma con un botón, sobre la cuenta del dueño, aunque no tenga cuenta bancaria propia.',
   intencion:
     'Que mandar plata a la familia deje de ser solo un giro: autonomía para quien la recibe y control para quien la envía.',
-  ia: 'La inteligencia artificial ayuda a entender los mensajes, pero nunca paga ni decide.',
+  ia: 'Paga la persona, con un botón. La inteligencia artificial solo ayuda a entender el mensaje: nunca paga ni decide.',
   enlacePruebalo: 'Pruébalo tú en tres pasos',
   enlaceComoFunciona: 'Ver cómo funciona',
   escenaAlt:
@@ -25,23 +25,29 @@ export const TEXTOS = {
     {
       titulo: 'Un cupo y unas reglas',
       texto:
-        'El dueño define cuánta plata puede usar la llave en el periodo, el tope por pago, las categorías permitidas y cuántos pagos al día.',
+        'El dueño define cuánta plata puede usar la llave, el tope por pago, las categorías permitidas y cuántos pagos al día.',
     },
     {
-      titulo: 'Para quien manda y para quien recibe',
+      titulo: 'Paga la persona, con una foto y un botón',
       texto:
-        'Pensada para quien manda plata a su familia desde otro país y para quien la recibe en Colombia sin tener cuenta bancaria propia.',
+        'Le manda la foto del QR al bot de Telegram, no al dueño, y paga ella misma con un botón. La inteligencia artificial solo entiende el mensaje.',
     },
     {
-      titulo: 'Se paga con una foto y un botón',
+      titulo: 'El dueño ve cada pago y puede congelar la llave',
       texto:
-        'La persona le manda al bot la foto del QR del comercio. El bot lee el cobro y ella lo confirma con un botón antes de pagar.',
+        'En su panel ve en qué se gastó cada pago, en tiempo real, y puede congelar la llave cuando quiera.',
     },
     {
       titulo: 'Lo que se sale de las reglas lo decide el dueño',
       texto:
-        'Si el pago supera el tope, el cupo o la categoría permitida, no se paga solo: le llega al dueño, que lo aprueba una vez, lo rechaza o, si es por monto, sube el límite.',
+        'No aprueba cada pago, solo lo que se sale: si supera el tope, el cupo o la categoría, lo aprueba una vez, lo rechaza o, si es por monto, sube el límite.',
     },
+  ],
+  paraQuienTitulo: 'Para personas y familias',
+  paraQuienCasos: [
+    'Una mamá en Colombia que recibe apoyo de su hijo en otro país y paga el mercado en la tienda del barrio.',
+    'Un hijo que estudia lejos y paga sus gastos del mes con un cupo que le da su familia.',
+    'Sirve en comercios que cobran con código QR (formato Bre-B en Colombia), como la tienda del barrio. No es para empresas.',
   ],
   pruebaloTitulo: 'Pruébalo tú',
   pruebaloIntro: 'Tres pasos, sin registrarte. Recibes tu propio espacio de prueba, aislado del de los demás.',
