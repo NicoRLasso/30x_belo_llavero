@@ -1,7 +1,7 @@
 ---
 id: S-152
 titulo: Animación de la escena - la llave viaja por la línea de plata y aparece el visto bueno
-estado: aprobada
+estado: verificado-auto   # historia animada con dos celulares; verificada en navegador local
 agente: constructor-web
 complejidad:
   alcance: 1
