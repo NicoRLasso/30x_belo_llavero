@@ -8,6 +8,7 @@
  * (S-125) con ANTHROPIC_MODELO_REDACCION, lo pasa por la guardia e imprime el
  * origen que tendría (`ia` o `plantilla`) y el texto.
  */
+import Anthropic from '@anthropic-ai/sdk';
 import { redactarBorrador } from '../src/ia/borrador';
 import { validarBorrador } from '../src/ia/guardia';
 import { compararConQr, interpretar } from '../src/ia/index';
@@ -26,6 +27,23 @@ if (
   process.exit(1);
 }
 
+/** Diagnóstico: status, type y message de la API (nunca cabeceras ni la llave). */
+function describirError(err: unknown): string {
+  if (err instanceof Anthropic.APIError) {
+    const cuerpo: unknown = err.error;
+    const tipo =
+      typeof cuerpo === 'object' && cuerpo !== null && 'error' in cuerpo
+        ? (cuerpo as { error?: { type?: unknown } }).error?.type
+        : undefined;
+    return `status=${String(err.status)} type=${String(tipo ?? err.name)} message=${err.message.replaceAll(/sk-ant[\w-]*/g, '[llave]')}`;
+  }
+  return `${err instanceof Error ? err.name : 'desconocido'}`;
+}
+
+function mostrarError(err: unknown): void {
+  console.error(`  [diagnóstico] ${describirError(err)}`);
+}
+
 async function medir<T>(etiqueta: string, f: () => Promise<T | null>): Promise<T | null> {
   const t0 = performance.now();
   const r = await f();
@@ -34,8 +52,39 @@ async function medir<T>(etiqueta: string, f: () => Promise<T | null>): Promise<T
   return r;
 }
 
+function valorDe(bandera: string): string | undefined {
+  const i = process.argv.indexOf(bandera);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+/** `--frase "<texto>" --repetir N --esperar <intencion>`: cuántas de N veces interpretar da la intención esperada. */
+async function probarFrase(frase: string): Promise<void> {
+  const n = Number.parseInt(valorDe('--repetir') ?? '5', 10);
+  const esperada = valorDe('--esperar');
+  if (!Number.isInteger(n) || n < 1 || !esperada) {
+    console.error('Uso: --frase "<texto>" --repetir N --esperar <intencion>');
+    process.exit(1);
+  }
+  let aciertos = 0;
+  const vistas: string[] = [];
+  for (let k = 0; k < n; k++) {
+    const r = await interpretar(frase);
+    vistas.push(r?.intencion ?? 'sin_respuesta');
+    if (r?.intencion === esperada) aciertos++;
+  }
+  console.log(`frase: ${JSON.stringify(frase)}`);
+  console.log(`${esperada}: ${aciertos} de ${n} (obtenidas: ${vistas.join(', ')})`);
+  process.exit(aciertos === n ? 0 : 1);
+}
+
 async function main(): Promise<void> {
   let fallos = 0;
+
+  const frase = valorDe('--frase');
+  if (frase !== undefined) {
+    await probarFrase(frase);
+    return;
+  }
 
   const i = await medir('interpretar', () => interpretar('mijo cuánto me queda pa la semana?'));
   const c = await medir('compararConQr', () =>
@@ -82,7 +131,7 @@ async function main(): Promise<void> {
       motivoPersona: 'Es la medicina de mi tensión',
       excesoCop: 36000,
     };
-    const b = await medir('borrador', () => redactarBorrador(ctx));
+    const b = await medir('borrador', () => redactarBorrador(ctx, mostrarError));
     if (b === null) {
       console.log("  origen: 'plantilla' (la IA no respondió bien)");
       fallos++;

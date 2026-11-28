@@ -43,6 +43,17 @@ function tipoDeError(err: unknown): string {
   return 'desconocido';
 }
 
+/**
+ * Parámetros opcionales de la petición que dependen del modelo. Haiku 5.5
+ * acepta `thinking: disabled`; Sonnet 5.5 lo rechaza con 400 y pide
+ * `between_tools` (verificado contra la API real, S-140).
+ */
+export interface OpcionesPeticion {
+  thinking: 'disabled' | 'between_tools';
+}
+
+export const OPCIONES_POR_DEFECTO: OpcionesPeticion = { thinking: 'disabled' };
+
 export async function consultarModelo<S extends z.ZodType>(p: {
   esquema: S;
   sistema: string;
@@ -51,6 +62,10 @@ export async function consultarModelo<S extends z.ZodType>(p: {
   modelo?: 'rapido' | 'redaccion';
   maxTokens?: number;
   timeoutMs?: number;
+  /** Parámetros que acepta el modelo elegido; por defecto los del modelo rápido. */
+  opciones?: OpcionesPeticion;
+  /** Solo diagnóstico (scripts): recibe el error crudo del SDK. En producción no se pasa. */
+  alFallar?: (err: unknown) => void;
 }): Promise<z.infer<S> | null> {
   const llave = process.env.ANTHROPIC_API_KEY;
   const modelo =
@@ -67,7 +82,7 @@ export async function consultarModelo<S extends z.ZodType>(p: {
         system: p.sistema,
         messages: [{ role: 'user', content: p.usuario }],
         output_config: { effort: 'low', format: zodOutputFormat(p.esquema) },
-        thinking: { type: 'disabled' },
+        thinking: { type: (p.opciones ?? OPCIONES_POR_DEFECTO).thinking },
       },
       { timeout: p.timeoutMs ?? TIMEOUT_MS, maxRetries: 0 },
     );
@@ -79,6 +94,7 @@ export async function consultarModelo<S extends z.ZodType>(p: {
     }
     return validada.data;
   } catch (err) {
+    p.alFallar?.(err);
     console.warn(`[ia] fallo al consultar el modelo: ${tipoDeError(err)}`);
     return null;
   }
