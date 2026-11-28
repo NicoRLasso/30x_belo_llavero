@@ -1,7 +1,7 @@
 ---
 id: S-128
 titulo: Página de entrada de la demo - frase, video, "Pruébalo tú" y qué es real
-estado: aprobada
+estado: verificado-auto   # falta: navegador real (botón Probar, Copiar código, 360 px) y el video (Hito 2)
 agente: constructor-web
 complejidad:
   alcance: 1
