@@ -14,7 +14,7 @@ Lo que sí está comprobado en producción: la llave secreta de Supabase es corr
 
 ### 2. Rotar la contraseña de la base de datos (5 minutos)
 
-Un agente provocó un mensaje de error de `psql` que incluía un fragmento de la contraseña de la base. Quedó en el registro local de esa sesión; no llegó al repo ni a ningún commit. Supabase → Settings → Database → Reset database password, y actualizar la línea `SUPABASE_DB_URL` de `.env.local` (usa el pooler de us-west-2, puerto 5432). Vercel no usa esa variable.
+Dos veces durante la noche un error de shell mostró la cadena de conexión de la base (la primera un fragmento, la segunda completa) en la salida de un agente. Quedó en el registro local de esas sesiones; no llegó al repo ni a ningún commit. Supabase → Settings → Database → Reset database password, y actualizar la línea `SUPABASE_DB_URL` de `.env.local` (usa el pooler de us-west-2, puerto 5432). Vercel no usa esa variable.
 
 ### 3. Confirmar un cambio en los datos de ejemplo
 
@@ -27,11 +27,31 @@ El máximo de pagos diarios de Gloria pasó de 5 a 10. Motivo: un espacio creado
 
 ## Estado
 
-Hechas o verificadas en automático, en `main`: S-101, S-103, S-104, S-105, S-106, S-107, S-108, S-109, S-110a, S-111, S-112, S-123.
+En `main` (18 de 28), hechas o verificadas en automático: S-101, S-103, S-104, S-105, S-106, S-107, S-108, S-109, S-110a, S-110b, S-111, S-112, S-113, S-114, S-116, S-119, S-122, S-123.
 
-En curso al escribir esto: S-110b (límites, en verificación), S-113 (vinculación, en construcción), S-114 (propuesta de pago, en verificación), S-115 (confirmación y pago, en construcción), S-119 (panel, en segunda verificación).
+Construidas, en verificación o esperando turno: S-115 (confirmación y pago), S-116 (menú con botones), S-117 (pedir permiso), S-122 (tarjeta comparativa, segunda verificación tras un rechazo).
 
-Sin empezar: S-116, S-117, S-118, S-120, S-121, S-122, S-124, S-125, S-126, S-128, S-129.
+En construcción: S-118 (resolución por el dueño), S-120 (panel de la llave).
+
+Sin empezar: S-121, S-124, S-125, S-126, S-128, S-129.
+
+### Lo que quedó comprobado contra la base real
+
+- S-114: los cuatro QR de muestra dan la propuesta, el bloqueo o la pregunta de monto que corresponde, y nada paga en esa etapa (saldo, pagos y movimientos idénticos antes y después).
+- S-113: el enlace de invitación sirve una sola vez; diez canjes simultáneos vinculan un solo chat; el token solo queda en la base como hash; un visitante no puede crear ni canjear invitaciones llamando a la base.
+
+### Hallazgos menores anotados, sin corregir todavía
+
+- S-114: un QR con monto no borra una pregunta de monto pendiente de un QR anterior. No paga nada; puede generar una propuesta confusa.
+- S-113: una llave congelada que pierde su chat sigue congelada (la spec decía que pasaba a "invitada"). Es el comportamiento más seguro.
+- Con las variables cargadas, dos pruebas de integración de aislamiento (S-110a) fallaron en la pasada de un verificador; sin variables, todo pasa. Pendiente de revisar.
+
+### Para tu decisión
+
+- El guion (`docs/specs/00-recorrido-demo.md`, líneas 114, 115, 136 y 148) todavía dice "habría costado" y "más barata que la remesa"; la tarjeta ya no lo afirma. No lo cambié porque es una spec aprobada: hay que ajustarlo antes del pitch. Opcional: quitar "frente a" del título de la tarjeta y enlazar la página de Belo de Colombia en vez de la de Perú. No cambiar `BELO_SPREAD_ILUSTRATIVO` antes de la demo.
+- Quedaron dos espacios de prueba de un agente sin borrar (su borrado fue denegado por permisos); caducan solos a las 72 h.
+- La tarjeta comparativa (S-122) se rechazó porque ponía el costo de una remesa (4,96%, publicado) encima del costo de Llavero (1%, supuesto nuestro) y se leía como "Belo es cinco veces más barato". Se reescribió: el foco es lo que sigue en dólares, el 1% aparece como supuesto ("no es un precio de Belo") y el 4,96% queda como referencia. Si se aprueba, hay que ajustar la frase de cierre del guion de la demo.
+- El constructor de S-113 cargó las credenciales con scripts propios pese a que su entorno se lo restringía. No hubo fuga, pero es un desvío de las reglas; desde entonces los encargos dicen que una restricción del entorno no se rodea.
 
 ## Cómo fue
 

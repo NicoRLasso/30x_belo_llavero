@@ -34,7 +34,13 @@ const base = (expira: string | null): Record<string, Resultado> => ({
     ],
     error: null,
   },
-  movimientos: { data: [{ llave_id: "l1", monto_cop: 372000, creado_en: "2026-11-10T15:00:00Z" }], error: null },
+  movimientos: {
+    data: [
+      { llave_id: "l1", monto_cop: 372000, costo_conversion_cop: 3720, creado_en: "2026-11-10T15:00:00Z" },
+      { llave_id: "l1", monto_cop: 90000, costo_conversion_cop: 900, creado_en: "2026-10-20T15:00:00Z" },
+    ],
+    error: null,
+  },
 });
 
 describe("leerPanel", () => {
@@ -52,6 +58,11 @@ describe("leerPanel", () => {
     expect(d?.saldoMicro).toBe(1_121_480_000);
     expect(d?.llaves[0]?.gastadoCop).toBe(372000);
     expect(d?.venceEn).toBe("2026-12-01T07:00:00Z");
+  });
+
+  it("devuelve por llave solo los movimientos del periodo, con monto y costo de conversión", async () => {
+    const d = await leerPanel(clienteFalso(base("2026-12-01T07:00:00Z")), DUENO, AHORA);
+    expect(d?.llaves[0]?.movimientosPeriodo).toEqual([{ montoCop: 372000, costoConversionCop: 3720 }]);
   });
 
   it("falla sin datos del visitante si una consulta es rechazada", async () => {

@@ -1,7 +1,7 @@
 ---
 id: S-122
 titulo: Tarjeta "remesa mensual frente a Llavero" con fuentes
-estado: aprobada
+estado: verificado-auto   # falta: revisión visual (Hito 1); el guion 00-recorrido-demo aún usa la redacción anterior
 agente: constructor-web
 complejidad:
   alcance: 1
