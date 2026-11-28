@@ -1,7 +1,7 @@
 ---
 id: S-110a
 titulo: Espacio propio por visitante con sesión anónima de Supabase y proxy.ts
-estado: aprobada
+estado: verificado-auto   # falta: repetir contra la URL de producción y la prueba humana de dos navegadores (Hito 1)
 agente: constructor-backend
 complejidad:
   alcance: 2
