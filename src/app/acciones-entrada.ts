@@ -12,6 +12,9 @@ export type ResultadoProbar = { ok: false; motivo: string };
 
 export async function probar(): Promise<ResultadoProbar> {
   const r = await crearEspacio({ headers: await headers() });
-  if (!r.ok) return { ok: false, motivo: r.motivo };
+  if (!r.ok) {
+    if (r.motivo === "LIMITE_IP" || r.motivo === "LIMITE_DIA") redirect("/?lleno=1");
+    return { ok: false, motivo: r.motivo };
+  }
   redirect("/panel");
 }

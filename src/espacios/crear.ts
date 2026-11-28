@@ -11,6 +11,7 @@ import { z } from "zod";
 import { crearClienteAdmin } from "@/datos/admin";
 import { crearClienteSesion } from "@/auth/servidor";
 import { sembrarEspacio } from "@/demo/espacio";
+import { crearAntesDeCrear, depsLimitesReales, ErrorLimite, insertarEspacioLimitado } from "./limites";
 
 /** Lo único que la creación mira de la petición (S-110b: IP para el límite). */
 export type PeticionCreacion = { headers: Pick<Headers, "get"> };
@@ -28,12 +29,11 @@ export type ResultadoCreacion =
 export const DURACION_ESPACIO_MS = 72 * 60 * 60 * 1000;
 
 /**
- * Punto de enganche de S-110b (límites por IP y por día, limpieza perezosa,
- * `ip_hash`). Por ahora no hace nada.
+ * Gancho de S-110b: `ip_hash` con sal, límites por IP y por día (429) y
+ * limpieza perezosa de espacios vencidos. Ver `limites.ts`.
  */
 export async function antesDeCrear(peticion: PeticionCreacion): Promise<ResultadoAntes> {
-  void peticion;
-  return { ok: true, ipHash: null };
+  return crearAntesDeCrear(depsLimitesReales())(peticion);
 }
 
 export type DepsCreacion = {
@@ -71,8 +71,12 @@ export function depsReales(): DepsCreacion {
       return usuario.data.id;
     },
     async insertarEspacio(fila) {
-      const { error } = await crearClienteAdmin().from("espacios").insert(fila);
-      if (error) throw new ErrorPaso("ERROR_ESPACIO", `No se pudo crear la fila de espacios (código ${error.code}).`);
+      try {
+        await insertarEspacioLimitado(fila, new Date());
+      } catch (e) {
+        if (e instanceof ErrorLimite) throw e;
+        throw new ErrorPaso("ERROR_ESPACIO", e instanceof Error ? e.message : "No se pudo crear la fila de espacios.");
+      }
     },
     sembrar: (duenoId) => sembrarEspacio(duenoId),
     async borrarUsuario(duenoId) {
@@ -86,6 +90,7 @@ export function depsReales(): DepsCreacion {
 
 function motivoDe(e: unknown, porDefecto: MotivoError): { motivo: MotivoError; mensaje: string } {
   if (e instanceof ErrorPaso) return { motivo: e.motivo, mensaje: e.message };
+  if (e instanceof ErrorLimite) return { motivo: "ERROR_ESPACIO", mensaje: e.motivo };
   if (e instanceof Error && e.name === "ErrorConfiguracionSupabase") return { motivo: "ERROR_CONFIGURACION", mensaje: e.message };
   return { motivo: porDefecto, mensaje: e instanceof Error ? e.message : "error desconocido" };
 }
@@ -125,12 +130,14 @@ export async function crearEspacio(
     }
   } catch (e) {
     const { motivo, mensaje } = motivoDe(e, "ERROR_ESPACIO");
-    deps.log(mensaje);
+    if (!(e instanceof ErrorLimite)) deps.log(mensaje);
     try {
       await deps.borrarUsuario(duenoId);
     } catch (eBorrado) {
       deps.log(motivoDe(eBorrado, "ERROR_ESPACIO").mensaje);
     }
+    // Perdió la carrera por el último cupo: el límite se aplica igual que en la comprobación previa.
+    if (e instanceof ErrorLimite) return { ok: false, motivo: e.motivo, estadoHttp: 429 };
     return { ok: false, motivo, estadoHttp: 500 };
   }
 
