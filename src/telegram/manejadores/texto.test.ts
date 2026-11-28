@@ -205,14 +205,55 @@ describe('manejarTexto: intención de la IA -> función', () => {
     const con = armar(async () => ({ intencion: 'pedir_excepcion' }), [
       { id, comercio_nombre: 'TIENDA DON JOSE', monto_cop: 35000 },
     ]);
-    await manejarTexto(ctx(TEXTO), con.deps);
+    await manejarTexto(ctx('necesito eso'), con.deps);
     expect(m.iniciarPermiso).toHaveBeenCalledWith(expect.anything(), id, con.deps);
 
     vi.clearAllMocks();
     const sin = armar(async () => ({ intencion: 'pedir_excepcion' }), []);
-    await manejarTexto(ctx(TEXTO), sin.deps);
+    await manejarTexto(ctx('necesito eso'), sin.deps);
     expect(m.iniciarPermiso).not.toHaveBeenCalled();
     expect(sin.enviar).toHaveBeenCalledWith(990000001, expect.stringContaining('primero mándame la foto del QR'));
+  });
+
+  const LICORERA = { id: '88888888-8888-4888-8888-888888888888', comercio_nombre: 'LICORERA LA 30', monto_cop: 60000 };
+
+  it.each([
+    'déjame pasar el pago de la droguería',
+    'pídele permiso a Camilo para la droguería',
+  ])('caso real (b) %j con un intento de la licorera: no abre el permiso, pregunta; sin gastar IA', async (frase) => {
+    const interpretar = vi.fn(async () => ({ intencion: 'fuera_de_alcance' as const }));
+    const t = armar(interpretar, [LICORERA]);
+    await manejarTexto(ctx(frase), t.deps);
+    expect(interpretar).not.toHaveBeenCalled();
+    expect(m.iniciarPermiso).not.toHaveBeenCalled();
+    expect(t.enviar).toHaveBeenCalledWith(990000001, 'Solo tengo pendiente este pago. ¿Quieres pedir permiso para este?', [
+      [{ texto: 'Licorera La 30 · $60.000', datos: `permiso:${LICORERA.id}` }],
+      [{ texto: 'Cancelar', datos: `cancelar:${LICORERA.id}` }],
+    ]);
+  });
+
+  it('caso real (c) "pide permiso" con un intento recién bloqueado: abre el permiso, sin IA y sin "Con eso no te puedo ayudar"', async () => {
+    const interpretar = vi.fn(async () => ({ intencion: 'fuera_de_alcance' as const }));
+    const t = armar(interpretar, [LICORERA]);
+    await manejarTexto(ctx('pide permiso'), t.deps);
+    expect(interpretar).not.toHaveBeenCalled();
+    expect(m.iniciarPermiso).toHaveBeenCalledWith(expect.anything(), LICORERA.id, t.deps);
+    expect(JSON.stringify(t.enviar.mock.calls)).not.toContain('Con eso no te puedo ayudar');
+  });
+
+  it('"pídele permiso a Camilo" y nombrar el mismo comercio siguen directo', async () => {
+    for (const frase of ['pídele permiso a Camilo', 'déjame pasar el pago de la licorera']) {
+      vi.clearAllMocks();
+      const t = armar(null, [LICORERA]);
+      await manejarTexto(ctx(frase), t.deps);
+      expect(m.iniciarPermiso).toHaveBeenCalledWith(expect.anything(), LICORERA.id, t.deps);
+    }
+  });
+
+  it('sin intento bloqueado, "pide permiso" pide el QR', async () => {
+    const t = armar(null, []);
+    await manejarTexto(ctx('pide permiso'), t.deps);
+    expect(t.enviar).toHaveBeenCalledWith(990000001, expect.stringContaining('primero mándame la foto del QR'));
   });
 
   it.each([

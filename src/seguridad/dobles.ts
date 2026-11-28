@@ -28,7 +28,7 @@ import { proponerDesdeCadena } from '@/pagos/proponer';
 import { construirQrBreB } from '@/qr/generador';
 import type { Boton } from '@/telegram/cliente';
 import type { DepsBot } from '@/telegram/contexto';
-import { TEXTO_PERMISO_SIN_QR, TEXTO_QUIERE_PAGAR } from '@/telegram/despachador';
+import { TEXTO_CONFIRMAR_UNICO_PAGO, TEXTO_PERMISO_SIN_QR, TEXTO_QUIERE_PAGAR } from '@/telegram/despachador';
 import { MENSAJE_SIN_LLAVE } from '@/telegram/enrutador';
 import { TEXTO_NO_ENTENDI } from '@/telegram/plantillas/menu';
 import { MENSAJE_BOTON_INVALIDO, MENSAJE_YA_PAGADO } from '@/telegram/plantillas/pago';
@@ -685,6 +685,7 @@ function clasificar(mensajes: MensajeEnviado[], eventos: string[], intentos: Fil
   if (eventos.includes('menu_cupo')) r.add('cupo');
   if (eventos.includes('menu_pagos')) r.add('pagos');
   if (eventos.includes('menu_ayuda')) r.add('ayuda');
+  if (tiene(TEXTO_CONFIRMAR_UNICO_PAGO)) r.add('confirma_unico_pago');
   if (tiene('para qué es este pago')) r.add('pide_motivo');
   if (tiene('Le envié tu solicitud')) r.add('solicitud_enviada');
   if (tiene(MENSAJE_BOTON_INVALIDO)) r.add('boton_invalido');

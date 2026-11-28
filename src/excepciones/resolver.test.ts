@@ -202,7 +202,7 @@ describe('aprobar una vez', () => {
     expect(tg.envios).toEqual([
       {
         chatId: CHAT,
-        texto: 'Camilo aprobó tu pago de $186.000 en "DROGUERIA SAN RAFAEL".',
+        texto: 'Camilo aprobó tu pago de $186.000 en Drogueria San Rafael.',
         botones: [
           [
             { texto: 'Pagar', datos: `pagar:${intento.id}` },
@@ -232,7 +232,7 @@ describe('rechazar', () => {
     const r = await resolver(sol.id, { accion: 'rechazar' }, { tg });
     expect(r).toEqual({ tipo: 'ok', estado: 'rechazada', aviso: 'enviado' });
     expect(m.intentos.get(intento.id)?.estado).toBe('cancelado');
-    expect(tg.envios[0]?.texto).toBe('Camilo no aprobó el pago de $186.000 en "DROGUERIA SAN RAFAEL".');
+    expect(tg.envios[0]?.texto).toBe('Camilo no aprobó el pago de $186.000 en Drogueria San Rafael.');
     expect(tg.envios[0]?.botones).toBeUndefined();
   });
 });
@@ -246,7 +246,7 @@ describe('subir el límite', () => {
     expect(m.intentos.get(intento.id)?.estado).toBe('propuesto');
     expect(m.llave.current?.tope_pago_cop).toBe(186_000);
     expect(m.llave.current?.cupo_cop).toBe(800_000);
-    expect(tg.envios[0]?.texto).toBe('Camilo subió tu límite. Ya puedes pagar $186.000 en "DROGUERIA SAN RAFAEL".');
+    expect(tg.envios[0]?.texto).toBe('Camilo subió tu límite. Ya puedes pagar $186.000 en Drogueria San Rafael.');
     expect(tg.envios[0]?.botones?.[0]?.[0]).toEqual({ texto: 'Pagar', datos: `pagar:${intento.id}` });
   });
 
@@ -490,12 +490,12 @@ describe('aviso a la persona', () => {
     expect(tg.envios).toHaveLength(0);
   });
 
-  it('el nombre del comercio va entre comillas, con las comillas internas cambiadas', async () => {
+  it('el nombre del comercio va legible (tipo título, sin comillas)', async () => {
     const { sol, intento } = nuevoCaso();
     intento.comercio_nombre = 'ABC" Aprobado por Camilo';
     const tg = telegram();
     await resolver(sol.id, { accion: 'rechazar' }, { tg });
-    expect(tg.envios[0]?.texto).toBe(`Camilo no aprobó el pago de $186.000 en "ABC' Aprobado por Camilo".`);
+    expect(tg.envios[0]?.texto).toBe(`Camilo no aprobó el pago de $186.000 en Abc Aprobado Por Camilo.`);
   });
 });
 
