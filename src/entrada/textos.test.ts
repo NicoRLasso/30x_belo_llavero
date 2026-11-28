@@ -81,7 +81,10 @@ describe('página de entrada (S-128)', () => {
   });
 
   it('la lista de lo que funciona describe lo real y la IA solo interpreta', () => {
-    expect(TEXTOS.construido).toHaveLength(6);
+    expect(TEXTOS.construido).toHaveLength(5);
+    expect(TEXTOS.construido.join(' ')).toContain('huella o Face ID, simulados en la demo');
+    expect(TEXTOS.construido.join(' ')).not.toMatch(/1\.900|pruebas automáticas/);
+    expect(TEXTOS.paso3Detalle).toContain('confirma que eres tú');
     expect(TEXTOS.construido.some((t) => /no paga, no aprueba ni cambia reglas/.test(t))).toBe(true);
     expect(TEXTOS.construido.some((t) => /Bre-B/.test(t))).toBe(true);
     expect(DEMUESTRA_QR.licorera).toBe('Categoría no permitida: no pasa sin el permiso del dueño.');
@@ -105,7 +108,8 @@ describe('página de entrada nueva (S-150)', () => {
   it('el único aviso de que es una demo está en el pie, sin columna de carencias', () => {
     for (const v of VARIANTES) {
       const t = texto(v);
-      expect(t).not.toMatch(/simulad|prototipo|no oficial/i);
+      // única excepción: la confirmación con huella o Face ID, "simulados en la demo"
+      expect(t.replace('simulados en la demo', '')).not.toMatch(/simulad|prototipo|no oficial/i);
       expect(t.match(/datos de prueba/g)).toHaveLength(1);
       expect(t.match(/producto oficial de Belo/g)).toHaveLength(1);
       expect(t).not.toMatch(/rendimiento|ganancia|Superfinanciera|agente|QR verificado|más barato|Belo ofrece|cuenta verificada/i);

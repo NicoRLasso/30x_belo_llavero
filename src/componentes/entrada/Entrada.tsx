@@ -240,7 +240,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
             </div>
             <ul className="grid items-start gap-x-10 gap-y-6 md:grid-cols-2">
               {TEXTOS.construido.map((t) => (
-                <li key={t} className="flex gap-4 text-base leading-6 text-noche">
+                <li key={t} className="flex gap-4 text-base leading-6 text-noche md:[&:last-child:nth-child(odd)]:col-span-2">
                   <span aria-hidden="true" className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-menta text-noche">
                     <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m5 12.5 4.5 4.5L19 7.5" />
