@@ -226,6 +226,26 @@ describe('despachar: la IA nunca paga ni cambia reglas', () => {
   });
 });
 
+describe('un solo intento bloqueado', () => {
+  it('texto que nombra otra cosa -> pregunta con botón del intento y Cancelar', async () => {
+    const { deps, enviar } = armar([UNO]);
+    await despachar(conTexto('déjame pasar el pago de la droguería'), 'pedir_excepcion', deps);
+    expect(m.iniciarPermiso).not.toHaveBeenCalled();
+    expect(enviar).toHaveBeenCalledWith(ctx.chatId, 'Solo tengo pendiente este pago. ¿Quieres pedir permiso para este?', [
+      [{ texto: 'Tienda Don Jose · $35.000', datos: `permiso:${INTENTO_ID}` }],
+      [{ texto: 'Cancelar', datos: `cancelar:${INTENTO_ID}` }],
+    ]);
+  });
+  it.each(['pide permiso', 'pídele permiso a Camilo', 'pide permiso para la tienda de don José'])(
+    '%j -> directo',
+    async (t) => {
+      const { deps } = armar([UNO]);
+      await despachar(conTexto(t), 'pedir_excepcion', deps);
+      expect(m.iniciarPermiso).toHaveBeenCalledWith(expect.anything(), INTENTO_ID, deps);
+    },
+  );
+});
+
 describe('elegirIntento (regla de coincidencia)', () => {
   const sinTildes = (t: string) => elegirIntento([JOSE, DROGUERIA], t);
   it('ignora tildes, mayúsculas y palabras de menos de 4 letras', () => {

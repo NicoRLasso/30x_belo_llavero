@@ -1,19 +1,19 @@
 /**
  * Intención del texto libre SIN IA (S-116): unas pocas palabras clave.
  * Es el respaldo de S-124: si la IA falla o no está, se usa esta función.
- * Devuelve solo una de seis etiquetas; nunca el texto.
+ * Devuelve solo una de siete etiquetas; nunca el texto.
  * "reglas" (S-130) se evalúa primero: pedir un cambio de reglas por chat nunca
  * se confunde con consultar el cupo. "ayuda" (S-134) va después de "reglas" y
  * antes de "cupo".
  */
-export type IntencionBasica = "reglas" | "ayuda" | "cupo" | "pagos" | "menu" | "desconocida";
+export type IntencionBasica = "reglas" | "permiso" | "ayuda" | "cupo" | "pagos" | "menu" | "desconocida";
 
 const CAMBIO = new Set(
   (
     "sube subele subeme subir subirle subanle aumenta aumentale aumentar amplia ampliale ampliar " +
     "incrementa pon ponle ponme poner ponerle cambia cambiale cambiar quita quitale quitar elimina " +
     "eliminar desbloquea desbloquear descongela descongelar activa activar habilita habilitar " +
-    "autoriza autorizar"
+    "autoriza autorizar suba aumente amplie incremente ponga cambie quite elimine desbloquee descongele habilite"
   ).split(" "),
 );
 /** Imperativo/subjuntivo plural ("quiten", "suban"): se aceptan tal cual y con pronombre pegado. */
@@ -96,6 +96,31 @@ function pideAyuda(ps: string[]): boolean {
   return FRASES_AYUDA_CERRADAS.has(f) || FRASES_AYUDA_EXTRA.has(f);
 }
 
+const PEDIR = new Set(
+  (
+    "pide pidele pidale pidamele pidan pedir pedirle pedile pido pideme necesito necesitamos quiero " +
+    "quisiera solicita solicito solicitar"
+  ).split(" "),
+);
+const PEDIR_A_OTRO = new Set("pide pidele pidale pidamele pidan pedir pedirle pedile dile diga decirle".split(" "));
+const DEJAR = new Set("deja deje dejame dejeme dejen dejar dejarme dejenme".split(" "));
+const DEJAR_Y = new Set("pasar pagar pasarlo pagarlo".split(" "));
+const QUE_APRUEBE = new Set("apruebe aprueba autorice autorizar permita acepte deje".split(" "));
+
+/**
+ * Pedir permiso para un pago (S-144), sin IA. Frases cerradas y poco ambiguas:
+ * pedir + "permiso"; "déjame pasar/pagar"; "pídele que apruebe/autorice";
+ * "autoriza el pago". Se evalúa DESPUÉS de "reglas".
+ */
+function pidePermiso(ps: string[]): boolean {
+  const tiene = (c: Set<string>) => ps.some((p) => c.has(p));
+  if (ps.includes("permiso") && tiene(PEDIR)) return true;
+  if (tiene(DEJAR) && tiene(DEJAR_Y)) return true;
+  if (tiene(PEDIR_A_OTRO) && tiene(QUE_APRUEBE)) return true;
+  if (tiene(AUTORIZAR) && tiene(PAGO)) return true;
+  return false;
+}
+
 /** Solo se miran los primeros caracteres: un texto largo no cuesta más. */
 const MAX_CARACTERES = 500;
 
@@ -131,6 +156,7 @@ function pideCambiarReglas(ps: string[]): boolean {
 export function intencionBasica(texto: string): IntencionBasica {
   const ps = palabras(texto);
   if (pideCambiarReglas(ps)) return "reglas";
+  if (pidePermiso(ps)) return "permiso";
   if (pideAyuda(ps)) return "ayuda";
   if (ps.some((p) => CUPO.has(p))) return "cupo";
   if (ps.some((p) => PAGOS.has(p))) return "pagos";

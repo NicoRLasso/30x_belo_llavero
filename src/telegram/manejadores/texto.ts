@@ -105,6 +105,8 @@ export async function manejarTexto(ctx: ContextoBot, deps: DepsBot): Promise<voi
     await deps.telegram.enviar(ctx.chatId, textoReglasSoloDueno(await primerNombreDelDueno(ctx, deps)), BOTONES_MENU);
     return;
   }
+  // Pedir permiso (S-144): mismo flujo que `pedir_excepcion`, sin gastar IA.
+  if (basica === 'permiso') return despachar(ctx, 'pedir_excepcion', deps);
   if (basica === 'ayuda') return responderAyuda(ctx, deps);
   if (basica === 'cupo') return responderCupo(ctx, deps);
   if (basica === 'pagos') return responderPagos(ctx, deps);

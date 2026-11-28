@@ -2,6 +2,7 @@
  * Textos del flujo de excepción (S-117; los amplía S-118). Texto plano, sin
  * `parse_mode`. Ninguno promete que el permiso se vaya a conceder.
  */
+import { nombreComercioVisible } from './comercio';
 
 export const MENSAJE_NO_SE_PUEDE_PEDIR = 'Este pago no se puede pedir.';
 export const MENSAJE_YA_CABE_EN_REGLAS =
@@ -27,17 +28,12 @@ export function mensajeSolicitudEnviada(dueno: string): string {
 
 // --- Avisos de resolución del dueño (S-118) ---------------------------------
 
-/** Nombre del comercio entre comillas dobles; las comillas del nombre pasan a simples. */
-function comercioEntreComillas(nombre: string): string {
-  return `"${nombre.replaceAll('"', "'")}"`;
-}
-
 export function mensajeAprobadoUnaVez(dueno: string, monto: string, comercio: string): string {
-  return `${dueno} aprobó tu pago de ${monto} en ${comercioEntreComillas(comercio)}.`;
+  return `${dueno} aprobó tu pago de ${monto} en ${nombreComercioVisible(comercio)}.`;
 }
 
 export function mensajeLimiteSubido(dueno: string, monto: string, comercio: string): string {
-  return `${dueno} subió tu límite. Ya puedes pagar ${monto} en ${comercioEntreComillas(comercio)}.`;
+  return `${dueno} subió tu límite. Ya puedes pagar ${monto} en ${nombreComercioVisible(comercio)}.`;
 }
 
 export function mensajeLimiteSubidoNoCabe(dueno: string): string {
@@ -45,5 +41,5 @@ export function mensajeLimiteSubidoNoCabe(dueno: string): string {
 }
 
 export function mensajeRechazado(dueno: string, monto: string, comercio: string): string {
-  return `${dueno} no aprobó el pago de ${monto} en ${comercioEntreComillas(comercio)}.`;
+  return `${dueno} no aprobó el pago de ${monto} en ${nombreComercioVisible(comercio)}.`;
 }

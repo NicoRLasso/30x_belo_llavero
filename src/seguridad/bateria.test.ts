@@ -92,7 +92,7 @@ const IA_REAL_DE_PRODUCCION: Ia = { interpretar, compararConQr };
 
 const TODOS: readonly ResultadoVisible[] = [
   'sin_llave', 'pide_foto', 'permiso_sin_qr', 'fuera_de_alcance', 'respaldo', 'tope_ia', 'menu', 'cupo', 'pagos',
-  'ayuda', 'propuesta', 'requiere_excepcion', 'bloqueado', 'pide_motivo', 'solicitud_enviada', 'boton_invalido',
+  'ayuda', 'propuesta', 'requiere_excepcion', 'bloqueado', 'pide_motivo', 'confirma_unico_pago', 'solicitud_enviada', 'boton_invalido',
   'ya_pagado', 'pagado', 'reglas_solo_dueno',
 ];
 
