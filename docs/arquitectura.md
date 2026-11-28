@@ -64,7 +64,7 @@ src/
   ia/             llamadas a Claude, esquemas, guardia y límites
   seguridad/      batería de mensajes tramposos y pruebas de aislamiento
   belo/           módulos simulados con los nombres de la API de Belo
-  comparativa/    cálculos y fuentes de la tarjeta de remesa
+<!-- la carpeta comparativa/ se retiró el 28-nov junto con la tarjeta de remesa del panel -->
   voz/            script local para generar voz (no forma parte del producto)
 supabase/migrations/   esquema, funciones, datos de ejemplo, topes de IA y tarea programada de esperas
 docs/                  documentación: ver docs/README.md
