@@ -25,11 +25,13 @@ import {
 import { estadoDeLlave, evaluarConRegistro, reglasDe, type Llave } from '@/datos/llaves';
 import { categoriaDeMcc } from '@/dominio/categorias';
 import { MAX_MONTO_TRANSACCION_COP } from '@/dominio/reglas';
-import type { Decision } from '@/dominio/tipos';
+import type { Categoria, Decision } from '@/dominio/tipos';
+import type { compararConQr } from '@/ia';
 import { leerQrBreB, type QrBreB } from '@/qr/brebe';
 import type { Boton } from '@/telegram/cliente';
 import { datosBoton, PREFIJOS_CALLBACK, type TelegramTolerante } from '@/telegram/contexto';
 import { conversaciones } from '@/telegram/conversacion';
+import { esperarIa, reservarLlamadaIa } from '@/telegram/tope-ia';
 import {
   mensajeBloqueado,
   mensajeErrorQr,
@@ -40,6 +42,7 @@ import {
   MENSAJE_SIN_COTIZACION,
   propuesta,
   textoMotivoBloqueo,
+  lineaNoCoincide,
   type DatosComercio,
 } from '@/telegram/plantillas/pago';
 
@@ -49,6 +52,32 @@ export interface DepsProponer {
   db: ClienteAdmin;
   /** Gateway de Belo; por defecto el del servidor. Solo se usa `swaps.cotizar`. */
   belo?: Pick<BeloGateway, 'swaps'>;
+  /** Comparador de IA (S-124). Sin él no hay aviso de no coincidencia. */
+  ia?: { compararConQr: typeof compararConQr };
+}
+
+type Comparacion = Awaited<ReturnType<typeof compararConQr>>;
+
+/**
+ * Arranca la comparación texto-QR si hay texto de la persona, IA y cupo diario.
+ * Nunca lanza ni espera más del tiempo límite; `null` = sin aviso. Al modelo solo
+ * le llegan el texto, el nombre del comercio saneado y la categoría del QR.
+ */
+function iniciarComparacion(
+  entrada: EntradaProponer,
+  deps: DepsProponer,
+  qr: QrBreB,
+  categoriaQr: Categoria,
+): Promise<Comparacion> {
+  const texto = entrada.textoPersona?.trim();
+  const ia = deps.ia;
+  if (!texto || !ia) return Promise.resolve(null);
+  return esperarIa(
+    (async () => {
+      if (!(await reservarLlamadaIa(entrada.llave, { db: deps.db, ahora: deps.ahora }))) return null;
+      return ia.compararConQr({ texto, comercio: qr.nombreComercio, categoriaQr });
+    })(),
+  );
 }
 
 export interface EntradaProponer {
@@ -135,6 +164,9 @@ export async function proponerDesdeCadena(entrada: EntradaProponer, deps: DepsPr
     log,
   );
 
+  // Aviso de no coincidencia (S-124): en paralelo con la cotización, con el mismo tiempo límite.
+  const comparacion = iniciarComparacion(entrada, deps, qr, comercio.categoria);
+
   // 5 y 6. Cotizar solo si está permitido; guardar el intento; responder.
   let swap: Swap | null = null;
   if (decision.tipo === 'permitido') {
@@ -214,6 +246,12 @@ export async function proponerDesdeCadena(entrada: EntradaProponer, deps: DepsPr
     });
   }
 
+  // El aviso nunca cambia la decisión: solo añade una línea al principio.
+  const cmp = await comparacion;
+  if (cmp?.coincide === 'no') {
+    texto = `${lineaNoCoincide({ categoriaMencionada: cmp.categoriaMencionada, comercio: qr.nombreComercio, categoriaQr: comercio.categoria })}\n${texto}`;
+  }
+
   const enviado = await enviar(texto, botones);
   if (enviado) await actualizarIntento(deps.db, intento.id, { telegramMessageId: enviado.messageId });
 
@@ -230,6 +268,18 @@ export async function proponerDesdeCadena(entrada: EntradaProponer, deps: DepsPr
     },
     depsAud,
   );
+  if (cmp?.coincide === 'no') {
+    await registrar(
+      {
+        duenoId: llave.dueno_id,
+        llaveId: llave.id,
+        actor: 'ia',
+        evento: 'ia_aviso_no_coincide',
+        datos: { intentoId: intento.id, categoriaQr: comercio.categoria, categoriaMencionada: cmp.categoriaMencionada },
+      },
+      depsAud,
+    );
+  }
   if (decision.tipo !== 'bloqueado' && decision.avisos.includes('comercio_nuevo')) {
     await registrar(
       {

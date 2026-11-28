@@ -298,6 +298,11 @@ export type BaseDatos = {
         Args: { p_token_hash: string; p_chat: number };
         Returns: Json;
       };
+      /** S-124 (`20261128000530_uso_ia.sql`). Solo service_role. Devuelve las llamadas del día. */
+      uso_ia_consumir: {
+        Args: { p_dueno_id: string; p_llave_id: string; p_dia: string; p_tope: number };
+        Returns: number;
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
