@@ -80,7 +80,7 @@ Cifras y su fuente en el repo
 - [ ] 4,96% y "cerca de US$10 por cada US$200": `docs/research/costos-corredores.md` línea 46 (Portafolio, 19-nov-2026, citando al Banco Mundial; fecha del dato no indicada, ver `docs/research/tecnico-llavero-adenda-i1-i6.md` §14). Es una referencia, no una comparación de precios.
 - [ ] 42,9% sin cuenta: `docs/research/mercado-latam-demanda.md` línea 72 (Global Findex 2025, indicador FX.OWN.TOTL.ZS, 100 menos 57,1; cálculo propio marcado [I]).
 - [ ] 11 de 11, 7 llegaron al modelo, 4 sin IA, 28-nov: `docs/demo/bateria-ultima.txt` (última línea). Conviene volver a correr `pnpm eval:bateria` si cambió algo del bot después de esa corrida; si el resultado cambia, actualizar ambas versiones.
-- [ ] "Cerca de 1.700 pruebas": viene de tu mensaje. `docs/informe-noche.md` línea 32 dice 1.374 pruebas (más antiguo). Corre `pnpm check` y pon la cifra real, o cambia a "más de 1.500" si no la confirmas.
+- [ ] "Cerca de 1.700 pruebas": viene de tu mensaje. `docs/proceso/informe-noche-28nov.md` dice 1.374 pruebas (más antiguo). Corre `pnpm check` y pon la cifra real (el último dio 1.903), o cambia a "más de 1.500" si no la confirmas.
 - [ ] 72 horas de caducidad del espacio de prueba: `docs/specs/00-recorrido-demo.md` §9 y `src/entrada/textos.ts`. Confirma que el despliegue lo aplica.
 - [ ] "Next.js 16": confirma en `package.json`.
 - [ ] Prioridad de Belo de activar usuarios: `docs/research/belo-key-findings.md` §2 (Rager, junio de 2026).

@@ -185,7 +185,7 @@ El reto excluye "agentes que operan solos con la plata de la persona". Aquí nad
 - Botón **Reiniciar demo** en el panel, con su propia confirmación ("El chat de Gloria seguirá vinculado; el paso 1 no se repite") y la casilla **"Mantener vinculado el chat de Gloria" marcada por defecto**, para ensayar sin repetir el paso 1. Para mostrar el paso 1 hay que **desmarcar la casilla** en el reinicio final. Hay una pausa de 60 s entre reinicios.
 - Si Gloria nombra un comercio y pide permiso por texto, o escribe algo que no es de pagos, el bot responde de forma neutral y amable (S-144).
 - La página de entrada dice "sobre la cuenta del dueño". `/demo/qr` ofrece "Copiar código" y "Descargar imagen" de cada QR de muestra.
-- Avisos de espera (recordatorio a los 5 min, cierre a los 15, aviso a la persona si el dueño no responde): el código está integrado, pero el disparador **aún no está encendido** (depende de pasos del usuario; por confirmar). No forman parte de los seis pasos.
+- Avisos de espera (recordatorio a los 5 min, cierre a los 15, aviso a la persona si el dueño no responde): el disparador (pg_cron + pg_net en Supabase) **está encendido** en producción. Apagarlo con `pnpm esperas:apagar` antes de grabar o presentar y volver a encenderlo después con `pnpm esperas:encender`. No forman parte de los seis pasos.
 - Tiempo de espera corto para la IA (4 s para entender, 8 s para redactar) con plantilla de respaldo.
 - Webhook idempotente por `update_id` con token secreto; responde 200 de inmediato y procesa después (técnico §3 y §4).
 - Respaldo de pegar el código del QR como texto si la foto falla.
@@ -196,17 +196,17 @@ El reto excluye "agentes que operan solos con la plata de la persona". Aquí nad
   3. No reiniciar dos veces seguidas (hay pausa de 60 s).
   4. En el reinicio final, **desmarcar** "Mantener vinculado el chat de Gloria", para que el paso 1 se vea completo.
   5. Revisar el webhook (`pnpm telegram:webhook`).
-  6. Si el disparador de esperas está encendido, apagarlo antes de presentar: `pnpm esperas:apagar` (`pnpm esperas:estado` muestra cómo está).
+  6. El disparador de esperas está encendido: apagarlo antes de presentar con `pnpm esperas:apagar` (`pnpm esperas:estado` muestra cómo está) y volver a encenderlo después con `pnpm esperas:encender`.
   7. Tener los QR a mano: foto desde pantalla o "Descargar imagen" en `/demo/qr`.
   8. Leer `docs/demo/bateria-ultima.txt` y confirmar la cifra y la fecha.
 - Video grabado del recorrido completo como respaldo (lo hace `pitch`).
 
 ## 9. Página de entrada y prueba del jurado
 
-La URL de la demo abre una página de entrada (S-128): una frase, la etiqueta "Prototipo de hackathon · datos simulados · no oficial de Belo", el video del recorrido (o "Video del recorrido: próximamente") y **Pruébalo tú** en tres pasos:
+La URL de la demo abre una página de entrada (S-128, rehecha en S-150 y S-151), en tema oscuro y sin video: la etiqueta "Prototipo de hackathon · datos simulados · no oficial de Belo", el titular "Comparte la plata con alguien de confianza sin entregarle la cuenta ni la tarjeta.", una escena isométrica en pixel art (alguien en otro país le da una llave desde el celular; una señora paga en una tienda de barrio en Colombia), la tabla de qué es real y qué es simulado y **Pruébalo tú** en tres pasos:
 
 1. **Probar** → el visitante recibe su propio espacio (sesión anónima, sin registro ni contraseña; S-110a), con Camilo, Gloria y los datos de ejemplo frescos, y entra al panel como Camilo.
 2. Desde el recuadro "Pruébalo tú" del panel, **Abrir el bot como Gloria** → enlace de un solo uso de su espacio → su Telegram queda vinculado a la Gloria de ese espacio.
 3. Fotografiar desde la pantalla uno de los QR de muestra (`/demo/qr`, con "Copiar código" como respaldo).
 
-Varios jurados prueban a la vez sin pisarse: cada uno ve y opera solo su espacio, y el tiempo real solo le llega lo suyo. Si un jurado prueba dos veces, su chat de Telegram pasa al espacio nuevo y el anterior queda con Gloria sin vincular. Límites: 20 espacios por red por hora (para que varios jurados en el mismo wifi puedan probar) y 1.000 por día (decisión del 28-nov; antes 300); al pasarse, la página muestra solo el video (S-110b).
+Varios jurados prueban a la vez sin pisarse: cada uno ve y opera solo su espacio, y el tiempo real solo le llega lo suyo. Si un jurado prueba dos veces, su chat de Telegram pasa al espacio nuevo y el anterior queda con Gloria sin vincular. Límites: 20 espacios por red por hora (para que varios jurados en el mismo wifi puedan probar) y 1.000 por día (decisión del 28-nov; antes 300); al pasarse el cupo del día, la página muestra un aviso de que hoy ya se crearon todos los espacios, sin el botón de probar (S-110b).

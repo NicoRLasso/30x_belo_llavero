@@ -1,7 +1,7 @@
 ---
 id: S-156
 titulo: Índice de docs/, orden del repositorio, licencia y ficha de GitHub
-estado: aprobada
+estado: verificado-auto   # enlaces y frases comprobados; faltan la URL del pitch, la captura y la ficha de GitHub (aprobación del usuario)
 agente: pitch
 complejidad:
   alcance: 1
