@@ -47,11 +47,11 @@ Gloria toca **Confirmar que soy yo** en el chat, se abre la página, ve el comer
 | `pagado` | Listo. Pagaste $35.000 | `En Tienda Don Jose. Tu comprobante ya está en el chat.` / `Pago simulado.` / `Vuelve a Telegram o cierra esta ventana.` | — |
 | `recotizado` | Actualicé la cotización | `El valor sigue siendo $35.000 en Tienda Don Jose. Confirma aquí otra vez (no hace falta tocar Pagar).` | El mismo botón grande |
 | `ya_pagado` | Este pago ya se hizo | `Tu comprobante está en el chat. Vuelve a Telegram.` | — |
-| `vencido` | Este enlace venció | `Vuelve al chat y manda otra vez la foto del QR.` | — |
+| `vencido` | Este enlace venció | `Vuelve al chat y toca Pedir otro enlace.` | — |
 | `cancelado` | Este pago se canceló | `No se movió plata. Si quieres pagar, manda otra vez la foto del QR.` | — |
 | `no_permitido` | No se pudo hacer este pago | `En el chat te expliqué por qué. No se movió plata.` | — |
-| `invalido` / `desactivado` | Este enlace no sirve | `Vuelve al chat y manda otra vez la foto del QR.` | — |
-| sin fragmento (página abierta sin token, p. ej. al recargar) | Vuelve al chat | `Si ya confirmaste, tu comprobante está en Telegram. Si no, vuelve al chat y manda otra vez la foto del QR.` | — |
+| `invalido` / `desactivado` | Este enlace no sirve | `Vuelve al chat y toca Pedir otro enlace. Si no lo ves, manda otra vez la foto del QR.` | — |
+| sin fragmento (página abierta sin token, p. ej. al recargar) | Vuelve al chat | `Si ya confirmaste, tu comprobante está en Telegram. Si no, toca Pedir otro enlace en el chat.` | — |
 | `error` (o red) | No pude completar el pago | `No se movió plata. Intenta de nuevo en unos segundos.` | **Intentar de nuevo** (repite la confirmación con el mismo token) |
 
 "Volver al chat" es solo texto (el botón a t.me está recortado). El estado `procesando` está recortado: una reserva ocupada llega como `error`.
@@ -116,3 +116,5 @@ Con el interruptor encendido, los pasos 2 y 4 de la grabación recorren esta pá
 ## Historial
 
 28-nov: textos de `vencido`, `invalido`/`desactivado` y el caso sin fragmento (`sin_enlace`, título "Vuelve al chat") ya no mandan a "tocar Pagar": con la verificación encendida el chat quita ese botón al emitir el enlace; la salida real es mandar otra vez la foto del QR.
+
+29-nov: el mensaje del enlace en el chat suma el botón "Pedir otro enlace"; `vencido`, `invalido`/`desactivado` y `sin_enlace` mandan a ese botón (en `invalido`, con la foto del QR como respaldo) en vez de mandar la foto.
