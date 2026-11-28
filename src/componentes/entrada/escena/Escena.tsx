@@ -1,4 +1,5 @@
 import { TEXTOS } from '@/entrada/textos';
+import { EscenaIsometrica } from './EscenaIsometrica';
 
 function Celular() {
   return (
@@ -18,11 +19,33 @@ function Tienda() {
 }
 
 /**
- * Escena de la portada (hueco de S-150, que S-151 reemplaza por la ilustración).
+ * Escena de la portada: la ilustración isométrica de S-151 dentro de un `<figure>` 16:10.
+ * Interfaz estable: sin propiedades. Los rótulos son visibles y el texto alternativo describe la escena.
+ */
+export function Escena() {
+  return (
+    <figure
+      role="img"
+      aria-label={TEXTOS.escenaAlt}
+      className="relative m-0 aspect-[16/10] w-full overflow-hidden rounded-tarjeta bg-carbon-2"
+    >
+      <EscenaIsometrica className="size-full" />
+      <p aria-hidden="true" className="absolute left-2 top-2 rounded-full bg-noche/80 px-2.5 py-1 text-xs font-medium text-texto">
+        {TEXTOS.escenaAfuera}
+      </p>
+      <p aria-hidden="true" className="absolute right-2 top-2 max-w-[48%] rounded-2xl bg-noche/80 px-2.5 py-1 text-right text-xs font-medium leading-snug text-texto">
+        {TEXTOS.escenaTienda}
+      </p>
+    </figure>
+  );
+}
+
+/**
+ * Respaldo de dos paneles (sin uso mientras exista la ilustración).
  * Interfaz estable: un `<figure>` 16:10 con el texto alternativo y sin propiedades.
  * Mientras no llegue la ilustración se ve como dos paneles con su rótulo y una línea de plata entre ellos.
  */
-export function Escena() {
+export function EscenaRespaldo() {
   return (
     <figure
       role="img"
