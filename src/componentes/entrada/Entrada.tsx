@@ -78,7 +78,7 @@ export function Entrada({ variante, botonProbar }: { variante: VarianteEntrada; 
       <main>
         <header className="relative isolate overflow-hidden rounded-b-[2rem] bg-white sm:rounded-b-[3.5rem]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 [-webkit-mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)] [mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]">
-            <div className="absolute -right-32 top-[44%] size-[28rem] rounded-full bg-violeta/40 blur-3xl lg:-right-40 lg:-top-24 lg:size-[44rem]" />
+            <div className="absolute -right-32 top-[44%] size-[28rem] rounded-full bg-violeta/40 blur-3xl lg:right-[3%] lg:-top-20 lg:size-[40rem] lg:bg-violeta/30" />
             <div className="absolute -left-40 top-[66%] size-[24rem] rounded-full bg-marca-400/50 blur-3xl lg:left-[34%] lg:top-[52%] lg:size-[34rem]" />
             <div className="absolute right-0 top-[78%] size-64 rounded-full bg-menta/25 blur-3xl lg:right-[6%] lg:top-[62%] lg:size-80" />
           </div>

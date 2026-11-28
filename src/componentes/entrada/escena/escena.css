@@ -331,7 +331,7 @@
 .esc-etiqueta {
   position: absolute;
   bottom: 0.1rem;
-  width: 50%;
+  width: 47%;
   margin: 0;
   padding: 0 0.5rem;
   text-align: center;
@@ -430,6 +430,7 @@
 }
 .esc-etiquetaDer {
   right: 0;
+  width: 47.6%;
 }
 
 /* ---- Animación (ciclo de 13 s; ver la línea de tiempo en el Historial de S-152) ---- */
@@ -910,17 +911,17 @@
   16.5% { opacity: 1; animation-timing-function: linear; }
   37.5% { opacity: 1; animation-timing-function: ease-out; }
   39.5% { opacity: 0; animation-timing-function: linear; }
-  90.5% { opacity: 0; animation-timing-function: ease-out; }
-  92.5% { opacity: 1; animation-timing-function: linear; }
-  97.5% { opacity: 1; animation-timing-function: ease-out; }
+  86% { opacity: 0; animation-timing-function: ease-out; }
+  87% { opacity: 1; animation-timing-function: linear; }
+  99% { opacity: 1; animation-timing-function: ease-out; }
   100% { opacity: 0; }
 }
 @keyframes esc-derMovilAnim {
   0% { opacity: 0; animation-timing-function: step-end; }
   37.5% { opacity: 0; animation-timing-function: ease-out; }
   39.5% { opacity: 1; animation-timing-function: linear; }
-  88% { opacity: 1; animation-timing-function: ease-out; }
-  89.5% { opacity: 0; animation-timing-function: linear; }
+  84.5% { opacity: 1; animation-timing-function: ease-out; }
+  85.5% { opacity: 0; animation-timing-function: linear; }
   100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
